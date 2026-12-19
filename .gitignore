@@ -39,3 +39,7 @@ __astcache/
 
 # Boss dependency manager vendor folder https://github.com/HashLoad/boss
 modules/
+
+gr32/
+Zieglersoft/
+ECL/
