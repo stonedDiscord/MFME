@@ -1,0 +1,45 @@
+package dtools32;
+
+{$R *.RES}
+{$R 'Dtools32.dcr'}
+{$ALIGN ON}
+{$ASSERTIONS OFF}
+{$BOOLEVAL OFF}
+{$DEBUGINFO OFF}
+{$EXTENDEDSYNTAX ON}
+{$IMPORTEDDATA ON}
+{$IOCHECKS ON}
+{$LOCALSYMBOLS OFF}
+{$LONGSTRINGS ON}
+{$OPENSTRINGS ON}
+{$OPTIMIZATION ON}
+{$OVERFLOWCHECKS OFF}
+{$RANGECHECKS OFF}
+{$REFERENCEINFO OFF}
+{$SAFEDIVIDE ON}
+{$STACKFRAMES OFF}
+{$TYPEDADDRESS OFF}
+{$VARSTRINGCHECKS ON}
+{$WRITEABLECONST ON}
+{$MINENUMSIZE 1}
+{$IMAGEBASE $00400000}
+{$DESCRIPTION 'DTools by Tim Noonan'}
+{$IMPLICITBUILD ON}
+
+requires
+  vcl30;
+
+contains
+  Feedback,
+  Balloon,
+  Custbtn,
+  Dtmisc,
+  Dtools,
+  DTUtil,
+  AnaClock,
+  Ledgadgt,
+  MMGadget,
+  Toggler,
+  Visapp;
+
+end.

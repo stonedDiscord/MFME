@@ -1,0 +1,817 @@
+﻿<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+    <PropertyGroup>
+        <ProjectGuid>{EA445B80-6847-4551-A684-245B92D9953B}</ProjectGuid>
+        <ProjectType>CppVCLApplication</ProjectType>
+        <MainSource>MFME.cpp</MainSource>
+        <Base>True</Base>
+        <Config Condition="'$(Config)'==''">Debug</Config>
+        <TargetedPlatforms>1</TargetedPlatforms>
+        <AppType>Application</AppType>
+        <FrameworkType>VCL</FrameworkType>
+        <ProjectVersion>16.1</ProjectVersion>
+        <Platform Condition="'$(Platform)'==''">Win32</Platform>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Base' or '$(Base)'!=''">
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Base)'=='true') or '$(Base_Win32)'!=''">
+        <Base_Win32>true</Base_Win32>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win64' and '$(Base)'=='true') or '$(Base_Win64)'!=''">
+        <Base_Win64>true</Base_Win64>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Debug' or '$(Cfg_1)'!=''">
+        <Cfg_1>true</Cfg_1>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Cfg_1)'=='true') or '$(Cfg_1_Win32)'!=''">
+        <Cfg_1_Win32>true</Cfg_1_Win32>
+        <CfgParent>Cfg_1</CfgParent>
+        <Cfg_1>true</Cfg_1>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win64' and '$(Cfg_1)'=='true') or '$(Cfg_1_Win64)'!=''">
+        <Cfg_1_Win64>true</Cfg_1_Win64>
+        <CfgParent>Cfg_1</CfgParent>
+        <Cfg_1>true</Cfg_1>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Config)'=='Release' or '$(Cfg_2)'!=''">
+        <Cfg_2>true</Cfg_2>
+        <CfgParent>Base</CfgParent>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win32' and '$(Cfg_2)'=='true') or '$(Cfg_2_Win32)'!=''">
+        <Cfg_2_Win32>true</Cfg_2_Win32>
+        <CfgParent>Cfg_2</CfgParent>
+        <Cfg_2>true</Cfg_2>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="('$(Platform)'=='Win64' and '$(Cfg_2)'=='true') or '$(Cfg_2_Win64)'!=''">
+        <Cfg_2_Win64>true</Cfg_2_Win64>
+        <CfgParent>Cfg_2</CfgParent>
+        <Cfg_2>true</Cfg_2>
+        <Base>true</Base>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base)'!=''">
+        <VerInfo_Keys>FileVersion=1.0.0.0</VerInfo_Keys>
+        <IncludePath>mc68000\;TMS\;Components\;Z80\;$(IncludePath)</IncludePath>
+        <DCC_Namespace>Vcl;Vcl.Imaging;Vcl.Touch;Vcl.Samples;Vcl.Shell;System;Xml;Data;Datasnap;Web;Soap;$(DCC_Namespace)</DCC_Namespace>
+        <VerInfo_Locale>2057</VerInfo_Locale>
+        <SanitizedProjectName>MFME</SanitizedProjectName>
+        <TASM_Debugging>Full</TASM_Debugging>
+        <ILINK_FullDebugInfo>true</ILINK_FullDebugInfo>
+        <BRCC_IncludePath>Z80;TMS;Components;mc68000;$(BDS)\bin;$(BDS)\projects;$(BDS)\include;$(BDS)\include\vcl;$(BDS)\Lib\Obj;cjw;zieglersoft;crc\crc;ECL\Lib\C++ Builder 5;gr32;$(BRCC_IncludePath)</BRCC_IncludePath>
+        <BCC_InlineFunctionExpansion>false</BCC_InlineFunctionExpansion>
+        <TASM_IncludePath>Z80;TMS;Components;mc68000;$(BDS)\bin;$(BDS)\projects;$(BDS)\include;$(BDS)\include\vcl;$(BDS)\Lib\Obj;cjw;zieglersoft;crc\crc;ECL\Lib\C++ Builder 5;gr32;$(TASM_IncludePath)</TASM_IncludePath>
+        <BCC_IncludePath>Z80;TMS;Components;mc68000;$(BDS)\bin;$(BDS)\projects;$(BDS)\include;$(BDS)\include\vcl;$(BDS)\Lib\Obj;cjw;zieglersoft;crc\crc;ECL\Lib\C++ Builder 5;gr32;$(BCC_IncludePath)</BCC_IncludePath>
+        <AllPackageLibs>rtl.lib;vcl.lib;vclx.lib;dbrtl.lib;vcldb.lib;bdertl.lib;vcldbx.lib;crc.lib;bcbsmp.lib;test.lib;GR32_CB5.lib;ECLPackb5.lib;dt32.lib</AllPackageLibs>
+        <DCC_UnitSearchPath>.\;$(BDS)\lib;$(BDS)\lib\obj;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <ILINK_LibraryPath>mc68000\;TMS\;Components\;Z80\;Z80;TMS;Components;$(BDS)\Projects\Lib;mc68000;$(BDS)\bin;$(BDS)\projects;$(BDS)\lib\obj;$(BDS)\lib;cjw;zieglersoft;ECL\lib\C++ Builder 5;crc;gr32;C:\dx8libs\;$(BDS)\lib\psdk;$(ILINK_LibraryPath)</ILINK_LibraryPath>
+        <DCC_IncludePath>.\;$(BDS)\lib;$(BDS)\lib\obj;$(DCC_IncludePath)</DCC_IncludePath>
+        <BCC_DisableOptimizations>true</BCC_DisableOptimizations>
+        <ILINK_AppType>Windows</ILINK_AppType>
+        <PackageImports>vclx.bpi;rtl.bpi;vcl.bpi;dbrtl.bpi;vcldb.bpi;bdertl.bpi;vcldbx.bpi;bcbsmp.bpi;teeui.bpi;teedb.bpi;tee.bpi;ibsmp.bpi;inetdb.bpi;inet.bpi;GR32_CB5.bpi;$(PackageImports)</PackageImports>
+        <TASM_AdditionalSwitches> /w2</TASM_AdditionalSwitches>
+        <BCC_SourceDebuggingOn>true</BCC_SourceDebuggingOn>
+        <DCC_AdditionalSwitches> -M</DCC_AdditionalSwitches>
+        <FinalOutputDir>.</FinalOutputDir>
+        <DCC_CBuilderOutput>JPHNE</DCC_CBuilderOutput>
+        <BCC_DebugLineNumbers>true</BCC_DebugLineNumbers>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base_Win32)'!=''">
+        <Manifest_File>$(BDS)\bin\default_app.manifest</Manifest_File>
+        <VerInfo_IncludeVerInfo>true</VerInfo_IncludeVerInfo>
+        <DCC_Namespace>Winapi;System.Win;Data.Win;Datasnap.Win;Web.Win;Soap.Win;Xml.Win;Bde;$(DCC_Namespace)</DCC_Namespace>
+        <Icon_MainIcon>MFME_Icon.ico</Icon_MainIcon>
+        <IncludePath>$(BDSINCLUDE)\windows\vcl;$(IncludePath)</IncludePath>
+        <OutputExt>exe</OutputExt>
+        <TASM_Defines>_DEBUG;$(TASM_Defines)</TASM_Defines>
+        <BRCC_Defines>_DEBUG;$(BRCC_Defines)</BRCC_Defines>
+        <VerInfo_Keys>CompanyName=;FileDescription=;FileVersion=1.0.0.0;InternalName=;LegalCopyright=;LegalTrademarks=;OriginalFilename=;ProductName=;ProductVersion=1.0.0.0;Comments=</VerInfo_Keys>
+        <VerInfo_Locale>1033</VerInfo_Locale>
+        <BCC_UserSuppliedOptions> -tWM -wuse -5 -Vx -r- -k -Ve</BCC_UserSuppliedOptions>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Base_Win64)'!=''">
+        <IncludePath>$(BDSINCLUDE)\windows\vcl;$(IncludePath)</IncludePath>
+        <Icon_MainIcon>MFME_Icon.ico</Icon_MainIcon>
+        <BRCC_Defines>_DEBUG;$(BRCC_Defines)</BRCC_Defines>
+        <TASM_Defines>_DEBUG;$(TASM_Defines)</TASM_Defines>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_1)'!=''">
+        <DCC_DebugInfoInExe>true</DCC_DebugInfoInExe>
+        <ILINK_LibraryPath>$(BDS)\lib\debug;$(ILINK_LibraryPath);$(ILINK_LibraryPath)</ILINK_LibraryPath>
+        <DCC_Define>DEBUG;$(DCC_Define);$(DCC_Define)</DCC_Define>
+        <IntermediateOutputDir>Debug_Build</IntermediateOutputDir>
+        <TASM_DisplaySourceLines>true</TASM_DisplaySourceLines>
+        <ILINK_DisableIncrementalLinking>true</ILINK_DisableIncrementalLinking>
+        <DCC_AdditionalSwitches> -M -V</DCC_AdditionalSwitches>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_1_Win32)'!=''">
+        <ILINK_LibraryPath>MFME2.1\VCL\;MFME2.1\gr32\Packages\;MFME2.1\ECL\;$(BDS)\lib\win32\release\;$(ILINK_LibraryPath)</ILINK_LibraryPath>
+        <LinkPackageStatics>rtl.lib;vcl.lib;vclx.lib;dbrtl.lib;vcldb.lib;bdertl.lib;vcldbx.lib;crc.lib;bcbsmp.lib;test.lib;GR32_CB5.lib;ECLPackb5.lib;dt32.lib</LinkPackageStatics>
+        <BCC_UserSuppliedOptions> -tWM -wuse -5 -Vx -r- -k -Ve -k</BCC_UserSuppliedOptions>
+        <BCC_Defines>_DEBUG;$(BCC_Defines);$(BCC_Defines)</BCC_Defines>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_1_Win64)'!=''">
+        <BCC_Defines>_DEBUG;$(BCC_Defines);$(BCC_Defines)</BCC_Defines>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_2)'!=''">
+        <TASM_Debugging>None</TASM_Debugging>
+        <BCC_InlineFunctionExpansion>true</BCC_InlineFunctionExpansion>
+        <IntermediateOutputDir>Release_Build</IntermediateOutputDir>
+        <ILINK_LibraryPath>$(BDS)\lib\release;$(ILINK_LibraryPath);$(ILINK_LibraryPath)</ILINK_LibraryPath>
+        <BCC_OptimizationLevel>Level2</BCC_OptimizationLevel>
+        <DCC_AdditionalSwitches> -M -$O+</DCC_AdditionalSwitches>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_2_Win32)'!=''">
+        <BCC_Defines>NDEBUG;$(BCC_Defines);$(BCC_Defines)</BCC_Defines>
+        <BCC_UserSuppliedOptions> -tWM -wuse -5 -Vx -r- -k -Ve -r</BCC_UserSuppliedOptions>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(Cfg_2_Win64)'!=''">
+        <BCC_Defines>NDEBUG;$(BCC_Defines);$(BCC_Defines)</BCC_Defines>
+    </PropertyGroup>
+    <ItemGroup>
+        <LibFiles Include="C:\mssdk\lib\Borland\c_dinput.lib">
+            <BuildOrder>83</BuildOrder>
+            <BuildOrder>48</BuildOrder>
+        </LibFiles>
+        <LibFiles Include="C:\mssdk\lib\Borland\dinput8.lib">
+            <BuildOrder>84</BuildOrder>
+            <BuildOrder>49</BuildOrder>
+        </LibFiles>
+        <LibFiles Include="C:\mssdk\lib\Borland\dsound.lib">
+            <BuildOrder>81</BuildOrder>
+            <BuildOrder>40</BuildOrder>
+        </LibFiles>
+        <LibFiles Include="C:\mssdk\lib\Borland\dxguid.lib">
+            <BuildOrder>82</BuildOrder>
+            <BuildOrder>47</BuildOrder>
+        </LibFiles>
+        <CppCompile Include="6800dasm.cpp">
+            <BuildOrder>28</BuildOrder>
+            <BuildOrder>89</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="ace1.cpp">
+            <BuildOrder>64</BuildOrder>
+            <DependentOn>ace1.h</DependentOn>
+            <BuildOrder>3</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Alpha.cpp">
+            <BuildOrder>3</BuildOrder>
+            <DependentOn>Alpha.h</DependentOn>
+            <BuildOrder>64</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="ay8910.cpp">
+            <BuildOrder>53</BuildOrder>
+            <DependentOn>ay8910.h</DependentOn>
+            <BuildOrder>18</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="band.cpp">
+            <BuildOrder>50</BuildOrder>
+            <Form>LoadBandForm</Form>
+            <DependentOn>band.h</DependentOn>
+            <BuildOrder>50</BuildOrder>
+        </CppCompile>
+        <LibFiles Include="bcb\ecl\ECLPackb5.lib">
+            <BuildOrder>32</BuildOrder>
+            <BuildOrder>99</BuildOrder>
+        </LibFiles>
+        <CppCompile Include="BFMAlpha.cpp">
+            <BuildOrder>68</BuildOrder>
+            <DependentOn>BFMAlpha.h</DependentOn>
+            <BuildOrder>1</BuildOrder>
+        </CppCompile>
+        <ResFiles Include="bfmalpha.res">
+            <BuildOrder>100</BuildOrder>
+            <BuildOrder>33</BuildOrder>
+        </ResFiles>
+        <CppCompile Include="bfmhopper.cpp">
+            <BuildOrder>70</BuildOrder>
+            <DependentOn>bfmhopper.h</DependentOn>
+            <BuildOrder>9</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="bwbchr.cpp">
+            <BuildOrder>94</BuildOrder>
+            <DependentOn>bwbchr.h</DependentOn>
+            <BuildOrder>27</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="CanvasPanel.cpp">
+            <BuildOrder>55</BuildOrder>
+            <DependentOn>CanvasPanel.h</DependentOn>
+            <BuildOrder>14</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="chredit.cpp">
+            <BuildOrder>30</BuildOrder>
+            <Form>ChrEditor</Form>
+            <DependentOn>chredit.h</DependentOn>
+            <BuildOrder>91</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="COMPONENTS\acedisplay.cpp">
+            <BuildOrder>97</BuildOrder>
+            <DependentOn>COMPONENTS\acedisplay.h</DependentOn>
+            <BuildOrder>36</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Components\Alphadisplay.cpp">
+            <BuildOrder>48</BuildOrder>
+            <DependentOn>Components\Alphadisplay.h</DependentOn>
+            <BuildOrder>83</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Components\BandReel.cpp">
+            <BuildOrder>71</BuildOrder>
+            <DependentOn>Components\BandReel.h</DependentOn>
+            <BuildOrder>10</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="COMPONENTS\DiscReel.cpp">
+            <BuildOrder>60</BuildOrder>
+            <DependentOn>COMPONENTS\DiscReel.h</DependentOn>
+            <BuildOrder>19</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="COMPONENTS\FancyReel.cpp">
+            <BuildOrder>62</BuildOrder>
+            <DependentOn>COMPONENTS\FancyReel.h</DependentOn>
+            <BuildOrder>21</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Components\matrixdisplay.cpp">
+            <BuildOrder>67</BuildOrder>
+            <DependentOn>Components\matrixdisplay.h</DependentOn>
+            <BuildOrder>0</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="COMPONENTS\newalpha.cpp">
+            <BuildOrder>99</BuildOrder>
+            <DependentOn>COMPONENTS\newalpha.h</DependentOn>
+            <BuildOrder>32</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="COMPONENTS\procondisplay.cpp">
+            <BuildOrder>98</BuildOrder>
+            <DependentOn>COMPONENTS\procondisplay.h</DependentOn>
+            <BuildOrder>31</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Components\Reelunit.cpp">
+            <BuildOrder>49</BuildOrder>
+            <DependentOn>Components\Reelunit.h</DependentOn>
+            <BuildOrder>84</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Components\video.cpp">
+            <BuildOrder>78</BuildOrder>
+            <DependentOn>Components\video.h</DependentOn>
+            <BuildOrder>43</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="comps.cpp">
+            <BuildOrder>93</BuildOrder>
+            <Form>Form3</Form>
+            <DependentOn>comps.h</DependentOn>
+            <BuildOrder>26</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="configuration.cpp">
+            <BuildOrder>23</BuildOrder>
+            <Form>Config</Form>
+            <DependentOn>configuration.h</DependentOn>
+            <BuildOrder>58</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="createband.cpp">
+            <BuildOrder>61</BuildOrder>
+            <Form>CreateBandForm</Form>
+            <DependentOn>createband.h</DependentOn>
+            <BuildOrder>20</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="credits.cpp">
+            <BuildOrder>21</BuildOrder>
+            <Form>Credit</Form>
+            <DependentOn>credits.h</DependentOn>
+            <BuildOrder>62</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Debug.cpp">
+            <BuildOrder>45</BuildOrder>
+            <Form>DebugForm</Form>
+            <DependentOn>Debug.h</DependentOn>
+            <BuildOrder>86</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="dis6809.cpp">
+            <BuildOrder>15</BuildOrder>
+            <BuildOrder>56</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="dotmatrix.cpp">
+            <BuildOrder>66</BuildOrder>
+            <DependentOn>dotmatrix.h</DependentOn>
+            <BuildOrder>5</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="hopper.cpp">
+            <BuildOrder>22</BuildOrder>
+            <DependentOn>hopper.h</DependentOn>
+            <BuildOrder>57</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="I8279.cpp">
+            <BuildOrder>52</BuildOrder>
+            <DependentOn>I8279.h</DependentOn>
+            <BuildOrder>17</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="impact.cpp">
+            <BuildOrder>43</BuildOrder>
+            <DependentOn>impact.h</DependentOn>
+            <BuildOrder>78</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="interface.cpp">
+            <BuildOrder>-1</BuildOrder>
+            <Form>Form1</Form>
+            <DependentOn>interface.h</DependentOn>
+            <BuildOrder>1</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="iomonitor.cpp">
+            <BuildOrder>29</BuildOrder>
+            <Form>IOMonitor</Form>
+            <DependentOn>iomonitor.h</DependentOn>
+            <BuildOrder>90</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="jpmhopper.cpp">
+            <BuildOrder>34</BuildOrder>
+            <DependentOn>jpmhopper.h</DependentOn>
+            <BuildOrder>95</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="JPMReels.cpp">
+            <BuildOrder>35</BuildOrder>
+            <DependentOn>JPMReels.h</DependentOn>
+            <BuildOrder>96</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Lamp.cpp">
+            <BuildOrder>4</BuildOrder>
+            <DependentOn>Lamp.h</DependentOn>
+            <BuildOrder>65</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="led.cpp">
+            <BuildOrder>16</BuildOrder>
+            <DependentOn>led.h</DependentOn>
+            <BuildOrder>51</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Ls138.cpp">
+            <BuildOrder>5</BuildOrder>
+            <DependentOn>Ls138.h</DependentOn>
+            <BuildOrder>66</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="m1a.cpp">
+            <BuildOrder>51</BuildOrder>
+            <DependentOn>m1a.h</DependentOn>
+            <BuildOrder>16</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="m1a6376.cpp">
+            <BuildOrder>54</BuildOrder>
+            <DependentOn>m1a6376.h</DependentOn>
+            <BuildOrder>13</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="m6376.cpp">
+            <BuildOrder>19</BuildOrder>
+            <DependentOn>m6376.h</DependentOn>
+            <BuildOrder>60</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="managernotes.cpp">
+            <BuildOrder>90</BuildOrder>
+            <Form>GameNotes</Form>
+            <DependentOn>managernotes.h</DependentOn>
+            <BuildOrder>29</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Mc6800.cpp">
+            <BuildOrder>25</BuildOrder>
+            <DependentOn>Mc6800.h</DependentOn>
+            <BuildOrder>92</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="mc68000\d68k.cpp">
+            <BuildOrder>38</BuildOrder>
+            <DependentOn>mc68000\d68k.h</DependentOn>
+            <BuildOrder>79</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="mc68000\m68000.cpp">
+            <BuildOrder>37</BuildOrder>
+            <DependentOn>mc68000\m68000.h</DependentOn>
+            <BuildOrder>88</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="mc68000\m68kcpu.cpp">
+            <BuildOrder>39</BuildOrder>
+            <DependentOn>mc68000\m68kcpu.h</DependentOn>
+            <BuildOrder>80</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="mc68000\m68kopac.cpp">
+            <BuildOrder>40</BuildOrder>
+            <BuildOrder>81</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="mc68000\m68kopdm.cpp">
+            <BuildOrder>41</BuildOrder>
+            <BuildOrder>76</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="mc68000\m68kopnz.cpp">
+            <BuildOrder>42</BuildOrder>
+            <BuildOrder>77</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="mc68000\m68kops.cpp">
+            <BuildOrder>36</BuildOrder>
+            <DependentOn>mc68000\m68kops.h</DependentOn>
+            <BuildOrder>97</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Mc6809.cpp">
+            <BuildOrder>6</BuildOrder>
+            <DependentOn>Mc6809.h</DependentOn>
+            <BuildOrder>73</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Mc6809in.cpp">
+            <BuildOrder>7</BuildOrder>
+            <BuildOrder>74</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Mc6821.cpp">
+            <BuildOrder>8</BuildOrder>
+            <DependentOn>Mc6821.h</DependentOn>
+            <BuildOrder>75</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Mc6840.cpp">
+            <BuildOrder>9</BuildOrder>
+            <DependentOn>Mc6840.h</DependentOn>
+            <BuildOrder>70</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Mc6850.cpp">
+            <BuildOrder>76</BuildOrder>
+            <DependentOn>Mc6850.h</DependentOn>
+            <BuildOrder>41</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Meter.cpp">
+            <BuildOrder>10</BuildOrder>
+            <DependentOn>Meter.h</DependentOn>
+            <BuildOrder>71</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="MFME.cpp">
+            <BuildOrder>-1</BuildOrder>
+            <BuildOrder>0</BuildOrder>
+        </CppCompile>
+        <ResFiles Include="MFME.res">
+            <BuildOrder>2</BuildOrder>
+            <BuildOrder>69</BuildOrder>
+        </ResFiles>
+        <CppCompile Include="mouse.cpp">
+            <BuildOrder>80</BuildOrder>
+            <DependentOn>mouse.h</DependentOn>
+            <BuildOrder>39</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="mps2.cpp">
+            <BuildOrder>85</BuildOrder>
+            <DependentOn>mps2.h</DependentOn>
+            <BuildOrder>44</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="mpu3.cpp">
+            <BuildOrder>24</BuildOrder>
+            <DependentOn>mpu3.h</DependentOn>
+            <BuildOrder>59</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="mpu4.cpp">
+            <BuildOrder>13</BuildOrder>
+            <DependentOn>mpu4.h</DependentOn>
+            <BuildOrder>54</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="mpu4video.cpp">
+            <BuildOrder>77</BuildOrder>
+            <DependentOn>mpu4video.h</DependentOn>
+            <BuildOrder>42</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="notes.cpp">
+            <BuildOrder>88</BuildOrder>
+            <Form>LayoutNotes</Form>
+            <DependentOn>notes.h</DependentOn>
+            <BuildOrder>37</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="ppi8255.cpp">
+            <BuildOrder>57</BuildOrder>
+            <DependentOn>ppi8255.h</DependentOn>
+            <BuildOrder>22</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="prefs.cpp">
+            <BuildOrder>89</BuildOrder>
+            <Form>GeneralConfig</Form>
+            <DependentOn>prefs.h</DependentOn>
+            <BuildOrder>28</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="proconn.cpp">
+            <BuildOrder>95</BuildOrder>
+            <DependentOn>proconn.h</DependentOn>
+            <BuildOrder>34</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="property.cpp">
+            <BuildOrder>14</BuildOrder>
+            <Form>PropertiesForm</Form>
+            <DependentOn>property.h</DependentOn>
+            <BuildOrder>55</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="reeleditor.cpp">
+            <BuildOrder>18</BuildOrder>
+            <Form>Editor</Form>
+            <DependentOn>reeleditor.h</DependentOn>
+            <BuildOrder>53</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Reels.cpp">
+            <BuildOrder>11</BuildOrder>
+            <DependentOn>Reels.h</DependentOn>
+            <BuildOrder>72</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="rs232.cpp">
+            <BuildOrder>17</BuildOrder>
+            <DependentOn>rs232.h</DependentOn>
+            <BuildOrder>52</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="saa1099.cpp">
+            <BuildOrder>75</BuildOrder>
+            <DependentOn>saa1099.h</DependentOn>
+            <BuildOrder>8</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="sample.cpp">
+            <BuildOrder>31</BuildOrder>
+            <DependentOn>sample.h</DependentOn>
+            <BuildOrder>98</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="samples.cpp">
+            <BuildOrder>33</BuildOrder>
+            <Form>Sampler</Form>
+            <DependentOn>samples.h</DependentOn>
+            <BuildOrder>100</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="scan.cpp">
+            <BuildOrder>87</BuildOrder>
+            <Form>ScanWindow</Form>
+            <DependentOn>scan.h</DependentOn>
+            <BuildOrder>46</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="scn2674.cpp">
+            <BuildOrder>79</BuildOrder>
+            <DependentOn>scn2674.h</DependentOn>
+            <BuildOrder>38</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="scn68681.cpp">
+            <BuildOrder>20</BuildOrder>
+            <DependentOn>scn68681.h</DependentOn>
+            <BuildOrder>61</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="scn68681b.cpp">
+            <BuildOrder>44</BuildOrder>
+            <DependentOn>scn68681b.h</DependentOn>
+            <BuildOrder>85</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="scorpion1.cpp">
+            <BuildOrder>86</BuildOrder>
+            <DependentOn>scorpion1.h</DependentOn>
+            <BuildOrder>45</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="scorpion2.cpp">
+            <BuildOrder>65</BuildOrder>
+            <DependentOn>scorpion2.h</DependentOn>
+            <BuildOrder>4</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="sec.cpp">
+            <BuildOrder>91</BuildOrder>
+            <DependentOn>sec.h</DependentOn>
+            <BuildOrder>30</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="secmeter.cpp">
+            <BuildOrder>92</BuildOrder>
+            <Form>SECForm</Form>
+            <DependentOn>secmeter.h</DependentOn>
+            <BuildOrder>25</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="shared.cpp">
+            <BuildOrder>72</BuildOrder>
+            <DependentOn>shared.h</DependentOn>
+            <BuildOrder>11</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="sn76496.cpp">
+            <BuildOrder>59</BuildOrder>
+            <DependentOn>sn76496.h</DependentOn>
+            <BuildOrder>24</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="snap.cpp">
+            <BuildOrder>46</BuildOrder>
+            <Form>SnapForm</Form>
+            <DependentOn>snap.h</DependentOn>
+            <BuildOrder>87</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="space.cpp">
+            <BuildOrder>96</BuildOrder>
+            <DependentOn>space.h</DependentOn>
+            <BuildOrder>35</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="sys5.cpp">
+            <BuildOrder>74</BuildOrder>
+            <DependentOn>sys5.h</DependentOn>
+            <BuildOrder>7</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="sys80.cpp">
+            <BuildOrder>69</BuildOrder>
+            <DependentOn>sys80.h</DependentOn>
+            <BuildOrder>2</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="system.cpp">
+            <BuildOrder>27</BuildOrder>
+            <DependentOn>system.h</DependentOn>
+            <BuildOrder>94</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="TMS\tms9902.cpp">
+            <BuildOrder>58</BuildOrder>
+            <DependentOn>TMS\tms9902.h</DependentOn>
+            <BuildOrder>23</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="TMS\tms99xx.cpp">
+            <BuildOrder>56</BuildOrder>
+            <DependentOn>TMS\tms99xx.h</DependentOn>
+            <BuildOrder>15</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Triac.cpp">
+            <BuildOrder>12</BuildOrder>
+            <DependentOn>Triac.h</DependentOn>
+            <BuildOrder>63</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="various.cpp">
+            <BuildOrder>26</BuildOrder>
+            <DependentOn>various.h</DependentOn>
+            <BuildOrder>93</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="ym2413.cpp">
+            <BuildOrder>47</BuildOrder>
+            <DependentOn>ym2413.h</DependentOn>
+            <BuildOrder>82</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Z80\z80.cpp">
+            <BuildOrder>63</BuildOrder>
+            <DependentOn>Z80\z80.h</DependentOn>
+            <BuildOrder>12</BuildOrder>
+        </CppCompile>
+        <CppCompile Include="Z80\z80support.cpp">
+            <BuildOrder>73</BuildOrder>
+            <DependentOn>Z80\z80support.h</DependentOn>
+            <BuildOrder>6</BuildOrder>
+        </CppCompile>
+        <FormResources Include="createband.dfm"/>
+        <FormResources Include="secmeter.dfm"/>
+        <FormResources Include="comps.dfm"/>
+        <FormResources Include="prefs.dfm"/>
+        <FormResources Include="managernotes.dfm"/>
+        <FormResources Include="notes.dfm"/>
+        <FormResources Include="scan.dfm"/>
+        <FormResources Include="band.dfm"/>
+        <FormResources Include="reeleditor.dfm"/>
+        <FormResources Include="property.dfm"/>
+        <FormResources Include="configuration.dfm"/>
+        <FormResources Include="credits.dfm"/>
+        <FormResources Include="interface.dfm"/>
+        <FormResources Include="Debug.dfm"/>
+        <FormResources Include="snap.dfm"/>
+        <FormResources Include="iomonitor.dfm"/>
+        <FormResources Include="chredit.dfm"/>
+        <FormResources Include="samples.dfm"/>
+        <BuildConfiguration Include="Release">
+            <Key>Cfg_2</Key>
+            <CfgParent>Base</CfgParent>
+        </BuildConfiguration>
+        <BuildConfiguration Include="Base">
+            <Key>Base</Key>
+        </BuildConfiguration>
+        <BuildConfiguration Include="Debug">
+            <Key>Cfg_1</Key>
+            <CfgParent>Base</CfgParent>
+        </BuildConfiguration>
+    </ItemGroup>
+    <Import Project="$(BDS)\Bin\CodeGear.Cpp.Targets"/>
+    <ProjectExtensions>
+        <Borland.Personality>CPlusPlusBuilder.Personality.12</Borland.Personality>
+        <Borland.ProjectType>CppVCLApplication</Borland.ProjectType>
+        <BorlandProject>
+            <CPlusPlusBuilder.Personality>
+                <VersionInfo>
+                    <VersionInfo Name="IncludeVerInfo">0</VersionInfo>
+                    <VersionInfo Name="AutoIncBuild">0</VersionInfo>
+                    <VersionInfo Name="MajorVer">1</VersionInfo>
+                    <VersionInfo Name="MinorVer">0</VersionInfo>
+                    <VersionInfo Name="Release">0</VersionInfo>
+                    <VersionInfo Name="Build">0</VersionInfo>
+                    <VersionInfo Name="Debug">0</VersionInfo>
+                    <VersionInfo Name="PreRelease">0</VersionInfo>
+                    <VersionInfo Name="Special">0</VersionInfo>
+                    <VersionInfo Name="Private">0</VersionInfo>
+                    <VersionInfo Name="DLL">0</VersionInfo>
+                    <VersionInfo Name="Locale">2057</VersionInfo>
+                    <VersionInfo Name="CodePage">1252</VersionInfo>
+                </VersionInfo>
+                <VersionInfoKeys>
+                    <VersionInfoKeys Name="FileVersion">1.0.0.0</VersionInfoKeys>
+                </VersionInfoKeys>
+                <HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Count">30</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item0">Z80;TMS;Components;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;cjw;zieglersoft;crc\crc;ECL\Lib\C++ Builder 5;gr32</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item1">Z80;TMS;Components;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;cjw;zieglersoft;crc\crc;ECL\Lib\C++ Builder 5;C:\Fruit\gr32</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item2">Z80;TMS;Components;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;cjw;zieglersoft;crc\crc;C:\Graphics32test\;ECL\Lib\C++ Builder 5</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item3">Z80;TMS;Components;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;cjw;zieglersoft;crc\crc;C:\Graphics32-1_5\;ECL\Lib\C++ Builder 5</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item4">Z80;TMS;Components;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;cjw;zieglersoft;crc\crc;C:\Graphics32-1_5;ECL\Lib\C++ Builder 5</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item5">Z80;TMS;Components;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;cjw;zieglersoft;DT32src;crc\crc;C:\Graphics32test\;ECL\Lib\C++ Builder 5</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item6">Z80;TMS;Components;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;C:\fruitTEST2\bcb\cjw\;C:\fruitTEST2\bcb\zieglersoft\;C:\fruitTEST2\bcb\DT32src\;C:\fruitTEST2\crc\crc\;C:\Graphics32test\;c:\fruitTEST2\bcb\ECL\Lib\C++ Builder 5\</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item7">Z80;TMS;Components;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;C:\fruitTEST2\bcb\cjw\;C:\fruitTEST2\bcb\zieglersoft\;C:\fruitTEST2\bcb\DT32src\;C:\fruitTEST2\crc\crc\;C:\Graphics32test\;c:\fruitTEST2\ECL\Lib\C++ Builder 5\</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item8">Z80;TMS;Components;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;C:\fruitTEST2\bcb\cjw\;C:\fruitTEST2\bcb\zieglersoft\;C:\fruitTEST2\bcb\DT32src\;C:\fruitTEST2\crc\crc\;C:\Graphics32test\</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item9">Components;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;C:\fruitTEST2\bcb\cjw\;C:\fruitTEST2\bcb\zieglersoft\;C:\fruitTEST2\bcb\DT32src\;C:\fruitTEST2\crc\crc\;C:\Graphics32test\</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item10">Components;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;C:\fruitTEST2\bcb\cjw\;C:\fruitTEST2\bcb\zieglersoft\;C:\fruitTEST2\bcb\DT32src\;C:\fruitTEST2\crc\crc\;C:\Graphics32test</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item11">C:\Graphics32test;Components;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;C:\fruitTEST2\bcb\cjw\;C:\fruitTEST2\bcb\zieglersoft\;C:\fruitTEST2\bcb\DT32src\;C:\fruitTEST2\crc\crc\</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item12">mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;C:\fruitTEST2\bcb\cjw\;C:\fruitTEST2\bcb\zieglersoft\;C:\fruitTEST2\bcb\DT32src\;C:\fruitTEST2\crc\crc\</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item13">C:\fruitTEST2\crc\crc\;mc68000;C:\program files\borland\cbuilder3\bin\;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;C:\fruitTEST2\bcb\cjw\;C:\fruitTEST2\bcb\zieglersoft\;C:\fruitTEST2\bcb\DT32src\</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item14">..\fruitTEST2\crc\crc;mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;..\..\..\..\fruitTEST2\bcb\cjw;..\..\..\..\fruitTEST2\bcb\zieglersoft;..\..\..\..\fruitTEST2\bcb\DT32src</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item15">..\fruitnew2\crc\crc;mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;..\..\..\..\fruitnew2\bcb\cjw;..\..\..\..\fruitnew2\bcb\zieglersoft;..\..\..\..\fruitnew2\bcb\DT32src</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item16">mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;..\..\..\..\fruitnew2\bcb\cjw;..\..\..\..\fruitnew2\bcb\zieglersoft;..\..\..\..\fruitnew2\bcb\DT32src</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item17">mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src;..\..\..\..\fruitnew2\bcb\cjw;..\..\..\..\fruitnew2\bcb\zieglersoft;..\..\..\..\fruitnew2\bcb\zieglersoft;..\..\..\..\fruitnew2\bcb\DT32src</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item18">mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src;..\..\..\fruitnew2\bcb\cjw;..\..\..\fruitnew2bcb\zieglersoft</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item19">mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src;..\..\fruitnew2\bcb\cjw;..\..\fruitnew2bcb\zieglersoft</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item20">mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src;..\fruitnew2\bcb\cjw;..\fruitnew2bcb\zieglersoft</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item21">mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src;bcb\cjw;bcb\zieglersoft</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item22">mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item23">..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item24">taudio;wavemix;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item25">wavemix;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item26">..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item27">$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\source\cjw</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item28">$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;..\source\cjw</HistoryLists_hlIncludePath>
+                    <HistoryLists_hlIncludePath Name="Item29">$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft</HistoryLists_hlIncludePath>
+                </HistoryLists_hlIncludePath>
+                <HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Count">30</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item0">Z80;TMS;Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;cjw;zieglersoft;ECL\lib\C++ Builder 5;crc;gr32;C:\dx8libs\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item1">Z80;TMS;Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;cjw;zieglersoft;ECL\lib\C++ Builder 5;crc;gr32;..\dx8libs</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item2">Z80;TMS;Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;cjw;zieglersoft;ECL\lib\C++ Builder 5;crc;gr32;C:\Source\dx8libs\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item3">Z80;TMS;Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;cjw;zieglersoft;ECL\lib\C++ Builder 5;crc;C:\Fruit\gr32;C:\Source\dx8libs</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item4">Z80;TMS;Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;cjw;zieglersoft;ECL\lib\C++ Builder 5;crc;c:\mssdk\lib\;C:\Graphics32test\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item5">Z80;TMS;Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;cjw;zieglersoft;ECL\lib\C++ Builder 5;crc;c:\mssdk\lib\;C:\Graphics-1_5\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item6">Z80;TMS;Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;cjw;zieglersoft;ECL\lib\C++ Builder 5;crc;c:\mssdk\lib\;C:\Graphics-1_5</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item7">Z80;TMS;Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;cjw;zieglersoft;DT32src;ECL\lib\C++ Builder 5;crc;c:\mssdk\lib\;C:\Graphics32test\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item8">Z80;TMS;Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib\C++ Builder 5\;C:\FruitTEST2\bcb\crc\;c:\mssdk\lib\;C:\Graphics32test\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item9">Z80;TMS;Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib\C++ Builder 5\;C:\FruitTEST2\bcb\crc\;c:\mssdk\lib\;C:\Graphics32test\Packages\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item10">Z80;TMS;Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib\C++ Builder 5\;C:\FruitTEST2\bcb\crc\;c:\mssdk\lib\;C:\Graphics32test\Packages</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item11">Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib\C++ Builder 5\;C:\FruitTEST2\bcb\crc\;c:\mssdk\lib\;C:\Graphics32test\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item12">Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib\C++ Builder 5\;C:\FruitTEST2\bcb\crc\;c:\mssdk\lib\;C:\Graphics32test</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item13">C:\Graphics32test;Components;$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib\C++ Builder 5\;C:\FruitTEST2\bcb\crc\;c:\mssdk\lib\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item14">$(BCB)\Projects\Lib;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib\C++ Builder 5\;C:\FruitTEST2\bcb\crc\;c:\mssdk\lib\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item15">mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib\C++ Builder 5\;C:\FruitTEST2\bcb\crc\;c:\mssdk\lib\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item16">mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib\C++ Builder 5\;C:\FruitTEST2\bcb\crc\;C:\Fruitnew2\bcb\cjw\;c:\mssdk\lib\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item17">mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib\C++ Builder 5\;C:\FruitTEST2\bcb\crc;c:\mssdk\lib\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item18">mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib\C++ Builder 5\;c:\mssdk\lib\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item19">mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib\C++ Builder 5;c:\mssdk\lib\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item20">mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib\;c:\mssdk\lib\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item21">mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\bcb\ECL\lib;c:\mssdk\lib\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item22">mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\ECL\;c:\mssdk\lib\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item23">mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\FruitTEST2\bcb\cjw\;C:\FruitTEST2\bcb\zieglersoft\;C:\FruitTEST2\bcb\DT32src\;C:\FruitTEST2\ECL;c:\mssdk\lib\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item24">C:\fruitnew2\crc\crc\;C:\program files\borland\cbuilder3\bin\;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;C:\Fruitnew2\bcb\cjw\;C:\Fruitnew2\bcb\zieglersoft\;C:\Fruitnew2\bcb\DT32src\;c:\mssdk\lib\</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item25">..\fruitnew2\crc\crc;..\program files\borland\cbuilder3\bin;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;..\..\..\..\Fruitnew2\bcb\cjw;..\..\..\..\Fruitnew2\bcb\zieglersoft;..\..\..\..\Fruitnew2\bcb\DT32src;c:\mssdk\lib</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item26">..\fruitnew2\crc\crc;..\program files\borland\cbuilder3\bin;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;..\..\..\..\Fruitnew2\bcb\cjw;..\..\..\..\Fruitnew2\bcb\zieglersoft;..\..\..\..\Fruitnew2\bcb\DT32src</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item27">..\program files\borland\cbuilder3\bin;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;..\..\..\..\Fruitnew2\bcb\cjw;..\..\..\..\Fruitnew2\bcb\zieglersoft;..\..\..\..\Fruitnew2\bcb\DT32src</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item28">mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;..\..\..\..\Fruitnew2\bcb\cjw;..\..\..\..\Fruitnew2\bcb\zieglersoft;..\..\..\..\Fruitnew2\bcb\DT32src</HistoryLists_hlLibraryPath>
+                    <HistoryLists_hlLibraryPath Name="Item29">mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src;..\..\..\..\Fruitnew2\bcb\cjw;..\..\..\..\Fruitnew2\bcb\zieglersoft;..\..\..\..\Fruitnew2\bcb\DT32src</HistoryLists_hlLibraryPath>
+                </HistoryLists_hlLibraryPath>
+                <HistoryLists_hlConditionals>
+                    <HistoryLists_hlConditionals Name="Count">1</HistoryLists_hlConditionals>
+                    <HistoryLists_hlConditionals Name="Item0">_DEBUG</HistoryLists_hlConditionals>
+                </HistoryLists_hlConditionals>
+                <HistoryLists_hlUnitAliases>
+                    <HistoryLists_hlUnitAliases Name="Count">2</HistoryLists_hlUnitAliases>
+                    <HistoryLists_hlUnitAliases Name="Item0">WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE</HistoryLists_hlUnitAliases>
+                    <HistoryLists_hlUnitAliases Name="Item1">WinTy</HistoryLists_hlUnitAliases>
+                </HistoryLists_hlUnitAliases>
+                <Debugging>
+                    <Debugging Name="DebugSourceDirs"/>
+                </Debugging>
+                <Parameters>
+                    <Parameters Name="RunParams"/>
+                    <Parameters Name="HostApplication"/>
+                    <Parameters Name="RemoteHost"/>
+                    <Parameters Name="RemotePath"/>
+                    <Parameters Name="RemoteDebug">0</Parameters>
+                </Parameters>
+                <Compiler>
+                    <Compiler Name="ShowInfoMsgs">0</Compiler>
+                    <Compiler Name="LinkDebugVcl">0</Compiler>
+                    <Compiler Name="LinkCGLIB">0</Compiler>
+                </Compiler>
+                <CORBA>
+                    <CORBA Name="AddServerUnit">1</CORBA>
+                    <CORBA Name="AddClientUnit">1</CORBA>
+                    <CORBA Name="PrecompiledHeaders">1</CORBA>
+                </CORBA>
+                <ProjectProperties>
+                    <ProjectProperties Name="AutoShowDeps">False</ProjectProperties>
+                    <ProjectProperties Name="ManagePaths">True</ProjectProperties>
+                    <ProjectProperties Name="VerifyPackages">False</ProjectProperties>
+                    <ProjectProperties Name="IndexFiles">False</ProjectProperties>
+                </ProjectProperties>
+                <Source>
+                    <Source Name="MainSource">MFME.cpp</Source>
+                </Source>
+            </CPlusPlusBuilder.Personality>
+            <Platforms>
+                <Platform value="Win32">True</Platform>
+                <Platform value="Win64">False</Platform>
+            </Platforms>
+        </BorlandProject>
+        <ProjectFileVersion>12</ProjectFileVersion>
+    </ProjectExtensions>
+    <Import Project="$(BDS)\Bin\CodeGear.Cpp.Targets" Condition="Exists('$(BDS)\Bin\CodeGear.Cpp.Targets')"/>
+    <Import Project="$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj" Condition="Exists('$(APPDATA)\Embarcadero\$(BDSAPPDATABASEDIR)\$(PRODUCTVERSION)\UserTools.proj')"/>
+</Project>

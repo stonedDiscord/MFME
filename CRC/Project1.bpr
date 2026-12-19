@@ -1,0 +1,152 @@
+# ---------------------------------------------------------------------------
+VERSION = BCB.03
+# ---------------------------------------------------------------------------
+!ifndef BCB
+BCB = $(MAKEDIR)\..
+!endif
+# ---------------------------------------------------------------------------
+PROJECT = Project1.exe
+OBJFILES = Project1.obj main.obj
+RESFILES = Project1.res
+RESDEPEN = $(RESFILES) main.dfm
+LIBFILES =
+LIBRARIES = crc.lib Test.lib vcldbx35.lib vcldb35.lib vclx35.lib vcl35.lib
+SPARELIBS = vcl35.lib vclx35.lib vcldb35.lib vcldbx35.lib Test.lib crc.lib
+PACKAGES = VCLX35.bpi VCL35.bpi VCLDB35.bpi VCLDBX35.bpi bcbsmp35.bpi dclocx35.bpi \
+  QRPT35.bpi TEEUI35.bpi TEEDB35.bpi TEE35.bpi ibsmp35.bpi NMFAST35.bpi \
+  INETDB35.bpi INET35.bpi
+PATHASM = .;
+PATHCPP = .;
+PATHPAS = .;
+PATHRC = .;
+DEBUGLIBPATH = $(BCB)\lib\debug
+RELEASELIBPATH = $(BCB)\lib\release
+DEFFILE =
+# ---------------------------------------------------------------------------
+CFLAG1 = -Od -w-par -w-inl -Ve -r- -k -y -v -vi- -c -b- -Vx
+CFLAG2 = -I$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;..\..\bcb\cjw;..\..\bcb\zieglersoft;..\..\bcb\DT32src;..\..\crc\crc
+CFLAG3 = -wuse -w-ngu -5
+PFLAGS = -AWinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE \
+  -U$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;..\..\bcb\cjw;..\..\bcb\zieglersoft;..\..\bcb\DT32src;..\..\crc\crc;$(RELEASELIBPATH) \
+  -I$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;..\..\bcb\cjw;..\..\bcb\zieglersoft;..\..\bcb\DT32src;..\..\crc\crc \
+  -$Y -$W -$O- -v -JPHNV -M
+RFLAGS = -i$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;..\..\bcb\cjw;..\..\bcb\zieglersoft;..\..\bcb\DT32src;..\..\crc\crc
+AFLAGS = /i$(BCB)\bin /i$(BCB)\projects /i$(BCB)\include /i$(BCB)\include\vcl \
+  /i$(BCB)\Lib\Obj /i..\..\bcb\cjw /i..\..\bcb\zieglersoft /i..\..\bcb\DT32src \
+  /i..\..\crc\crc /mx /w2 /zi /dUSEPACKAGES
+LFLAGS = -L$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;..\..\bcb\cjw;..\..\bcb\zieglersoft;..\..\bcb\DT32src;..\..\crc\crc;$(RELEASELIBPATH) \
+  -aa -Tpe -x -v
+IFLAGS =
+LINKER = ilink32
+# ---------------------------------------------------------------------------
+ALLOBJ = c0w32.obj sysinit.obj $(OBJFILES)
+ALLRES = $(RESFILES)
+ALLLIB = $(LIBFILES) $(LIBRARIES) import32.lib cp32mt.lib
+# ---------------------------------------------------------------------------
+.autodepend
+
+!ifdef IDEOPTIONS
+
+[Version Info]
+IncludeVerInfo=0
+AutoIncBuild=0
+MajorVer=1
+MinorVer=0
+Release=0
+Build=0
+Debug=0
+PreRelease=0
+Special=0
+Private=0
+DLL=0
+Locale=2057
+CodePage=1252
+
+[Version Info Keys]
+FileVersion=1.0.0.0
+
+[HistoryLists\hlIncludePath]
+Count=20
+Item0=$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;..\..\bcb\cjw;..\..\bcb\zieglersoft;..\..\bcb\DT32src;..\..\crc\crc
+Item1=..\..\..\..\fruitnew2\crc\crc;mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;..\..\..\..\fruitnew2\bcb\cjw;..\..\..\..\fruitnew2\bcb\zieglersoft;..\..\..\..\fruitnew2\bcb\DT32src
+Item2=mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;..\..\..\..\fruitnew2\bcb\cjw;..\..\..\..\fruitnew2\bcb\zieglersoft;..\..\..\..\fruitnew2\bcb\DT32src
+Item3=mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src;..\..\..\..\fruitnew2\bcb\cjw;..\..\..\..\fruitnew2\bcb\zieglersoft;..\..\..\..\fruitnew2\bcb\zieglersoft;..\..\..\..\fruitnew2\bcb\DT32src
+Item4=mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src;..\..\..\fruitnew2\bcb\cjw;..\..\..\fruitnew2bcb\zieglersoft
+Item5=mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src;..\..\fruitnew2\bcb\cjw;..\..\fruitnew2bcb\zieglersoft
+Item6=mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src;..\fruitnew2\bcb\cjw;..\fruitnew2bcb\zieglersoft
+Item7=mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src;bcb\cjw;bcb\zieglersoft
+Item8=mc68000;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src
+Item9=..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src
+Item10=taudio;wavemix;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src
+Item11=wavemix;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src
+Item12=..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw
+Item13=$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;$(BCB)\source\cjw
+Item14=$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft;..\source\cjw
+Item15=$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;$(BCB)\Source\ZieglerSoft
+Item16=$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj;${BCB}\source\ZieglerSoft
+Item17=$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj
+Item18=..\dis;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)\Lib\Obj
+Item19=$(BCB)\bin;$(BCB)\projects;$(BCB)\include;$(BCB)\include\vcl;$(BCB)/Lib/Obj
+
+[HistoryLists\hlLibraryPath]
+Count=15
+Item0=$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;..\..\bcb\cjw;..\..\bcb\zieglersoft;..\..\bcb\DT32src;..\..\crc\crc
+Item1=..\..\..\..\fruitnew2\crc\crc;mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;..\..\..\..\Fruitnew2\bcb\cjw;..\..\..\..\Fruitnew2\bcb\zieglersoft;..\..\..\..\Fruitnew2\bcb\DT32src
+Item2=mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;..\..\..\..\Fruitnew2\bcb\cjw;..\..\..\..\Fruitnew2\bcb\zieglersoft;..\..\..\..\Fruitnew2\bcb\DT32src
+Item3=mc68000;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src;..\..\..\..\Fruitnew2\bcb\cjw;..\..\..\..\Fruitnew2\bcb\zieglersoft;..\..\..\..\Fruitnew2\bcb\DT32src
+Item4=bcb\cjw;mc68000;..\program files\borland\cbuilder3\bin;..\fruitnew2;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src
+Item5=mc68000;..\program files\borland\cbuilder3\bin;..\fruitnew2;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src
+Item6=..\program files\borland\cbuilder3\bin;..\fruitnew2;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src
+Item7=taudio;wavemix;..\program files\borland\cbuilder3\bin;..\fruitnew2;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src
+Item8=wavemix;..\program files\borland\cbuilder3\bin;..\fruitnew2;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw;$(BCB)\Source\Dt32src
+Item9=..\program files\borland\cbuilder3\bin;..\fruitnew2;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;$(BCB)\Source\ZieglerSoft;$(BCB)\Source\cjw
+Item10=..\fruitnew2;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;$(BCB)\Source\ZieglerSoft;$(BCB)\source\cjw
+Item11=..\fruitnew2;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;$(BCB)\Source\ZieglerSoft;..\source\cjw
+Item12=$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib;$(BCB)\source\ZieglerSoft
+Item13=$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib
+Item14=..\dis;..\program files\borland\cbuilder3\bin;$(BCB)\bin;$(BCB)\projects;$(BCB)\lib\obj;$(BCB)\lib
+
+[HistoryLists\hlUnitAliases]
+Count=1
+Item0=WinTypes=Windows;WinProcs=Windows;DbiTypes=BDE;DbiProcs=BDE;DbiErrs=BDE
+
+[HistoryLists\hlRunParameters]
+Count=3
+Item0="c:\fruitnew2\Release\Boulder Dash\boulder.gam"
+Item1=c:\fruitnew2\Release\Boulder Dash\boulder.gam
+Item2=fred.gam
+
+[Debugging]
+DebugSourceDirs=
+
+[Parameters]
+RunParams=
+HostApplication=
+
+!endif
+
+$(PROJECT): $(OBJFILES) $(RESDEPEN) $(DEFFILE)
+    $(BCB)\BIN\$(LINKER) @&&!
+    $(LFLAGS) +
+    $(ALLOBJ), +
+    $(PROJECT),, +
+    $(ALLLIB), +
+    $(DEFFILE), +
+    $(ALLRES) 
+!
+
+.pas.hpp:
+    $(BCB)\BIN\dcc32 $(PFLAGS) { $** }
+
+.pas.obj:
+    $(BCB)\BIN\dcc32 $(PFLAGS) { $** }
+
+.cpp.obj:
+    $(BCB)\BIN\bcc32 $(CFLAG1) $(CFLAG2) -o$* $* 
+
+.c.obj:
+    $(BCB)\BIN\bcc32 $(CFLAG1) $(CFLAG2) -o$* $**
+
+.rc.res:
+    $(BCB)\BIN\brcc32 $(RFLAGS) $<
+#-----------------------------------------------------------------------------
