@@ -1,10 +1,10 @@
 object PropertiesForm: TPropertiesForm
-  Left = 387
-  Top = 325
+  Left = 247
+  Top = 654
   BorderIcons = [biSystemMenu]
   BorderStyle = bsSingle
   Caption = 'Properties'
-  ClientHeight = 466
+  ClientHeight = 448
   ClientWidth = 277
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -18,7 +18,7 @@ object PropertiesForm: TPropertiesForm
   TextHeight = 13
   object Label8: TLabel
     Left = 213
-    Top = 406
+    Top = 390
     Width = 8
     Height = 15
     Caption = 'W'
@@ -31,7 +31,7 @@ object PropertiesForm: TPropertiesForm
   end
   object Label9: TLabel
     Left = 213
-    Top = 330
+    Top = 314
     Width = 8
     Height = 15
     Caption = 'X'
@@ -44,7 +44,7 @@ object PropertiesForm: TPropertiesForm
   end
   object Label10: TLabel
     Left = 213
-    Top = 354
+    Top = 338
     Width = 8
     Height = 15
     Caption = 'Y'
@@ -57,7 +57,7 @@ object PropertiesForm: TPropertiesForm
   end
   object Label11: TLabel
     Left = 213
-    Top = 382
+    Top = 366
     Width = 8
     Height = 15
     Caption = 'H'
@@ -70,7 +70,7 @@ object PropertiesForm: TPropertiesForm
   end
   object Font: TSpeedButton
     Left = 4
-    Top = 432
+    Top = 416
     Width = 49
     Height = 25
     Caption = 'Font'
@@ -78,7 +78,7 @@ object PropertiesForm: TPropertiesForm
   end
   object OK: TButton
     Left = 120
-    Top = 433
+    Top = 417
     Width = 56
     Height = 27
     Caption = 'Apply'
@@ -87,7 +87,7 @@ object PropertiesForm: TPropertiesForm
   end
   object Px: TEdit
     Left = 228
-    Top = 326
+    Top = 310
     Width = 40
     Height = 23
     Font.Charset = ANSI_CHARSET
@@ -102,7 +102,7 @@ object PropertiesForm: TPropertiesForm
   end
   object Py: TEdit
     Left = 228
-    Top = 350
+    Top = 334
     Width = 40
     Height = 23
     Font.Charset = ANSI_CHARSET
@@ -117,7 +117,7 @@ object PropertiesForm: TPropertiesForm
   end
   object PHeight: TEdit
     Left = 228
-    Top = 378
+    Top = 362
     Width = 40
     Height = 23
     Font.Charset = ANSI_CHARSET
@@ -132,7 +132,7 @@ object PropertiesForm: TPropertiesForm
   end
   object PWidth: TEdit
     Left = 228
-    Top = 402
+    Top = 386
     Width = 40
     Height = 23
     Font.Charset = ANSI_CHARSET
@@ -147,7 +147,7 @@ object PropertiesForm: TPropertiesForm
   end
   object Caption: TMemo
     Left = 4
-    Top = 324
+    Top = 308
     Width = 189
     Height = 101
     Font.Charset = ANSI_CHARSET
@@ -162,8 +162,8 @@ object PropertiesForm: TPropertiesForm
     Left = 4
     Top = 4
     Width = 269
-    Height = 317
-    ActivePage = DiscReel
+    Height = 300
+    ActivePage = Labels
     MultiLine = True
     TabOrder = 6
     object Labels: TTabSheet
@@ -201,6 +201,26 @@ object PropertiesForm: TPropertiesForm
         Font.Style = []
         ParentFont = False
       end
+      object TextColour: TShape
+        Left = 120
+        Top = 52
+        Width = 57
+        Height = 21
+        OnMouseDown = LampColourMouseDown
+      end
+      object Label481: TLabel
+        Left = 181
+        Top = 56
+        Width = 32
+        Height = 15
+        Caption = 'Text'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
       object LabelLamp: TEdit
         Left = 52
         Top = 20
@@ -217,7 +237,7 @@ object PropertiesForm: TPropertiesForm
       end
       object TransLabel: TCheckBox
         Left = 8
-        Top = 56
+        Top = 80
         Width = 122
         Height = 17
         Alignment = taLeftJustify
@@ -280,9 +300,9 @@ object PropertiesForm: TPropertiesForm
       object Label46: TLabel
         Left = 2
         Top = 52
-        Width = 72
+        Width = 48
         Height = 15
-        Caption = 'On Colour'
+        Caption = 'Colour'
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -12
@@ -290,7 +310,7 @@ object PropertiesForm: TPropertiesForm
         Font.Style = []
         ParentFont = False
       end
-      object OnColour: TShape
+      object SSColour: TShape
         Left = 86
         Top = 50
         Width = 24
@@ -299,7 +319,7 @@ object PropertiesForm: TPropertiesForm
       end
       object Label13: TLabel
         Left = 2
-        Top = 128
+        Top = 80
         Width = 72
         Height = 15
         Caption = 'Thickness'
@@ -312,7 +332,7 @@ object PropertiesForm: TPropertiesForm
       end
       object label22: TLabel
         Left = 2
-        Top = 152
+        Top = 104
         Width = 72
         Height = 15
         Caption = 'H Spacing'
@@ -325,7 +345,7 @@ object PropertiesForm: TPropertiesForm
       end
       object Label20: TLabel
         Left = 2
-        Top = 176
+        Top = 128
         Width = 72
         Height = 15
         Caption = 'V Spacing'
@@ -338,7 +358,7 @@ object PropertiesForm: TPropertiesForm
       end
       object Label16: TLabel
         Left = 2
-        Top = 200
+        Top = 152
         Width = 56
         Height = 15
         Caption = 'Spacing'
@@ -348,46 +368,6 @@ object PropertiesForm: TPropertiesForm
         Font.Name = 'Fixedsys'
         Font.Style = []
         ParentFont = False
-      end
-      object Label79: TLabel
-        Left = 2
-        Top = 76
-        Width = 80
-        Height = 15
-        Caption = 'Off Colour'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -12
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object OffColour: TShape
-        Left = 86
-        Top = 74
-        Width = 24
-        Height = 21
-        OnMouseDown = LampColourMouseDown
-      end
-      object Label80: TLabel
-        Left = 2
-        Top = 100
-        Width = 72
-        Height = 15
-        Caption = 'BG Colour'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -12
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object BGColour: TShape
-        Left = 86
-        Top = 98
-        Width = 24
-        Height = 21
-        OnMouseDown = LampColourMouseDown
       end
       object DPLeft: TCheckBox
         Left = 1
@@ -423,7 +403,7 @@ object PropertiesForm: TPropertiesForm
       end
       object LEDThickness: TEdit
         Left = 86
-        Top = 124
+        Top = 76
         Width = 24
         Height = 23
         Font.Charset = ANSI_CHARSET
@@ -437,7 +417,7 @@ object PropertiesForm: TPropertiesForm
       end
       object HSpacing: TEdit
         Left = 86
-        Top = 148
+        Top = 100
         Width = 24
         Height = 23
         Font.Charset = ANSI_CHARSET
@@ -451,7 +431,7 @@ object PropertiesForm: TPropertiesForm
       end
       object VSpacing: TEdit
         Left = 86
-        Top = 174
+        Top = 126
         Width = 24
         Height = 23
         Font.Charset = ANSI_CHARSET
@@ -465,7 +445,7 @@ object PropertiesForm: TPropertiesForm
       end
       object Seg16: TCheckBox
         Left = 2
-        Top = 222
+        Top = 174
         Width = 98
         Height = 17
         Alignment = taLeftJustify
@@ -753,7 +733,7 @@ object PropertiesForm: TPropertiesForm
       end
       object Spacing: TEdit
         Left = 86
-        Top = 198
+        Top = 150
         Width = 24
         Height = 23
         Font.Charset = ANSI_CHARSET
@@ -767,7 +747,7 @@ object PropertiesForm: TPropertiesForm
       end
       object DPOn: TCheckBox
         Left = 2
-        Top = 238
+        Top = 190
         Width = 98
         Height = 17
         Alignment = taLeftJustify
@@ -813,7 +793,7 @@ object PropertiesForm: TPropertiesForm
       object OnImage1: TLamp2
         Tag = 1
         Left = 184
-        Top = 24
+        Top = 32
         Width = 49
         Height = 33
         BackColor = clWhite
@@ -841,7 +821,7 @@ object PropertiesForm: TPropertiesForm
       object OnImage2: TLamp2
         Tag = 2
         Left = 184
-        Top = 57
+        Top = 65
         Width = 49
         Height = 33
         BackColor = clWhite
@@ -867,9 +847,9 @@ object PropertiesForm: TPropertiesForm
         OnMouseDown = OnImage1MouseDown
       end
       object OnLabel2: TLabel
-        Tag = 2
+        Tag = 1
         Left = 236
-        Top = 64
+        Top = 72
         Width = 16
         Height = 15
         Caption = 'On'
@@ -882,9 +862,9 @@ object PropertiesForm: TPropertiesForm
         OnMouseDown = OnLabel1MouseDown
       end
       object OnLabel1: TLabel
-        Tag = 1
+        Tag = 2
         Left = 236
-        Top = 32
+        Top = 40
         Width = 16
         Height = 15
         Caption = 'On'
@@ -898,7 +878,7 @@ object PropertiesForm: TPropertiesForm
       end
       object OffLabel: TLabel
         Left = 236
-        Top = 96
+        Top = 104
         Width = 24
         Height = 15
         Caption = 'Off'
@@ -912,7 +892,7 @@ object PropertiesForm: TPropertiesForm
       end
       object OffImage: TLamp2
         Left = 184
-        Top = 88
+        Top = 96
         Width = 49
         Height = 33
         BackColor = clWhite
@@ -1035,14 +1015,6 @@ object PropertiesForm: TPropertiesForm
         Font.Name = 'Fixedsys'
         Font.Style = []
         ParentFont = False
-      end
-      object Clear2: TSpeedButton
-        Left = 144
-        Top = 112
-        Width = 33
-        Height = 23
-        Caption = 'Clear'
-        OnClick = Clear2Click
       end
       object GShape: TComboBox
         Left = 4
@@ -1251,8 +1223,8 @@ object PropertiesForm: TPropertiesForm
           '50 MPU4'
           '£1 MPU4'
           '£2 MPU4'
-          '£1 Misc'
-          '£2 Misc'
+          '£1 MPU5'
+          '£2 MPU5'
           '1'
           '2'
           '4'
@@ -1263,7 +1235,7 @@ object PropertiesForm: TPropertiesForm
           '128')
       end
       object Edit4: TEdit
-        Left = 101
+        Left = 104
         Top = 112
         Width = 41
         Height = 23
@@ -1495,8 +1467,8 @@ object PropertiesForm: TPropertiesForm
       end
       object Reversed: TCheckBox
         Left = 8
-        Top = 120
-        Width = 67
+        Top = 128
+        Width = 65
         Height = 17
         Alignment = taLeftJustify
         Caption = 'Rev'#39'd'
@@ -1745,7 +1717,7 @@ object PropertiesForm: TPropertiesForm
       end
       object Label45: TLabel
         Left = 101
-        Top = 270
+        Top = 238
         Width = 32
         Height = 15
         Caption = 'Mask'
@@ -1758,7 +1730,7 @@ object PropertiesForm: TPropertiesForm
       end
       object Label39: TLabel
         Left = 100
-        Top = 212
+        Top = 210
         Width = 88
         Height = 15
         Caption = 'Motor Steps'
@@ -1810,24 +1782,11 @@ object PropertiesForm: TPropertiesForm
       end
       object LampMask: TImage
         Left = 214
-        Top = 264
+        Top = 240
         Width = 28
         Height = 28
         Stretch = True
         OnMouseDown = LampMaskMouseDown
-      end
-      object Label61: TLabel
-        Left = 100
-        Top = 236
-        Width = 112
-        Height = 15
-        Caption = 'Steps per Stop'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -12
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
       end
       object Edit1: TEdit
         Left = 62
@@ -2122,33 +2081,19 @@ object PropertiesForm: TPropertiesForm
         OnClick = CustomClick
       end
       object HeightAdjust: TUpDown
-        Left = 198
+        Left = 199
         Top = 4
         Width = 16
         Height = 23
         AlignButton = udLeft
         Associate = Height
         Min = 0
-        Max = 400
+        Max = 300
         Position = 0
         TabOrder = 20
         Thousands = False
         Wrap = False
         OnClick = HeightAdjustClick
-      end
-      object StepsPerStop: TEdit
-        Left = 214
-        Top = 232
-        Width = 32
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -12
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        MaxLength = 2
-        ParentFont = False
-        TabOrder = 21
       end
     end
     object Frame: TTabSheet
@@ -2267,22 +2212,6 @@ object PropertiesForm: TPropertiesForm
         Font.Name = 'Fixedsys'
         Font.Style = []
         ParentFont = False
-      end
-      object AutoSize: TCheckBox
-        Left = 16
-        Top = 112
-        Width = 89
-        Height = 17
-        Caption = 'Autosize'
-        Checked = True
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-        State = cbChecked
-        TabOrder = 0
       end
     end
     object BitmapButton: TTabSheet
@@ -2483,10 +2412,10 @@ object PropertiesForm: TPropertiesForm
         ParentFont = False
       end
       object Clear: TSpeedButton
-        Left = 144
+        Left = 184
         Top = 112
-        Width = 33
-        Height = 23
+        Width = 49
+        Height = 25
         Caption = 'Clear'
         OnClick = ClearClick
       end
@@ -2595,7 +2524,7 @@ object PropertiesForm: TPropertiesForm
         TabOrder = 5
       end
       object Edit12: TEdit
-        Left = 101
+        Left = 120
         Top = 112
         Width = 41
         Height = 23
@@ -2640,8 +2569,8 @@ object PropertiesForm: TPropertiesForm
           '50 MPU4'
           '£1 MPU4'
           '£2 MPU4'
-          '£1 Misc'
-          '£2 Misc'
+          '£1 MPU5'
+          '£2 MPU5'
           '1'
           '2'
           '4'
@@ -2678,15 +2607,15 @@ object PropertiesForm: TPropertiesForm
         Width = 57
         Height = 57
         Stretch = True
-        OnMouseDown = ImageMouseDown
+        OnClick = ImageClick
       end
       object Overlay: TImage
         Left = 16
-        Top = 112
+        Top = 96
         Width = 57
         Height = 57
         Stretch = True
-        OnMouseDown = OverlayMouseDown
+        OnClick = OverlayClick
       end
       object LOuter: TLabel
         Left = 204
@@ -2720,11 +2649,11 @@ object PropertiesForm: TPropertiesForm
         Width = 41
         Height = 41
         Stretch = True
-        OnMouseDown = MaskMouseDown
+        OnClick = MaskClick
       end
       object SpeedButton1: TSpeedButton
         Left = 200
-        Top = 208
+        Top = 192
         Width = 49
         Height = 25
         Caption = 'Test'
@@ -2830,7 +2759,7 @@ object PropertiesForm: TPropertiesForm
       end
       object Label52: TLabel
         Left = 56
-        Top = 196
+        Top = 164
         Width = 40
         Height = 15
         Caption = 'Stops'
@@ -2843,7 +2772,7 @@ object PropertiesForm: TPropertiesForm
       end
       object Label53: TLabel
         Left = 56
-        Top = 220
+        Top = 188
         Width = 40
         Height = 15
         Caption = 'Steps'
@@ -2855,50 +2784,11 @@ object PropertiesForm: TPropertiesForm
         ParentFont = False
       end
       object Label54: TLabel
-        Left = 86
-        Top = 145
+        Left = 84
+        Top = 89
         Width = 56
         Height = 15
         Caption = 'LOffset'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -12
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label57: TLabel
-        Left = 80
-        Top = 80
-        Width = 32
-        Height = 15
-        Caption = 'Mask'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -12
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label58: TLabel
-        Left = 16
-        Top = 94
-        Width = 32
-        Height = 15
-        Caption = 'Disc'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -12
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label59: TLabel
-        Left = 16
-        Top = 174
-        Width = 56
-        Height = 15
-        Caption = 'Overlay'
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -12
@@ -2919,7 +2809,6 @@ object PropertiesForm: TPropertiesForm
         MaxLength = 3
         ParentFont = False
         TabOrder = 0
-        Text = '0'
       end
       object OuterL: TEdit
         Left = 208
@@ -2934,7 +2823,6 @@ object PropertiesForm: TPropertiesForm
         MaxLength = 3
         ParentFont = False
         TabOrder = 1
-        Text = '0'
       end
       object InnerH: TEdit
         Left = 152
@@ -2949,7 +2837,6 @@ object PropertiesForm: TPropertiesForm
         MaxLength = 3
         ParentFont = False
         TabOrder = 2
-        Text = '0'
       end
       object InnerL: TEdit
         Left = 152
@@ -2964,7 +2851,6 @@ object PropertiesForm: TPropertiesForm
         MaxLength = 3
         ParentFont = False
         TabOrder = 3
-        Text = '0'
       end
       object LampSize: TEdit
         Left = 152
@@ -3082,7 +2968,7 @@ object PropertiesForm: TPropertiesForm
       end
       object DRStops: TEdit
         Left = 16
-        Top = 192
+        Top = 160
         Width = 33
         Height = 23
         Font.Charset = ANSI_CHARSET
@@ -3096,7 +2982,7 @@ object PropertiesForm: TPropertiesForm
       end
       object DRSteps: TEdit
         Left = 16
-        Top = 216
+        Top = 184
         Width = 33
         Height = 23
         Font.Charset = ANSI_CHARSET
@@ -3110,7 +2996,7 @@ object PropertiesForm: TPropertiesForm
       end
       object LampOffset: TEdit
         Left = 88
-        Top = 120
+        Top = 104
         Width = 33
         Height = 23
         Font.Charset = ANSI_CHARSET
@@ -3124,7 +3010,7 @@ object PropertiesForm: TPropertiesForm
       end
       object DInvert: TCheckBox
         Left = 17
-        Top = 244
+        Top = 212
         Width = 128
         Height = 18
         Caption = '  Opto Invert'
@@ -3135,76 +3021,6 @@ object PropertiesForm: TPropertiesForm
         Font.Style = []
         ParentFont = False
         TabOrder = 15
-      end
-      object UpDown1: TUpDown
-        Left = 241
-        Top = 16
-        Width = 15
-        Height = 23
-        Associate = OuterH
-        Min = 0
-        Max = 200
-        Position = 0
-        TabOrder = 16
-        Thousands = False
-        Wrap = False
-        OnClick = OuterHClick
-      end
-      object UpDown2: TUpDown
-        Left = 241
-        Top = 40
-        Width = 15
-        Height = 23
-        Associate = OuterL
-        Min = 0
-        Max = 240
-        Position = 0
-        TabOrder = 17
-        Thousands = False
-        Wrap = False
-        OnClick = OuterLClick
-      end
-      object UpDown3: TUpDown
-        Left = 185
-        Top = 16
-        Width = 15
-        Height = 23
-        Associate = InnerH
-        Min = 0
-        Max = 200
-        Position = 0
-        TabOrder = 18
-        Thousands = False
-        Wrap = False
-        OnClick = InnerHClick
-      end
-      object UpDown4: TUpDown
-        Left = 185
-        Top = 40
-        Width = 15
-        Height = 23
-        Associate = InnerL
-        Min = 0
-        Max = 200
-        Position = 0
-        TabOrder = 19
-        Thousands = False
-        Wrap = False
-        OnClick = InnerLClick
-      end
-      object DReversed: TCheckBox
-        Left = 17
-        Top = 262
-        Width = 144
-        Height = 18
-        Caption = '  Reverse Spin'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-        TabOrder = 20
       end
     end
     object DotMatrix: TTabSheet
@@ -3237,20 +3053,216 @@ object PropertiesForm: TPropertiesForm
         ParentFont = False
         TabOrder = 0
       end
-      object Rotated: TCheckBox
-        Left = 4
-        Top = 40
-        Width = 71
-        Height = 19
-        Alignment = taLeftJustify
-        Caption = 'Rotate'
+    end
+    object DotAlpha: TTabSheet
+      Caption = 'Dot Alpha'
+      ImageIndex = 15
+      object Label57: TLabel
+        Left = 8
+        Top = 16
+        Width = 48
+        Height = 15
+        Caption = 'Number'
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
-        Font.Height = -11
+        Font.Height = -12
         Font.Name = 'Fixedsys'
         Font.Style = []
         ParentFont = False
+      end
+      object DotColour: TShape
+        Left = 62
+        Top = 52
+        Width = 17
+        Height = 21
+        OnMouseDown = LampColourMouseDown
+      end
+      object Label58: TLabel
+        Left = 8
+        Top = 56
+        Width = 48
+        Height = 15
+        Caption = 'Colour'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label59: TLabel
+        Left = 8
+        Top = 88
+        Width = 40
+        Height = 15
+        Caption = 'SizeX'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label60: TLabel
+        Left = 8
+        Top = 120
+        Width = 40
+        Height = 15
+        Caption = 'SizeY'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object DotNumber: TEdit
+        Left = 62
+        Top = 12
+        Width = 15
+        Height = 23
+        Enabled = False
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 1
+        ParentFont = False
+        TabOrder = 0
+      end
+      object DotSizeX: TEdit
+        Left = 62
+        Top = 84
+        Width = 15
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 1
+        ParentFont = False
         TabOrder = 1
+      end
+      object DotSizeY: TEdit
+        Left = 62
+        Top = 116
+        Width = 15
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 1
+        ParentFont = False
+        TabOrder = 2
+      end
+    end
+    object BFMled: TTabSheet
+      Caption = 'BFM Led'
+      ImageIndex = 16
+      object Label61: TLabel
+        Left = 8
+        Top = 16
+        Width = 48
+        Height = 15
+        Caption = 'Colour'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object BFMledColour: TShape
+        Left = 70
+        Top = 12
+        Width = 17
+        Height = 21
+        OnMouseDown = LampColourMouseDown
+      end
+      object Label62: TLabel
+        Left = 8
+        Top = 48
+        Width = 40
+        Height = 15
+        Caption = 'SizeX'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label63: TLabel
+        Left = 8
+        Top = 80
+        Width = 40
+        Height = 15
+        Caption = 'SizeY'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label64: TLabel
+        Left = 8
+        Top = 112
+        Width = 56
+        Height = 15
+        Caption = 'Spacing'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object BFMledX: TEdit
+        Left = 70
+        Top = 44
+        Width = 15
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 1
+        ParentFont = False
+        TabOrder = 0
+      end
+      object BFMledY: TEdit
+        Left = 70
+        Top = 76
+        Width = 15
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 1
+        ParentFont = False
+        TabOrder = 1
+      end
+      object BFMledSpacing: TEdit
+        Left = 70
+        Top = 108
+        Width = 15
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -12
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 1
+        ParentFont = False
+        TabOrder = 2
       end
     end
     object BandReel: TTabSheet
@@ -3422,27 +3434,6 @@ object PropertiesForm: TPropertiesForm
       object BRlampmask: TImage
         Left = 214
         Top = 152
-        Width = 28
-        Height = 28
-        Stretch = True
-        OnMouseDown = LampMaskMouseDown
-      end
-      object Label60: TLabel
-        Left = 101
-        Top = 190
-        Width = 56
-        Height = 15
-        Caption = 'Overlay'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -12
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object BROverlay: TImage
-        Left = 214
-        Top = 184
         Width = 28
         Height = 28
         Stretch = True
@@ -3655,51 +3646,6 @@ object PropertiesForm: TPropertiesForm
         TabOrder = 13
       end
     end
-    object Video: TTabSheet
-      Caption = 'Video'
-      ImageIndex = 18
-      object Label81: TLabel
-        Left = 8
-        Top = 32
-        Width = 48
-        Height = 15
-        Caption = 'Button'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -12
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label82: TLabel
-        Left = 8
-        Top = 8
-        Width = 80
-        Height = 15
-        Caption = 'Left Mouse'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -12
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object LeftMouse: TEdit
-        Left = 60
-        Top = 28
-        Width = 23
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -12
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        MaxLength = 2
-        ParentFont = False
-        TabOrder = 0
-        OnChange = NumberChange
-      end
-    end
   end
   object FontDialog1: TFontDialog
     Font.Charset = DEFAULT_CHARSET
@@ -3710,22 +3656,18 @@ object PropertiesForm: TPropertiesForm
     MinFontSize = 0
     MaxFontSize = 0
     Left = 188
-    Top = 432
+    Top = 416
   end
   object OpenPictureDialog1: TOpenPictureDialog
     DefaultExt = 'bmp'
     Filter = 'Bitmaps (*.bmp)|*.bmp'
     Left = 244
-    Top = 430
+    Top = 414
   end
   object SaveDialog1: TSaveDialog
     Filter = 'Bitmaps (*.bmp)|*.bmp'
     Options = [ofOverwritePrompt, ofHideReadOnly]
     Left = 216
-    Top = 432
-  end
-  object OpenDialog1: TOpenDialog
-    Left = 88
-    Top = 432
+    Top = 416
   end
 end

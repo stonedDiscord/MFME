@@ -4,7 +4,7 @@ object CreateBandForm: TCreateBandForm
   BorderIcons = [biSystemMenu]
   BorderStyle = bsToolWindow
   Caption = 'Create Reel Band'
-  ClientHeight = 141
+  ClientHeight = 191
   ClientWidth = 180
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -41,9 +41,35 @@ object CreateBandForm: TCreateBandForm
     Font.Style = []
     ParentFont = False
   end
+  object Label3: TLabel
+    Left = 16
+    Top = 77
+    Width = 48
+    Height = 15
+    Caption = 'Height'
+    Font.Charset = ANSI_CHARSET
+    Font.Color = clWindowText
+    Font.Height = -11
+    Font.Name = 'Fixedsys'
+    Font.Style = []
+    ParentFont = False
+  end
+  object Label4: TLabel
+    Left = 24
+    Top = 109
+    Width = 40
+    Height = 15
+    Caption = 'Width'
+    Font.Charset = ANSI_CHARSET
+    Font.Color = clWindowText
+    Font.Height = -11
+    Font.Name = 'Fixedsys'
+    Font.Style = []
+    ParentFont = False
+  end
   object Apply: TSpeedButton
-    Left = 58
-    Top = 104
+    Left = 56
+    Top = 160
     Width = 73
     Height = 25
     Caption = '&Apply'
@@ -100,9 +126,35 @@ object CreateBandForm: TCreateBandForm
       '24'
       '25')
   end
+  object BandHeight: TEdit
+    Left = 72
+    Top = 72
+    Width = 41
+    Height = 23
+    Font.Charset = ANSI_CHARSET
+    Font.Color = clWindowText
+    Font.Height = -11
+    Font.Name = 'Fixedsys'
+    Font.Style = []
+    ParentFont = False
+    TabOrder = 2
+  end
+  object BandWidth: TEdit
+    Left = 72
+    Top = 104
+    Width = 41
+    Height = 23
+    Font.Charset = ANSI_CHARSET
+    Font.Color = clWindowText
+    Font.Height = -11
+    Font.Name = 'Fixedsys'
+    Font.Style = []
+    ParentFont = False
+    TabOrder = 3
+  end
   object Horizontal: TCheckBox
     Left = 8
-    Top = 78
+    Top = 136
     Width = 105
     Height = 17
     Alignment = taLeftJustify
@@ -113,6 +165,6 @@ object CreateBandForm: TCreateBandForm
     Font.Name = 'Fixedsys'
     Font.Style = []
     ParentFont = False
-    TabOrder = 2
+    TabOrder = 4
   end
 end

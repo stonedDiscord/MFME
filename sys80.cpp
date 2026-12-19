@@ -8,6 +8,7 @@
 #include "system.h"
 #include "debug.h"
 #include "iomonitor.h"
+#include "diag.h"
 #include "sys80.h"
 #include "shared.h"
 
@@ -31,21 +32,21 @@ extern char buffer[];
 __fastcall TSYS80::TSYS80(String AGame, String AGamePath, TStringList *AROM_list)
 	: TSystem(AGame, AGamePath, AROM_list)
 {
+//    Priority = tpLowest;
     board_type = JPM_SYS80;
-    MainDebug->SetProcess(this,board_type);
-    board.parent = this;
-//    Suspended = false;
+    MainDebug->SetProcess(this,1);
+    board.setparent(this);
+    Suspended = false;
 }
 //---------------------------------------------------------------------------
 void __fastcall TSYS80::Run()
 {
-int cycles = 0;
+int cycles;
 
   SetReels(&board.reel, 10, 7);
 
   while ( !Terminated ) {
-    cycles += 2;
-    board.execute();
+    cycles += board.execute();
     if ( cycles > Speed ) {
       Sleep(1);
       cycles = 0;
@@ -53,24 +54,12 @@ int cycles = 0;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TSYS80::Run2()
+
+void SYS80::setparent(TSYS80 *AParent)
 {
-int cycles = 0;
-
-  SetReels(&board.reel, 10, 7);
-
-  while ( !Terminated ) {
-    board.execute();
-    cycles += 2;
-    if ( cycles > Speed ) {
-      for ( int i = 0; i < 1500000; i++ )
-        ;
-      cycles = 0;
-    }
-  }
+  parent = AParent;
 }
 //---------------------------------------------------------------------------
-
 void __fastcall TSYS80::saveram(void)
 {
   TSystem::saveram(&board.memory[0x3000], 0x1000);
@@ -128,12 +117,23 @@ int SYS80::execute(void)
 	int cycles;
 
     refresh++;
+    if ( refresh == 100000 ) {
+      refresh = 0;
+    }
     switch ( Fruit->state ) {
       case 0:
         Fruit->Stopped = false;
         if ( (refresh % 800) == 0 ) {
           if ( seg7.update() )
             parent->do_led_display();
+          if ( meter.update() )
+            parent->do_meter();
+        }
+        if ( reel.speed && (refresh % reel.speed) == 0 ) {
+          reel.spin();
+          if ( reel.changed[0] || reel.changed[1] ||
+               reel.changed[2] || reel.changed[3] )
+            Fruit->do_reel();
         }
         Fruit->sts = ++Fruit->sts % TRACE_SIZE;
         Fruit->trace[Fruit->sts].pc = PC;
@@ -160,10 +160,16 @@ int SYS80::execute(void)
           int_pending |= 2;
         }
         if ( int_pending & 1 ) {
+//          sprintf(buffer, "2.44KHz int pending");
+//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
           set_irq_line(3, ASSERT_LINE); // 2.44 KHz Interrupt highest priority
         } else if ( int_pending & 2 ) {
+//          sprintf(buffer, "100Hz int pending");
+//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
           set_irq_line(4, ASSERT_LINE); // 100Hz Interrupt 2nd  Highest
         } else if ( int_pending & 4 ) {
+//          sprintf(buffer, "duart int pending");
+//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
           set_irq_line(5, ASSERT_LINE); // duart lowest
         }
         if ( Fruit->state == 2 )
@@ -226,21 +232,31 @@ char args[50];
 //---------------------------------------------------------------------------
 Byte SYS80::readport(Word addr)
 {
-int ret = 0;
+int ret = 0, value;
 
+//      sprintf(buffer, "Read Port %04x @ %04x", addr, PC);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
   switch (addr & 0x1e0) {
     case 0x000: // i/o card
       matrix[0] = (matrix[0] & 0xf0) | (reel.optos ^ 0xf);
       ret = matrix[addr / 8];
       ret >>= (addr % 8);
       ret &= 0x01;
+      if ( addr < 4 && PC == 0x297a ) {
+        sprintf(buffer, "Read opto %04x @ %04x val %d", addr, PC, ret);
+        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+      }
       break;
     case 0x140:
+      sprintf(buffer, "Read Sound Port %04x @ %04x", addr, PC);
+      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       break;
     case 0x1e0:
       ret = duart1.read(addr & 0x1f);
       break;
     default:
+//      sprintf(buffer, "Read Port %04x @ %04x", addr, PC);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       ret = 1;
       break;
   }
@@ -249,13 +265,15 @@ int ret = 0;
 //---------------------------------------------------------------------------
 void SYS80::writeport(Word addr,Byte value)
 {
-Word mask;
+Word old_reel, mask;
 
+//      sprintf(buffer, "Wrote %02x to Port %04x @ %04x", value, addr, PC);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
   switch (addr & 0x1f0) {
     case 0x000: // reels
       mask = 1 << addr;
       reelport = ( reelport & ~mask ) | ( mask * value);
-      if ( addr == 0xf && reelport != old_reel && reelport ) {
+      if ( addr == 0xf && reelport != old_reel ) {
         reel.writeflip03(reelport);
         if ( MonitorActive ) {
           IOMonitor->UpdateReel1(0, reel.reels[2].pos, reel.reels[3].pos);
@@ -267,6 +285,13 @@ Word mask;
         old_reel = reelport;
       }
       break;
+//    case 0x010: // i/o card
+//    case 0x020:
+//    case 0x030:
+//    case 0x040:
+//      if ( lamp.writebit(addr, value) )
+//        Fruit->do_lamp();
+//      break;
     case 0x050:
       switch ( addr ) {
         case 0x50:  // Int1 En
@@ -293,8 +318,51 @@ Word mask;
           break;
         case 0x53:  // I/O Enable
           break;
+        default:
+          sprintf(buffer, "Wrote %02x to Port %04x @ %04x", value, addr, PC);
+          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       }
       break;
+//    case 0x080: // 32way output
+//    case 0x090:
+//      if ( lamp.writebit(addr, value) )
+//        Fruit->do_lamp();
+//      break;
+//    case 0xa0:
+//    case 0xb0:
+//      if ( addr >= 0xb8 ) {
+//        mask = 1 << (addr-0xb8);
+//        extport = ( extport & ~mask ) | ( mask * value);
+//      } else if ( addr >= 0xa8 && addr < 0xb0 && value == 1 ) {
+//        if ( seg7.write_data(~extport, 7 - (addr - 0xa8), 1) )
+//          parent->do_led_display();
+//      } else if ( addr >= 0xb0 && value == 1 ) {
+//        if ( seg7.write_data(~extport, 7 - (addr - 0xb0), 2) )
+//          parent->do_led_display();
+//      } else if ( addr < 0xa8 ) {
+//        if ( lamp.writebit(addr, value) )
+//          Fruit->do_lamp();
+//      }
+//      break;
+//    case 0x100:
+//    case 0x110:
+//    case 0x120:
+//      if ( lamp.writebit(addr-0x80, value) )
+//        Fruit->do_lamp();
+//      break;
+//    case 0x130:
+//      if ( addr > 0x137 && addr < 0x13c )
+//      {
+//        mask = 1 << (addr - 0x138);
+//        ledport = ( ledport & ~mask ) | ( mask * value);
+//      } else if ( addr == 0x13c && value == 1 ) {
+//        if ( seg7.writebcd(ledport, 1) )
+//          parent->do_led_display();
+//      } else if ( addr == 0x13d && value == 1 ) {
+//        if ( seg7.writebcd(ledport, 0) )
+//          parent->do_led_display();
+//      }
+//      break;
     case 0x140: // CSG
     case 0x150:
       if ( addr < 0x148 ) {
@@ -314,13 +382,14 @@ Word mask;
       addr &= 0x1ff;
       switch ( sys80io[addr].type ) {
         case S80_LAMP:
+          sprintf(buffer, "Wrote %02x to Port %04x @ %04x", value, addr, PC);
+          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
           if ( addr < 320 && lamp.writebit(addr, value) )
             Fruit->do_lamp();
           break;
         case S80_METER:
           if ( sys80io[addr].value )
-            if ( meter.write(value << (sys80io[addr].value - 1)) )
-              Fruit->do_meter();
+            meter.write(value << (sys80io[addr].value - 1));
           break;
         case S80_TRIAC:
           break;
@@ -353,6 +422,8 @@ Word mask;
           }
           break;
       }
+//      sprintf(buffer, "Wrote %02x to Port %04x @ %04x", value, addr, PC);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       break;
   }
 }
@@ -382,6 +453,10 @@ void SYS80::write(Word addr, Byte x)
 {
   if ( addr >= 0x3000 && addr < 0x4000 )
     memory[addr] = x;
+//  else {
+//    sprintf(buffer, "Wrote %02x to Memory %04x @ %04x", x, addr, PC);
+//    DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//  }
   if ( (addr & Fruit->write_mask) == Fruit->write_bp ) {
     if ((x & Fruit->write_value_mask) == Fruit->write_value_bp ) {
       Fruit->write_addr = addr;

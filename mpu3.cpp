@@ -10,6 +10,7 @@
 #include "debug.h"
 #include "iomonitor.h"
 #include "mpu3.h"
+#include "diag.h"
 #include "shared.h"
 
 extern char buffer[];
@@ -31,21 +32,21 @@ extern char buffer[];
 __fastcall TMPU3::TMPU3(String AGame, String AGamePath, TStringList *AROM_list)
 	: TSystem(AGame, AGamePath, AROM_list)
 {
+//  Priority = tpLowest;
   board_type = BARCREST_MPU3;
-  MainDebug->SetProcess(this,board_type);
-  board.parent = this;
-//  Suspended = false;
+  MainDebug->SetProcess(this,1);
+  board.setparent(this);
+  Suspended = false;
 }
 //---------------------------------------------------------------------------
 void __fastcall TMPU3::Run()
 {
-int cycles = 0;
+int cycles;
 
   SetReels(&board.reel, 5, 0);
 
   while ( !Terminated ) {
-    cycles += 2;
-    board.execute();
+    cycles += board.execute();
     if ( cycles > Speed ) {
       Sleep(1);
       cycles = 0;
@@ -54,21 +55,9 @@ int cycles = 0;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TMPU3::Run2()
+void MPU3::setparent(TMPU3 *AParent)
 {
-int cycles = 0;
-
-  SetReels(&board.reel, 5, 0);
-
-  while ( !Terminated ) {
-    board.execute();
-    cycles += 2;
-    if ( cycles > Speed ) {
-      for ( int i = 0; i < 1500000; i++ )
-        ;
-      cycles = 0;
-    }
-  }
+  parent = AParent;
 }
 //---------------------------------------------------------------------------
 
@@ -186,14 +175,14 @@ int MPU3::execute(void)
             parent->do_meter();
         }
         parent->sts = ++parent->sts % TRACE_SIZE;
-        parent->trace[parent->sts].pc = pc.w.l;
+        parent->trace[parent->sts].pc = m6800.pc.w.l;
         cycs = mc6800::execute();
         sound_updated += cycs;
         cycles += cycs;
         parent->Total_cycles += cycs;
-        ptm.tick(cycs);
-        misc.tick(cycs);
-        if ( !(cc & 0x10) ) {
+        ptm.clock(cycs);
+        misc.clock(cycs);
+        if ( !(m6800.cc & 0x10) ) {
           if ( ptm.sr & 0x80 )
             do_int |= 1;
           if ( (( pia2.cra & 0x81 ) == 0x81) || (( pia1.crb & 0x81 ) == 0x81 ) )
@@ -201,21 +190,21 @@ int MPU3::execute(void)
           if ( (( pia4.cra & 0x81 ) == 0x81) || (( pia4.cra & 0x68 ) == 0x48 ) )
             do_int |= 4;
         }
-        if ( parent->state == MS_READ_BP )
+        if ( parent->state == 2 )
           break;
         if ( do_int )
           ENTER_INTERRUPT(0xfff8);
-        if ( pc.w.l == parent->bp )
-          parent->state = MS_READ_BP;
+        if ( m6800.pc.w.l == parent->bp )
+          parent->state = 2;
         break;
       case 1:
         parent->sts = ++parent->sts % TRACE_SIZE;
-        parent->trace[parent->sts].pc = pc.w.l;
+        parent->trace[parent->sts].pc = m6800.pc.w.l;
         cycs = mc6800::execute();
         cycles += cycs;
         parent->Total_cycles += cycs;
-        ptm.tick(cycs);
-        misc.tick(cycs);
+        ptm.clock(cycs);
+        misc.clock(cycs);
         if ( ptm.sr & 0x80 )
           do_int |= 1;
         if ( do_int )
@@ -227,7 +216,7 @@ int MPU3::execute(void)
       case 4:
         parent->do_debug();
         MainDebug->Halt();
-        parent->state = MS_HALTED;
+        parent->state = 10;
         break;
       case 5:
         parent->hard_reset();
@@ -308,8 +297,6 @@ Byte		ret = 0;
         case 0x9800:		// IC 4
           pia2.ora_in = decoder.enabled << 7;
           ret = pia2.read(addr & 3);
-          if ( addr == 0x9802 )
-            ret = 1;
           break;
         case 0xa000:		// IC 5
           pia3.orb_in = (pia3.orb & 0x80 ) ? reel.optos : 0;
@@ -322,11 +309,11 @@ Byte		ret = 0;
           break;
         default:
           if ( parent->errors )
-            parent->state = MS_EXECUTE_BP ;
+            parent->state = 4;
           break;
 	}
   } else if ( addr == CharAddr )
-     ret = memory[0x8001 + (x.w.l & 0x7fff)];
+     ret = memory[0x8001 + (m6800.x.w.l & 0x7fff)];
     else
      ret = memory[0x8000 + (addr & 0x7fff)];
 
@@ -335,7 +322,7 @@ Byte		ret = 0;
       parent->read_addr = addr;
       parent->read_value = ret;
       if ( parent->readbp )
-        parent->state = MS_READ_BP;
+        parent->state = 2;
     }
   }
   return ret;
@@ -354,16 +341,22 @@ void MPU3::write(Word addr, Byte x)
         ptm.write((addr & 0x1f)>>2, x);
         if ( ptm.lat1_changed || ptm.t1_changed ) {
           misc.SetPeriod(0, ptm.lat1, ptm.cr1, ptm.lat1_changed, ptm.t1_changed, cycles );
+          sprintf(buffer, "lat1 %04x cr1 %02x lat1_changed %01d t1_changed %01d cycles %d", ptm.lat1, ptm.cr1, ptm.lat1_changed, ptm.t1_changed, cycles);
+          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
           ptm.lat1_changed = false;
           ptm.t1_changed = false;
         }
         if ( ptm.lat2_changed || ptm.t2_changed ) {
           misc.SetPeriod(1, ptm.lat2, ptm.cr2, ptm.lat2_changed, ptm.t2_changed, cycles);
+          sprintf(buffer, "lat2 %04x cr2 %02x lat2_changed %01d t2_changed %01d cycles %d", ptm.lat2, ptm.cr2, ptm.lat2_changed, ptm.t2_changed, cycles);
+          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
           ptm.lat2_changed = false;
           ptm.t2_changed = false;
         }
         if ( ptm.lat3_changed || ptm.t3_changed ) {
           misc.SetPeriod(2, ptm.lat3, ptm.cr3, ptm.lat3_changed, ptm.t3_changed, cycles);
+          sprintf(buffer, "lat3 %04x cr3 %02x lat3_changed %01d t3_changed %01d cycles %d", ptm.lat3, ptm.cr3, ptm.lat3_changed, ptm.t3_changed, cycles);
+          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
           ptm.lat3_changed = false;
           ptm.t3_changed = false;
         }
@@ -392,25 +385,19 @@ void MPU3::write(Word addr, Byte x)
       case 0x9800:			// IC4 pa 7seg  pb lamps
         pia2.write(addr & 3, x);
         if ( pia2.ora_changed ) {
-          switch ( MPU3_AUX ) {
-            case 0:
-              seg7.write_data_mpu3(pia2.ora, decoder.column);
-              break;
-            case 1:
-              if ( MonitorActive )
-                IOMonitor->UpdateMeters(pia2.ora);
-              meter.write((pia2.ora ^ 0xff) & 0x3f);
-              parent->MeterSensed(&meter, pia2.ora ^ 0xff);
-              break;
-            case 2:
-              seg7.write_data_bwb(pia2.ora, decoder.column);
-              break;
+          if ( MPU3_AUX == 0 )
+            seg7.write_data_mpu3(pia2.ora, decoder.column);
+          else {
+            if ( MonitorActive )
+              IOMonitor->UpdateMeters(pia2.ora);
+            meter.write((pia2.ora ^ 0xff) & 0x3f);
+            parent->MeterSensed(&meter, pia2.ora ^ 0xff);
           }
         }
 		if ( pia2.orb_changed ) {
           if ( MonitorActive )
             IOMonitor->UpdateLampDrives1(pia2.orb);
-          lamp.write(pia2.orb,decoder.column,0, 18);
+          lamp.write(pia2.orb,decoder.column,0);
         }
 		if ( pia2.ca2_changed ) {
           decoder.write_A1(pia2.ca2);
@@ -425,9 +412,8 @@ void MPU3::write(Word addr, Byte x)
           if ( MonitorActive )
             IOMonitor->UpdateTriacs(pia1.orb + ( pia2.cb2 << 8) + ( pia3.cb2 << 9));
           triac.write(pia1.orb + ( pia2.cb2 << 8) + ( pia3.cb2 << 9));
-          if ( triac.changed ) {
+          if ( triac.changed )
             parent->do_triac();
-          }
         }
 		break;
 	  case 0xa000:			// IC5 pa steppers pb optos
@@ -455,9 +441,8 @@ void MPU3::write(Word addr, Byte x)
           if ( MonitorActive )
             IOMonitor->UpdateTriacs(pia1.orb + ( pia2.cb2 << 8) + ( pia3.cb2 << 9));
           triac.write(pia1.orb + ( pia2.cb2 << 8) + ( pia3.cb2 << 9));
-          if ( triac.changed ) {
+          if ( triac.changed )
             parent->do_triac();
-          }
         }
         break;
 	  case 0xa800:			// IC6 pa aux1 pb aux2
@@ -474,7 +459,7 @@ void MPU3::write(Word addr, Byte x)
         break;
 	  default:
         if ( parent->errors )
-          parent->state = MS_EXECUTE_BP;
+          parent->state = 4;
 		break;
 	}
   }
@@ -483,7 +468,7 @@ void MPU3::write(Word addr, Byte x)
       parent->write_addr = addr;
       parent->write_value = x;
       if ( parent->writebp )
-        parent->state = MS_WRITE_BP;
+        parent->state = 3;
     }
   }
 }
@@ -527,17 +512,17 @@ void __fastcall TMPU3::UpdateTriac(void)
 //---------------------------------------------------------------------------
 int __fastcall TMPU3::getpc(void)
 {
-  return board.pc.w.l;
+  return board.m6800.pc.w.l;
 }
 //---------------------------------------------------------------------------
 int __fastcall TMPU3::getmemory(int address)
 {
   if ( address >= 0 && address < 0x10000 ) {
-    if ( address >= 0x800 ) {
-      address &= 0x7fff;
-      address += 0x8000;
-    }
-    return board.memory[address];
+  if ( address >= 0x800 ) {
+    address &= 0x7fff;
+    address += 0x8000;
+  }
+  return board.memory[address];
   } else
     return -1;
 }

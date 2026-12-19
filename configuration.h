@@ -123,6 +123,8 @@ __published:	// IDE-managed Components
     TRadioGroup *CoinMech;
     TCheckBox *TDoorInvert;
     TCheckBox *TwoLines;
+    TRadioGroup *J2;
+    TRadioGroup *THopperMPU5;
     TRadioGroup *TSECFitted;
     TGroupBox *Freq;
     TEdit *SampleRate;
@@ -136,7 +138,8 @@ __published:	// IDE-managed Components
     TRadioGroup *Channels;
     TGroupBox *RotarySwitch;
     TUpDown *UpDown1;
-    TEdit *RotarySW;
+    TEdit *Rotary;
+    TCheckBox *ConvertReel;
     TCheckBox *Aux1inv;
     TGroupBox *DIPSwitch3;
     TLabel *Label41;
@@ -163,16 +166,6 @@ __published:	// IDE-managed Components
     TRadioButton *ledbcddigit;
     TSpeedButton *ResetAll;
     TLabel *Label39;
-    TRadioGroup *sys5sound;
-    TRadioGroup *MPU4Type;
-    TEdit *Refill;
-    TLabel *Label40;
-    TEdit *ShortName;
-    TLabel *Label45;
-    TLabel *Label46;
-    TLabel *Label47;
-    TLabel *Label48;
-    TLabel *Label49;
     void __fastcall ReelsClick(TObject *Sender);
     void __fastcall ProgramTypeClick(TObject *Sender);
     void __fastcall PayoutClick(TObject *Sender);
@@ -184,27 +177,27 @@ __published:	// IDE-managed Components
     void __fastcall JackpotKeyChange(TObject *Sender);
     void __fastcall PercentKeyChange(TObject *Sender);
     void __fastcall TDelayChange(TObject *Sender);
-
+    
     void __fastcall TotalInChange(TObject *Sender);
-
+    
     void __fastcall TotalOutChange(TObject *Sender);
     void __fastcall PercentageChange(TObject *Sender);
     void __fastcall TGameNameChange(TObject *Sender);
     void __fastcall MeterDisplayClick(TObject *Sender);
-
+    
     void __fastcall SndClick(TObject *Sender);
-
-
+    
+    
     void __fastcall VolumeClick(TObject *Sender);
-
+    
     void __fastcall TGameVersionKeyPress(TObject *Sender, char &Key);
-
+    
     void __fastcall MeterChange(TObject *Sender);
     void __fastcall FormShow(TObject *Sender);
-
+    
     void __fastcall TGameVersionChange(TObject *Sender);
     void __fastcall SenseChange(TObject *Sender);
-
+    
     void __fastcall ChrAddressChange(TObject *Sender);
     void __fastcall CharTypeClick(TObject *Sender);
     void __fastcall ResetClick(TObject *Sender);
@@ -218,6 +211,8 @@ __published:	// IDE-managed Components
     void __fastcall CoinMechClick(TObject *Sender);
     void __fastcall TDoorInvertClick(TObject *Sender);
     void __fastcall TwoLinesClick(TObject *Sender);
+    void __fastcall J2Click(TObject *Sender);
+    void __fastcall THopperMPU5Click(TObject *Sender);
     void __fastcall TSECFittedClick(TObject *Sender);
     void __fastcall SampleRateChange(TObject *Sender);
     void __fastcall SwitchChange(TObject *Sender);
@@ -231,9 +226,6 @@ __published:	// IDE-managed Components
     void __fastcall TypeClick(TObject *Sender);
     void __fastcall ValueChange(TObject *Sender);
     void __fastcall ResetAllClick(TObject *Sender);
-    void __fastcall sys5soundClick(TObject *Sender);
-    void __fastcall MPU4TypeClick(TObject *Sender);
-    void __fastcall ShortNameChange(TObject *Sender);
 private:	// User declarations
     int __fastcall GetMultiplier(int mult);
 public:		// User declarations
@@ -242,7 +234,6 @@ public:		// User declarations
     void __fastcall SetDip3(Byte value);
     void __fastcall UpdateMeters(void);
     void __fastcall ResetSettings(void);
-    void __fastcall SetArch(Arch_Types type);
     __fastcall TConfig(TComponent* Owner);
 };
 //---------------------------------------------------------------------------

@@ -44,17 +44,15 @@ __fastcall TFancyReel::TFancyReel(TComponent* Owner)
   Width = 80;
   FBorderWidth = 1;
   FLampMask2 = new Graphics::TBitmap();
-  FLampMask2->Height = 40;
-  FLampMask2->Width = 40;
   FBand2 = new Graphics::TBitmap();
   FOverlay2 = new Graphics::TBitmap();
   FOffset = 0;
-  FStops = 16;
-  FSteps = 96;
-  FStepsPerStop = 1;
+  FStops = 25;
+  FSteps = 200;
   FBand2->Width = 80;
   FBand2->Height = FStops * 56;
   FReversed = false;
+  FState = 0;
   FBorderColour = clBlack;
   FWinLines = 1;
   FWinLineWidth = 1;
@@ -69,7 +67,6 @@ __fastcall TFancyReel::TFancyReel(TComponent* Owner)
   FToggle = false;
   FExpand = false;
   FFlag = 0;
-  ControlStyle << csOpaque;
 }
 //---------------------------------------------------------------------------
 __fastcall TFancyReel::~TFancyReel(void)
@@ -159,16 +156,13 @@ int copy = bg->Width * sizeof(TColor32Array);
     tmp->Draw(0,0,lines);
   if ( FOverlay->Height )
     tmp->Draw(0,0,FOverlay);
-//  tmp->SaveToFile("reel2.bmp");
-  BitBlt(Canvas->Handle, FBorderWidth, FBorderWidth, Width-2*FBorderWidth, Height-2*FBorderWidth, tmp->Handle, 0, 0, SRCCOPY);
+  BitBlt(Canvas->Handle, FBorderWidth, FBorderWidth, Width, Height, tmp->Handle, 0, 0, SRCCOPY);
 }
 //---------------------------------------------------------------------------
 void __fastcall TFancyReel::SetPosition(int Value)
 {
   if ( Value != FPosition ) {
-    FPosition = (Value + FSteps) % FSteps;
-    if ( FPosition < 0 || FPosition > FSteps )
-      FPosition = 0;
+    FPosition = Value;
     Setpos();
   }
 }
@@ -178,9 +172,9 @@ void __fastcall TFancyReel::Setpos(void)
 {
 int newpos = FPosition;
 
+  newpos += FOffset;
   if ( FReversed )
     newpos = (FSteps - newpos) % FSteps;
-  newpos += FOffset;
   pos = (symbol / 2) + ((newpos * FBand->Height) / FSteps) - (symbol*FStops/4) + FBand->Height;
   Draw();
 }
@@ -193,15 +187,7 @@ void __fastcall TFancyReel::SetLamp(int nbr, bool state)
   else
     FState &= ~(1 << nbr);
   ConstructLampMask();
-  tmp->Draw(Rect(0,0,tmp->Width,tmp->Height),windowrect,bg);
-  if ( FLamps )
-    tmp->Draw(0,0,mask);
-  if ( WinLines )
-    tmp->Draw(0,0,lines);
-  if ( FOverlay->Height )
-    tmp->Draw(0,0,FOverlay);
-  BitBlt(Canvas->Handle, FBorderWidth, FBorderWidth, Width, Height, tmp->Handle, 0, 0, SRCCOPY);
-//  Draw();
+  Draw();
 }
 //---------------------------------------------------------------------------
 void __fastcall TFancyReel::SetLamps(int state)
@@ -212,15 +198,7 @@ void __fastcall TFancyReel::SetLamps(int state)
     else
       FState = state;
     ConstructLampMask();
-    tmp->Draw(Rect(0,0,tmp->Width,tmp->Height),windowrect,bg);
-    if ( FLamps )
-      tmp->Draw(0,0,mask);
-    if ( WinLines )
-      tmp->Draw(0,0,lines);
-    if ( FOverlay->Height )
-      tmp->Draw(0,0,FOverlay);
-    BitBlt(Canvas->Handle, FBorderWidth, FBorderWidth, Width, Height, tmp->Handle, 0, 0, SRCCOPY);
-//    Draw();
+    Draw();
   }
 }
 //---------------------------------------------------------------------------
@@ -252,7 +230,6 @@ void __fastcall TFancyReel::SetReelHeight(int Value)
     FReelHeight = Value;
     InitSize();
     DrawWinLines();
-    ConstructLampMask();
     Invalidate();
   }
 }
@@ -280,8 +257,6 @@ void __fastcall TFancyReel::SetBorderWidth(int Value)
   if ( Value != FBorderWidth ) {
     FBorderWidth = Value;
     tmp->SetSize(Width-FBorderWidth*2,Height-FBorderWidth*2);
-    tmp->Clear(clWhite32);
-    mask->SetSize(Width-FBorderWidth*2,Height-FBorderWidth*2);
     DrawWinLines();
     Invalidate();
   }
@@ -377,14 +352,6 @@ void __fastcall TFancyReel::SetInverted(bool Value)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TFancyReel::SetHorizontal(bool Value)
-{
-  if ( FHorizontal != Value ) {
-    FHorizontal = Value;
-    Invalidate();
-  }
-}
-//---------------------------------------------------------------------------
 
 void __fastcall TFancyReel::SetBand(Graphics::TBitmap *ptr)
 {
@@ -398,13 +365,11 @@ void __fastcall TFancyReel::SetBand(Graphics::TBitmap *ptr)
 
 void __fastcall TFancyReel::SetOverlay(Graphics::TBitmap *ptr)
 {
-  if ( ptr->Width && ptr->Height ) {
-    FOverlay->Assign(ptr);
-    FOverlay2->Assign(ptr);
-    SetAlpha(FOverlay, *FOverlay->PixelPtr[FOverlay->Width/2][FOverlay->Height/2]);
+  FOverlay->Assign(ptr);
+  FOverlay2->Assign(ptr);
+  SetAlpha(FOverlay, *FOverlay->PixelPtr[FOverlay->Width/2][FOverlay->Height/2]);
 //  DrawWinLines();
-    Invalidate();
-  }
+  Invalidate();
 }
 //---------------------------------------------------------------------------
 void __fastcall TFancyReel::SetMask(Graphics::TBitmap *ptr)
@@ -448,7 +413,6 @@ PColor32 P;
 TColor32 C;
 int I, J;
 
-  ptr->ResetAlpha();
   Colour = Colour & 0x00FFFFFF;
   for ( I = 0; I < ptr->Height; I++ ) {
     for ( J = 0; J < ptr->Width; J++ ) {

@@ -9,22 +9,12 @@
 #include <Buttons.hpp>
 #include <ExtCtrls.hpp>
 #include "zPanel2.hpp"
-#include "Mystd.hpp"
-#include <Graphics.hpp>
 //---------------------------------------------------------------------------
 class TCredit : public TForm
 {
 __published:	// IDE-managed Components
     TzcCreditScroll *scroll;
-    TzcURLLabel *zcURLLabel1;
-    Tz3DLabel *z3DLabel1;
-    Tz3DLabel *z3DLabel2;
-    TzcURLLabel *zcURLLabel2;
-    TImage *Image1;
-    void __fastcall scrollMouseDown(TObject *Sender, TMouseButton Button,
-          TShiftState Shift, int X, int Y);
-    void __fastcall scrollMouseUp(TObject *Sender, TMouseButton Button,
-          TShiftState Shift, int X, int Y);
+    void __fastcall FormClose(TObject *Sender, TCloseAction &Action);
     
 private:	// User declarations
 public:		// User declarations

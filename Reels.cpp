@@ -38,7 +38,7 @@ reels::~reels()
 
 void reels::reset()
 {
-System::Byte count;
+Byte count;
 
   for ( count = 0; count < 10; count++ ) {
     step_size[count] = 24;
@@ -49,7 +49,7 @@ System::Byte count;
   optos = 0;
 }
 
-void reels::write_x(System::Byte x)
+void reels::write_x(Byte x)
 {
 int loop;
 
@@ -62,7 +62,7 @@ int loop;
   }
 }
 
-void reels::write_y(System::Byte x)
+void reels::write_y(Byte x)
 {
 int loop;
 
@@ -75,7 +75,7 @@ int loop;
   }
 }
 
-void reels::write_z(System::Byte x)
+void reels::write_z(Byte x)
 {
 int loop;
 
@@ -88,44 +88,44 @@ int loop;
   }
 }
 
-void reels::write_5a(System::Byte x)
+void reels::write_5a(Byte x)
 {
   state( (((x & 0x80) >> 4) + ((x & 0x20) >> 3) + ((x & 0x8) >> 2) + (x & 1)) & 0xf, 4);
 }
 
-void reels::write_5b(System::Byte x)
+void reels::write_5b(Byte x)
 {
   state( x >> 4, 4);
 }
 
-void reels::write_5c(System::Byte x)
+void reels::write_5c(Byte x)
 {
   state( (x >> 2) & 0xf, 4);
 }
 
-void reels::write_6(System::Byte x)
+void reels::write_6(Byte x)
 {
   state( x & 0xf, 4);
   state( (x >> 4) & 0xf, 5);
 }
 
-void reels::write_6a(System::Byte x)
+void reels::write_6a(Byte x)
 {
   state( x & 0xf, 4);
   state( (x >> 4) & 0xf, 5);
 }
 
-void reels::write_7(System::Byte x)
+void reels::write_7(Byte x)
 {
   state( (((x & 0x80) >> 4) + ((x & 0x20) >> 3) + ((x & 0x8) >> 2) + (x & 1)) & 0xf, 6);
 }
 
-void reels::state(System::Byte x, System::Byte nbr)
+void reels::state(Byte x, Byte nbr)
 {
-System::Byte step;
+Byte step;
 int old_pos;
-System::Byte opto;
-int adj;
+Byte opto;
+//int adj;
 
     old_pos = pos[nbr];
     step = pos[nbr] % 8;
@@ -133,7 +133,7 @@ int adj;
 //      printf("Stepped 0\r\n");
     pos[nbr] = (pos[nbr] + steps[step][x] + 96) % 96;
 //    pos[nbr] = (pos[nbr] + 96 ) % 96;
-    adj = ( 96 + pos[nbr] - offset[nbr]) % 96;
+//    adj = ( 96 + pos[nbr] - offset[nbr]) % 96;
     if ( old_pos != pos[nbr] /*&& !(pos[nbr] % (step_size[nbr] / 3))*/ ) {
       reelpos[nbr] = (96 - pos[nbr]) % 96;
       changed[nbr] = true;
@@ -142,9 +142,9 @@ int adj;
       opto = 8 << (3-nbr);
 //      if ( pos[nbr] > 4 && pos[nbr] < 12 ) {
       if ( (flag[nbr] == 0 && (pos[nbr] < 4 || pos[nbr] > 92)) ||
-           (flag[nbr] == 3 && (pos[nbr] > 93 || pos[nbr] < 2) ) ||
            (flag[nbr] == 1 && pos[nbr] > 4 && pos[nbr] < 12 ) ||
-           (flag[nbr] == 2 && (pos[nbr] < 3 || pos[nbr] > 92) ) ) {
+           (flag[nbr] == 2 && (pos[nbr] < 3 || pos[nbr] > 92)) ||
+           (flag[nbr] == 3 && (pos[nbr] < 5 && pos[nbr] > 0)) ) {
           optos = optos | opto;
       } else {
           optos = optos & ~opto;
@@ -152,13 +152,13 @@ int adj;
     }
 }
 
-void reels::write(System::Byte x)
+void reels::write(Byte x)
 {
 int old_pos;
-System::Byte opto;
-System::Byte count;
-System::Byte value;
-System::Byte step;
+Byte opto;
+Byte count;
+Byte value;
+Byte step;
 
   for ( count = 0; count < 4; count++ ) {
     value = x & 3;
@@ -182,7 +182,7 @@ System::Byte step;
   }
 }
 
-void __fastcall reels::SaveToStream(System::Byte *&ptr)
+void __fastcall reels::SaveToStream(Byte *&ptr)
 {
   savestate(ptr,optos);
   savestate(ptr,mux);
@@ -191,7 +191,7 @@ void __fastcall reels::SaveToStream(System::Byte *&ptr)
   savestate(ptr,reelpos);
 }
 
-void __fastcall reels::LoadFromStream(System::Byte *&ptr)
+void __fastcall reels::LoadFromStream(Byte *&ptr)
 {
 int i;
 

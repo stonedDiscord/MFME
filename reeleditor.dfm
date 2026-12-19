@@ -4,7 +4,7 @@ object Editor: TEditor
   BorderIcons = [biSystemMenu]
   BorderStyle = bsSingle
   Caption = 'Reel Editor'
-  ClientHeight = 556
+  ClientHeight = 554
   ClientWidth = 637
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -26,7 +26,7 @@ object Editor: TEditor
     Left = 0
     Top = 0
     Width = 637
-    Height = 556
+    Height = 554
     Align = alClient
     TabOrder = 0
     object Label21: TLabel
@@ -547,7 +547,7 @@ object Editor: TEditor
       OnClick = DeleteColumn
     end
     object Label18: TLabel
-      Tag = 24
+      Tag = 23
       Left = 4
       Top = 530
       Width = 20
@@ -693,20 +693,13 @@ object Editor: TEditor
         Caption = 'Add Overlay'
         OnClick = AddOverlayClick
       end
-      object LoadPreview: TSpeedButton
+      object SpeedButton1: TSpeedButton
         Left = 160
         Top = 88
         Width = 65
         Height = 25
         Caption = 'Load...'
-        OnClick = LoadPreviewClick
-      end
-      object PreviewSize: TLabel
-        Left = 160
-        Top = 24
-        Width = 26
-        Height = 16
-        Caption = '0 x 0'
+        OnClick = SpeedButton1Click
       end
     end
     object GroupBox2: TGroupBox
@@ -732,13 +725,6 @@ object Editor: TEditor
         Height = 25
         Caption = 'Load Overlay'
         OnClick = LoadOverlayClick
-      end
-      object OverlaySize: TLabel
-        Left = 160
-        Top = 24
-        Width = 26
-        Height = 16
-        Caption = '0 x 0'
       end
     end
     object GroupBox3: TGroupBox
@@ -816,13 +802,13 @@ object Editor: TEditor
         Caption = 'Add'
         OnClick = AddNumberClick
       end
-      object SymbolFont: TSpeedButton
+      object Font1: TSpeedButton
         Left = 120
         Top = 24
         Width = 57
         Height = 25
         Caption = 'Font...'
-        OnClick = SymbolFontClick
+        OnClick = Font1Click
       end
       object Symbol: TEdit
         Left = 16
@@ -862,13 +848,13 @@ object Editor: TEditor
       Height = 105
       Caption = ' Add Text '
       TabOrder = 4
-      object TxtFont: TSpeedButton
+      object Font2: TSpeedButton
         Left = 108
         Top = 64
         Width = 49
         Height = 25
         Caption = 'Font'
-        OnClick = TxtFontClick
+        OnClick = Font2Click
       end
       object AddText: TSpeedButton
         Left = 8

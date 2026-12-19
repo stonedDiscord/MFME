@@ -7,6 +7,7 @@
 #include <io.h>
 #include "interface.h"
 #include "debug.h"
+#include "diag.h"
 #include "iomonitor.h"
 #include "scorpion2.h"
 #include "shared.h"
@@ -65,73 +66,6 @@ int datascram[8] = {
   0x80
 };
 
-static int charset[64] = {
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,  // 10
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,  // 20
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,  // 30
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,  // 40
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x3f,  // 48
-0x06,
-0x5b,
-0x4f,
-0x66,
-0x6d,
-0x7d,
-0x07,
-0x7f,
-0x6f,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00,
-0x00
-};
-
 extern char buffer[];
 extern Byte lookup[8][256];
 
@@ -153,21 +87,22 @@ extern Byte lookup[8][256];
 __fastcall TSCORPION2::TSCORPION2(String AGame, String AGamePath, TStringList *AROM_list)
 	: TSystem(AGame, AGamePath, AROM_list)
 {
+//    Priority = tpLowest;
     board_type = BFM_SCORPION2;
-    MainDebug->SetProcess(this,board_type);
-    board.parent = this;
+    MainDebug->SetProcess(this,1);
+    board.setparent(this);
+    Suspended = false;
 }
 //---------------------------------------------------------------------------
 void __fastcall TSCORPION2::Run()
 {
-int cycles = 0;
+int cycles;
 
   SetReels(&board.reel, NBR_REELS, 5);
   CreateAutoLamp();
   
   while ( !Terminated ) {
-    board.execute();
-    cycles += 2;
+    cycles += board.execute();
     if ( cycles > Speed ) {
       Sleep(1);
       cycles = 0;
@@ -176,22 +111,9 @@ int cycles = 0;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TSCORPION2::Run2()
+void SCORPION2::setparent(TSCORPION2 *AParent)
 {
-int cycles = 0;
-
-  SetReels(&board.reel, NBR_REELS, 5);
-  CreateAutoLamp();
-  
-  while ( !Terminated ) {
-    board.execute();
-    cycles += 2;
-    if ( cycles > Speed ) {
-      for ( int i = 0; i < 1500000; i++ )
-        ;
-      cycles = 0;
-    }
-  }
+  parent = AParent;
 }
 //---------------------------------------------------------------------------
 
@@ -257,13 +179,11 @@ void __fastcall TSCORPION2::hard_reset(void)
   board.reset();
   board.meter.reset();
   board.display.reset();
-  board.leddisplay.reset();
+  board.display2.reset();
   board.hoppr1.reset();
   board.hoppr2.reset();
   board.yamaha.reset();
   board.irq = false;
-  if (Sound)
-    Sound->ymz280b_reset();
 
   board.cycles = 0;
 }
@@ -271,26 +191,18 @@ void __fastcall TSCORPION2::hard_reset(void)
 //---------------------------------------------------------------------------
 int SCORPION2::execute(void)
 {
-	int cycles = 0;
+	int cycles;
 
     refresh++;
     if ( refresh == 100000 )
       refresh = 0;
     switch ( parent->state ) {
-      case MS_RUNNING:
+      case 0:
         parent->Stopped = false;
         if ( (refresh % 1000) == 0 ) {
-          if ( wdog ) {
-            wdog--;
-            if ( !wdog ) {
-              parent->state = MS_RESET;
-              break;
-            }
-          }
           if ( lamp.update() )
             parent->do_lamp();
-          if ( seg7.update() )
-            parent->do_led_display();
+          seg7.update();
           if ( meter.update() )
             parent->do_meter();
 //          sample.update();
@@ -301,17 +213,12 @@ int SCORPION2::execute(void)
           if ( display.display_changed )
             parent->do_display();
         }
-        if ( parent->reeltimer ) {
-          parent->reeltimer--;
-          if ( !parent->reeltimer )
-            parent->do_reel();
-        }
         parent->sts = ++parent->sts % TRACE_SIZE;
         parent->trace[parent->sts].pc = pc.w.l;
         parent->trace[parent->sts].page = page;
         cycles = mc6809::execute();
 //        if ( s.w.l > 0x2000 )
-//          parent->state = MS_EXECUTE_BP;
+//          parent->state = 4;
         parent->Total_cycles += cycles;
         fiftyHz += cycles;
         parent->trace[parent->sts].a  = dd.b.h;
@@ -320,28 +227,26 @@ int SCORPION2::execute(void)
         parent->trace[parent->sts].y  = y.w.l;
         parent->trace[parent->sts].u  = u.w.l;
         parent->trace[parent->sts].s  = s.w.l;
-        if ( fiftyHz >= 2500 ) {
-          fiftyHz -= 2500;
+        if ( fiftyHz >= 2000 ) {
+          fiftyHz -= 2000;
           irq = true;
         }
-        if ( parent->state == MS_READ_BP )
+        if ( parent->state == 2 )
           break;
-//      if (HasSampledSound) {
-//        irq = irq ? irq : Sound->ymz280b_checkirq() == 0 ? false : true;
-//      }
-	if ( firq ) {
-          irq_state[M6809_FIRQ_LINE] = M6809_ASSERT_LINE;
-          interrupt();
-          irq_state[M6809_FIRQ_LINE] = M6809_CLEAR_LINE;
-          firq = false;
-        } else if ( irq ) {
+	    if ( irq ) {
 //          sprintf(buffer, "%d irq", parent->Total_cycles);
 //          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
           irq_state[M6809_IRQ_LINE] = M6809_ASSERT_LINE;
 		  interrupt();
         }
+	    if ( firq ) {
+          irq_state[M6809_FIRQ_LINE] = M6809_ASSERT_LINE;
+		  interrupt();
+          irq_state[M6809_FIRQ_LINE] = M6809_CLEAR_LINE;
+          firq = false;
+        }
         if ( pc.w.l == parent->bp )
-          parent->state = MS_EXECUTE_BP;
+          parent->state = 4;
         break;
       case 1:
         parent->sts = ++parent->sts % TRACE_SIZE;
@@ -375,11 +280,11 @@ int SCORPION2::execute(void)
       case 4:
         parent->do_debug();
         MainDebug->Halt();
-        parent->state = MS_HALTED;
+        parent->state = 10;
         break;
       case 5:
         parent->hard_reset();
-        parent->state = MS_RUNNING;
+        parent->state = 0;
         break;
       case 6:
         MainDebug->RunClick(NULL);
@@ -410,7 +315,7 @@ char args[50];
   for ( count = 0; count < TRACE_SIZE; count++ ) {
     addr = trace[pos].pc;
     board.page = trace[pos].page;
-    board.dasm( addr, board.page, buffer);
+    board.dasm( addr, buffer);
     strncat( buffer, "                                   ", 35 - strlen(buffer));
     sprintf( args, "   %02x %02x %04x %04x %04X %04X",
              trace[pos].a, trace[pos].b,trace[pos].x,trace[pos].y,trace[pos].u,trace[pos].s);
@@ -498,12 +403,6 @@ int value;
       case 0x2307: // DIP 2
         ret = (matrix[addr-0x2300] & 0x1f) + ((DIP2 & 0xc0) >> 1);
         break;
-      case 0x30f0:
-        if (addr & 0x0f)
-          ret = Sound->ymz280b_readstatus();
-        else
-          ret = Sound->ymz280b_readdata();
-        break;
       case 0x3c00: // Microphone
         ret = 0;
         break;
@@ -511,8 +410,10 @@ int value;
         ret = coin;
         break;
       default:
+        sprintf(buffer, "?? %04x Data", addr);
+        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
         if ( parent->errors )
-          parent->state = MS_EXECUTE_BP;
+          parent->state = 4;
       break;
 	}
   }
@@ -521,7 +422,7 @@ int value;
       parent->read_addr = addr;
       parent->read_value = ret;
       if ( parent->readbp )
-        parent->state = MS_READ_BP;
+        parent->state = 2;
     }
   }
 
@@ -533,10 +434,20 @@ void SCORPION2::write(Word addr, Byte x)
 {
   if ( addr < 0x2000 ) {
     ram[addr] = x;
+/*    if ( addr == 0x2e6 ) {
+      if ( x == 0x20 || x == 0 ) {
+        if ( x ^ exlamp ) {
+          sprintf(buffer, "%d lamp %04x Data %02x", parent->Total_cycles, addr, x);
+          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+        }
+        exlamp = x;
+      }
+    }   */
   } else if ( addr >= 0x8000 ) {
     irq_state[M6809_IRQ_LINE] = M6809_CLEAR_LINE;
     irq = false;
-    wdog = 500;
+//    sprintf(buffer, "%d irq cleared", parent->Total_cycles);
+//    DataWindow->AddMessage((AnsiString)buffer, 0xb0);
   } else
     switch ( addr & 0xfff0 ) {
       case 0x2e00: // page latch
@@ -547,6 +458,8 @@ void SCORPION2::write(Word addr, Byte x)
           tune = 0;
           parent->do_wave();
         }
+//        sprintf(buffer, "necreset %04x Data %02x", addr, x);
+//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
         break;
       case 0x2a00: // nec data
         if ( tune != 0 ) {
@@ -564,14 +477,21 @@ void SCORPION2::write(Word addr, Byte x)
           tune = lookup[sound_page][x & 0x7f];
           busy = true;
           parent->do_wave();
+//          sprintf(buffer, "tune %04x Data %02x", addr, tune);
+//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
         }
         break;
       case 0x2c00: // unlock cs
         break;
       case 0x2300:
       case 0x2310:
+/*        if ( addr == 0x2300 && (x == 0x20 || x == 0x00) ) {
+          sprintf(buffer, "lamp %04x Data %02x", addr, x);
+          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+        }
+*/
         if ( (spcs & 1) == 0 )
-          if ( lamp.write(x,addr & 0xf,128 * (addr >= 0x2310), 24) )
+          if ( lamp.write(x,addr & 0xf,128 * (addr >= 0x2310), 12) )
             parent->do_lamp();
         break;
       case 0x2320:
@@ -584,24 +504,38 @@ void SCORPION2::write(Word addr, Byte x)
           case 0x24: // spcs
             spcs = x;
             sound_page = x & 2;
+//          sprintf(buffer, "spcs %04x Data %02x", addr, x);
+//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
             break;
           case 0x28: // ??
+            sprintf(buffer, "?? %04x Data %02x", addr, x);
+            DataWindow->AddMessage((AnsiString)buffer, 0xb0);
             break;
           case 0x2c: // ??
+            sprintf(buffer, "addr %04x Data %02x", addr, x);
+            DataWindow->AddMessage((AnsiString)buffer, 0xb0);
             break;
           case 0x2f: // Coin Lockouts
+//            sprintf(buffer, "addr %04x Data %02x", addr, x);
+//            DataWindow->AddMessage((AnsiString)buffer, 0xb0);
             break;
           default:
+            sprintf(buffer, "?? %04x Data %02x", addr, x);
+            DataWindow->AddMessage((AnsiString)buffer, 0xb0);
             if ( parent->errors )
-              parent->state = MS_EXECUTE_BP;
+              parent->state = 4;
 	        break;
         }
         break;
       case 0x2330:
         switch ( addr & 0xff ) {
           case 0x30: // paylat
+            sprintf(buffer, "paylat %04x Data %02x", addr, x);
+            DataWindow->AddMessage((AnsiString)buffer, 0xb0);
             break;
           case 0x31: // triacen
+            sprintf(buffer, "triacen %04x Data %02x", addr, x);
+            DataWindow->AddMessage((AnsiString)buffer, 0xb0);
             break;
           case 0x32: // watch dog
             break;
@@ -609,50 +543,62 @@ void SCORPION2::write(Word addr, Byte x)
             if ( x ) {
               firq = true;
             }
+//            if ( x != meter.state ) {
+//              sprintf(buffer, "met %04x Data %02x", addr, x);
+//              DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//            }
             meter.write(x);
             break;
           case 0x36: // ??
             break;
           case 0x37: // volovr
+            sprintf(buffer, "volovr %04x Data %02x", addr, x);
+            DataWindow->AddMessage((AnsiString)buffer, 0xb0);
             break;
           case 0x38: // payscs
+//          sprintf(buffer, "payscs %04x Data %02x", addr, x);
+//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+            sprintf(buffer, "addr %04x Data %02x", addr, x);
+            DataWindow->AddMessage((AnsiString)buffer, 0xb0);
             break;
           case 0x39: // ??
+            sprintf(buffer, "?? %04x Data %02x", addr, x);
+            DataWindow->AddMessage((AnsiString)buffer, 0xb0);
             break;
           default:
+            sprintf(buffer, "?? %04x Data %02x", addr, x);
+            DataWindow->AddMessage((AnsiString)buffer, 0xb0);
             if ( parent->errors )
-              parent->state = MS_EXECUTE_BP;
+              parent->state = 4;
 	        break;
         }
         break;
       case 0x2000: // reels12
         reel.writex(x);
         if ( reel.changed[0] || reel.changed[1] )
-          if ( !parent->reeltimer )
-            parent->reeltimer = 200;
-//          parent->do_reel();
+          parent->do_reel();
         if ( MonitorActive )
           IOMonitor->UpdateReel1(x, reel.reels[0].pos, reel.reels[1].pos);
         break;
       case 0x2100: // reels34
         reel.writey(x);
         if ( reel.changed[2] || reel.changed[3] )
-          if ( !parent->reeltimer )
-            parent->reeltimer = 200;
-//          parent->do_reel();
+          parent->do_reel();
         if ( MonitorActive )
           IOMonitor->UpdateReel2(x, reel.reels[2].pos, reel.reels[3].pos);
         break;
       case 0x2200: // reels56
         reel.writez(x);
         if ( reel.changed[4] || reel.changed[5] )
-          if ( !parent->reeltimer )
-            parent->reeltimer = 200;
-//          parent->do_reel();
+          parent->do_reel();
         break;
       case 0x2400: // aciadt
+//        sprintf(buffer, "aciadt %04x Data %02x", addr, x);
+//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
         break;
       case 0x2500: // aciadt
+//        sprintf(buffer, "aciadt %04x Data %02x (%c)", addr, x, x);
+//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
         break;
       case 0x2d00: // yam reg
         if ( addr & 1 )
@@ -661,28 +607,38 @@ void SCORPION2::write(Word addr, Byte x)
           yamaha.write_reg(x);
         break;
       case 0x2600: // ??
+        sprintf(buffer, "?? %04x Data %02x", addr, x);
+        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
         break;
       case 0x2800: // Alpha data
+//        sprintf(buffer, "%d alpha %04x Data %02x", parent->Total_cycles, addr, x);
+//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
         Form1->SendChar(x);
-        display.do_char(x);
-        if ( display.display_changed )
+        if ( 1 ) {
+          display.do_char(x);
+          if ( display.display_changed || display.intensity_changed )
             parent->do_display();
+        } else {
+          display2.do_char(x);
+          if ( display2.display_changed || display2.intensity_changed )
+            parent->do_display();
+        }
         break;
       case 0x2900: // Alpha reset
-        display.enable(x & 1);
-        leddisplay.enable(x & 1);
-        if ( display.display_changed )
+        sprintf(buffer, "alpharst %04x Data %02x", addr, x);
+        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+        if ( 1 ) {
+          display.enable(x & 1);
+          if ( display.display_changed || display.intensity_changed )
             parent->do_display();
-        if ( leddisplay.display_changed )
-          Write7Seg();
+        } else {
+          display2.enable(x & 1);
+          if ( display2.display_changed || display2.intensity_changed )
+            parent->do_display();
+        }
         if ( !x )
           Form1->ResetMatrix();
         break;
-      case 0x30f0:
-        if (addr & 0x0f)
-          Sound->ymz280b_writedata(x);
-        else
-          Sound->ymz280b_writereg(x);
       case 0x3c00: // Microphone
         break;
       case 0x4000:
@@ -691,14 +647,11 @@ void SCORPION2::write(Word addr, Byte x)
         break;
       case 0xf000: // ??
         break;
-      case 0x2f00: // Extender
-        leddisplay.do_char(x);
-        if ( leddisplay.display_changed )
-          Write7Seg();
-        break;
       default:
+        sprintf(buffer, "?? %04x Data %02x", addr, x);
+        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
         if ( parent->errors )
-          parent->state = MS_EXECUTE_BP;
+          parent->state = 4;
 	    break;
     }
   if ( (addr & parent->write_mask) == parent->write_bp ) {
@@ -706,7 +659,7 @@ void SCORPION2::write(Word addr, Byte x)
       parent->write_addr = addr;
       parent->write_value = x;
       if ( parent->writebp )
-        parent->state = MS_WRITE_BP;
+        parent->state = 3;
     }
   }
 }
@@ -714,7 +667,11 @@ void SCORPION2::write(Word addr, Byte x)
 
 void __fastcall TSCORPION2::UpdateDisplay(void)
 {
-  UpdateDisplays(&board.display, 0);
+  if ( 1 ) {
+    UpdateDisplays(&board.display);
+  } else {
+    UpdateDisplays(&board.display2,1);
+  }
 }
 //---------------------------------------------------------------------------
 
@@ -775,7 +732,7 @@ void __fastcall TSCORPION2::setmemory(int address, Byte value)
 //---------------------------------------------------------------------------
 int __fastcall TSCORPION2::dasm(int pc, char *buffer)
 {
-  return board.dasm(pc,board.page,buffer);
+  return board.dasm(pc,buffer);
 }
 //---------------------------------------------------------------------------
 void __fastcall TSCORPION2::ClearRAM(void)
@@ -851,6 +808,7 @@ void __fastcall TSCORPION2::LoadFromStream(Byte *&ptr)
 //---------------------------------------------------------------------------
 void __fastcall TSCORPION2::Scramble()
 {
+int address;
 int transaddr, transdata;
 Byte * tmp = new Byte[0x10000];
 Byte * ptr = board.memory;
@@ -892,24 +850,3 @@ int result = 0;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall SCORPION2::Write7Seg(void)
-{
-  Byte value;
-  bool update = false;
-
-  for ( int i = 0; i < 16; i++ ) {
-    if ( leddisplay.chs[i] & 0x2000000 ) {
-      int chs = leddisplay.chs[i] & 0xffff;
-      value = (( chs & 1 ) << 5 )  | ( chs & 2 ) | (( chs & 4 ) >> 2) | (( chs & 32 ) >> 3 ) |
-              (( chs & 0x200 ) >> 6) | (( chs & 0x2000 ) >> 9 ) | (( chs & 0x8000 ) >> 9 ) |
-              (( chs & 0x1000 ) >> 5 );
-    } else if ( leddisplay.chs[i] & 0xff0000 )
-      value = charset[leddisplay.chs[i] & 0x3f] | 0x80;
-    else
-      value = charset[leddisplay.chs[i] & 0x3f];
-    if ( seg7.write_static(value, i) )
-      update = true;
-  }
-  if ( update )
-    parent->do_led_display();
-}

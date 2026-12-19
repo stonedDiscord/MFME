@@ -4,7 +4,7 @@ object SECForm: TSECForm
   BorderIcons = [biSystemMenu]
   BorderStyle = bsSingle
   Caption = 'SEC'
-  ClientHeight = 344
+  ClientHeight = 281
   ClientWidth = 151
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -266,61 +266,5 @@ object SECForm: TSECForm
     Font.Style = []
     ParentFont = False
     TabOrder = 15
-  end
-  object Text9: TEdit
-    Left = 8
-    Top = 280
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 16
-  end
-  object Value9: TEdit
-    Left = 79
-    Top = 280
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 17
-  end
-  object Text10: TEdit
-    Left = 8
-    Top = 312
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 18
-  end
-  object Value10: TEdit
-    Left = 79
-    Top = 312
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 19
   end
 end

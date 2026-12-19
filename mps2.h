@@ -23,6 +23,7 @@ public:
     Byte             readport(Word);
     void             writeport(Word,Byte);
     int			     execute(void);
+    void             setparent(TMPS2 *ptr);
     jpmreels		 reel;
     meters			 meter;
     lamps			 lamp;
@@ -66,7 +67,6 @@ public:
 
   protected:
 	void __fastcall Run();
-	void __fastcall Run2();
 
   public:
 	__fastcall TMPS2(String AGame, String AGamePath, TStringList *AROM_list);
@@ -92,5 +92,6 @@ public:
     void __fastcall SaveToStream(Byte *&ptr);
     void __fastcall LoadFromStream(Byte *&ptr);
 };
+extern TMPS2 *mps2;
 //---------------------------------------------------------------------------
 #endif

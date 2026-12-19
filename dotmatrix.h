@@ -2,7 +2,7 @@
 #ifndef dotmatrixH
 #define dotmatrixH
 //---------------------------------------------------------------------------
-//#include <vcl\Classes.hpp>
+#include <vcl\Classes.hpp>
 //---------------------------------------------------------------------------
 
 #include "system.h"
@@ -17,6 +17,7 @@ public:
 	Byte			 read(Word);
 	void			 write(Word, Byte);
     int			     execute(void);
+    void             setparent(TDOTMATRIX *ptr);
     alpha			 display;
     int              refresh;
     int              fiftyHz;
@@ -46,7 +47,6 @@ public:
 
   protected:
 	void __fastcall Run();
-	void __fastcall Run2();
 public:
 	__fastcall TDOTMATRIX (String AGame, String AGamePath, TStringList *AROM_list);
     void __fastcall sendchar(Byte chr);

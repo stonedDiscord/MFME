@@ -93,14 +93,13 @@ Byte pos, value;
 int mask;
 int mask2 = 0;
 int mask3;
-Byte segs1 = ptr[0];
-Byte segs2 = ptr[1];
+Byte segs = *ptr;
 
     base = base + 8 * mux;
     ptr += 2;
     for ( mask = 0; mask < 8; mask++ ) {
       mask3 = 128 >> mask;
-      if ( segs1 & mask3 ) {
+      if ( segs & mask3 ) {
         value = 1 << mask;
         for ( pos = 0; pos < 8; pos++ ) {
           if ( ptr[mask2] & (1 << pos) )
@@ -108,16 +107,6 @@ Byte segs2 = ptr[1];
           else
             digits[base + pos] &= ~value;
         }
-        mask2++;
-      }
-      if ( segs2 & mask3 ) {
-        value = 1 << mask;
-//        for ( pos = 0; pos < 8; pos++ ) {
-//          if ( ptr[mask2] & (1 << pos) )
-//            digits[base + pos] |= value;
-//          else
-//            digits[base + pos] &= ~value;
-//        }
         mask2++;
       }
       updated[base + mask]++;
@@ -147,7 +136,7 @@ bool changed = false;
 Byte val;
 
   base = column + bank * 16;
-//  val = 0;
+  val = 0;
   if ( d ) {
     time[base] = 12;
     if ( d & 1 )
@@ -220,14 +209,6 @@ void led::write_data_mpu3(Byte d, Byte position)
     write_data(d,position, 0);
 }
 
-void led::write_data_bwb(Byte d, Byte position)
-{
-
-    d = (( d & 0x1) << 2) + ((d & 2) >> 1) + ((d & 0x4) << 3) + (d & 8) +
-        ((d & 0x10) >> 3) + ((d & 0x20) >> 1) + (d & 0x40);
-    write_data(d,position, 0);
-}
-
 
 void led::write_data2(Byte nbr, Byte d, Byte position)
 {
@@ -277,18 +258,6 @@ bool changed = false;
         changed = true;
       }
     }
-  }
-  return changed;
-}
-
-bool led::write_static(Byte d, Byte position)
-{
-bool changed = false;
-
-  if ( digits[position] != d ) {
-    digits[position] = d;
-    updated[position] = true;
-    changed = true;
   }
   return changed;
 }

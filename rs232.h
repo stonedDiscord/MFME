@@ -26,8 +26,7 @@ protected:
 public:
     Byte             data;
     Byte             in;
-    bool             RXComplete;
-    void             write(int bit, int changed);
+	void			 write(int bit, int changed);
     bool             update(void);
     void             shiftbit(void);
 

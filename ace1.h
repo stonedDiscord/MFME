@@ -13,7 +13,7 @@
 #include "lamp.h"
 #include "triac.h"
 #include "ay8910.h"
-//#include "rs232.h"
+#include "rs232.h"
 #include "ppi8255.h"
 
 class TACE1;
@@ -35,6 +35,7 @@ public:
   bool Z80_InstHook(int PC);      /* Called prior each instruction */
 
   int       execute(void);
+  void      setparent(TACE1 *Aparent);
   int       dasm(int pc, char *buffer);
   led       seg7;
   jpmreels	reel;
@@ -64,7 +65,6 @@ public:
   ACE1 board;
 protected:
 	void __fastcall Run();
-	void __fastcall Run2();
 public:
 	__fastcall TACE1(String AGame, String AGamePath, TStringList *AROM_list);
   void __fastcall hard_reset(void);
@@ -89,5 +89,7 @@ public:
   void __fastcall SaveToStream(Byte *&ptr);
   void __fastcall LoadFromStream(Byte *&ptr);
 };
+
+extern TACE1 *ace1;
 //---------------------------------------------------------------------------
 #endif

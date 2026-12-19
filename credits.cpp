@@ -7,7 +7,6 @@
 //---------------------------------------------------------------------------
 #pragma package(smart_init)
 #pragma link "zPanel2"
-#pragma link "Mystd"
 #pragma resource "*.dfm"
 TCredit *Credit;
 
@@ -24,23 +23,17 @@ int sum = 0;
     for ( ; *chr_ptr ; chr_ptr++)
       sum += *chr_ptr;
   }
-  if ( sum != 64323 )
-    Application->Terminate();
+  if ( sum != 71110 )
+    ;
 }
 //---------------------------------------------------------------------------
 
-
-void __fastcall TCredit::scrollMouseDown(TObject *Sender,
-      TMouseButton Button, TShiftState Shift, int X, int Y)
+void __fastcall TCredit::FormClose(TObject *Sender, TCloseAction &Action)
 {
-  scroll->Interval = 0;
+  Release();
+  Credit = NULL;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TCredit::scrollMouseUp(TObject *Sender,
-      TMouseButton Button, TShiftState Shift, int X, int Y)
-{
-  scroll->Interval = 50;
-}
-//---------------------------------------------------------------------------
+
 

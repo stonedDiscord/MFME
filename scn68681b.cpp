@@ -6,6 +6,7 @@
 //
 
 #include "typedefs.h"
+//#include "diag.h"
 #include "scn68681b.h"
 
 extern char buffer[];
@@ -22,7 +23,6 @@ void scn68681b::reset()
   counter_running = false;
   imr = 0;
   isr = 0;
-  acr = 0;
   opr = 0; // 0xff; ??
   mr1a = mr1b = 0;
   mr2a = mr2b = 0;
@@ -31,12 +31,10 @@ void scn68681b::reset()
   ip = 0x20;
   clk = 0;
   prescaler = 0;
-  op = 0xff;
+  op = 0;
   txa = txb = 0;
-  TxA = TxB = RxA = RxB = false;
   recva = recvb = false;
   buffposA = buffposB = 0;
-//  toggle = false;
 }
 
 void scn68681b::tick(unsigned int num_clks)
@@ -59,12 +57,7 @@ bool check = true;
         counter--;
       if ( !counter )
       {
-//        if ( acr & 0x40 ) { // Timer Mode
-//          toggle = !toggle;
-//          if ( !toggle )
-//            isr |= 0x8;
-//        } else
-          isr |= 0x8;
+        isr |= 0x8;
         counter = (ctur << 8) + ctlr;
         counter -= diff;
       }

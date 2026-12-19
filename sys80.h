@@ -22,6 +22,7 @@ class TSYS80;
 class SYS80 : public tms99xx {
 
 public:
+    void             setparent(TSYS80 *ptr);
 	Byte			 read(Word);
 	void			 write(Word, Byte);
     Byte             readport(Word);
@@ -35,7 +36,6 @@ public:
     ay8910           gi;
     TMS9902          duart1;
     Word             reelport;
-    Word             old_reel;
     Byte             soundport;
     Byte             ledport;
     Byte             extport;
@@ -56,7 +56,6 @@ public:
 
   protected:
 	void __fastcall Run();
-	void __fastcall Run2();
 
   public:
 	__fastcall TSYS80(String AGame, String AGamePath, TStringList *AROM_list);
@@ -82,5 +81,6 @@ public:
     void __fastcall SaveToStream(Byte *&ptr);
     void __fastcall LoadFromStream(Byte *&ptr);
 };
+extern TSYS80 *sys80;
 //---------------------------------------------------------------------------
 #endif

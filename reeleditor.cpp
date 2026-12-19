@@ -43,51 +43,38 @@ int stops;
     if ( Form1->Reels[X] ) {
       switch ( Form1->ReelType[X] ) {
         case RT_REEL:
-          {
-            stops = ((TReel *)Form1->Reels[X])->Stops;
-            Reels[X]->Height = stops * 21;
-            Reels[X]->Tag = stops;
-            Graphics::TBitmap * ptr = ((TReel *)Form1->Reels[X])->GetBitmap(0);
-            int height = ptr->Height;
-            if ( !height )
-              height = 56;
-            int width = ptr->Width;
-            if ( !width )
-              width = 80;
-            Reels[X]->Picture->Bitmap->Height = stops * height;
-            Reels[X]->Picture->Bitmap->Width = width;
-            for ( Y = 0; Y < NBR_STOPS; Y++ ) {
-              if ( ((TReel *)Form1->Reels[X])->GetBitmap(Y) != NULL ) {
-                rect = Rect( 0, height * Y, width, height + height * Y);
-                Reels[X]->Picture->Bitmap->Canvas->StretchDraw(rect,((TReel *)Form1->Reels[X])->GetBitmap(Y));
-              }
+          stops = ((TReel *)Form1->Reels[X])->Stops;
+          Reels[X]->Height = stops * 21;
+          Reels[X]->Picture->Bitmap->Height = stops * SHEIGHT;
+          for ( Y = 0; Y < NBR_STOPS; Y++ ) {
+            if ( ((TReel *)Form1->Reels[X])->GetBitmap(Y) != NULL ) {
+              rect = Rect( 0, SHEIGHT * Y, SWIDTH, SHEIGHT + SHEIGHT * Y);
+              Reels[X]->Picture->Bitmap->Canvas->StretchDraw(rect,((TReel *)Form1->Reels[X])->GetBitmap(Y));
             }
           }
           break;
         case RT_FANCY:
           stops = ((TFancyReel *)Form1->Reels[X])->Stops;
           Reels[X]->Height = stops * 21;
-          Reels[X]->Tag = stops;
           Reels[X]->Picture->Bitmap->Assign(((TFancyReel *)Form1->Reels[X])->GetBand());
+          Reels[X]->Picture->Bitmap->Height = stops * SHEIGHT;
           break;
         case RT_BAND:
           stops = ((TBandReel *)Form1->Reels[X])->Stops;
           Reels[X]->Height = stops * 21;
-          Reels[X]->Tag = stops;
           Reels[X]->Picture->Bitmap->Assign(((TBandReel *)Form1->Reels[X])->GetBand());
+          Reels[X]->Picture->Bitmap->Height = stops * SHEIGHT;
           break;
       }
     } else {
       Reels[X]->Height = 25 * 21;
-      Reels[X]->Tag = 25;
-      Reels[X]->Picture->Bitmap->Width = SWIDTH;
       Reels[X]->Picture->Bitmap->Height = 25 * SHEIGHT;
       Reels[X]->Picture->Bitmap->Canvas->Brush->Color = clWhite;
       Reels[X]->Picture->Bitmap->Canvas->FillRect(Rect(0,0,SWIDTH,25*SHEIGHT));
     }
   }
-//  CreateBandForm->BandHeight->Text = IntToStr(SHEIGHT);
-//  CreateBandForm->BandWidth->Text = IntToStr(SWIDTH);
+  CreateBandForm->BandHeight->Text = IntToStr(SHEIGHT);
+  CreateBandForm->BandWidth->Text = IntToStr(SWIDTH);
   HasImage = false;
   Apply->Enabled = false;
 }
@@ -147,8 +134,6 @@ void __fastcall TEditor::CopyToBigReel(TObject *Sender,
         BigReel->Picture->Bitmap->Assign(ptr);
         delete ptr;
         HasImage = true;
-        PreviewSize->Caption = IntToStr(BigReel->Picture->Bitmap->Width) + " x " +
-                               IntToStr(BigReel->Picture->Bitmap->Height);
       } else {
         BigReel->Canvas->Brush->Color = clWhite;
         BigReel->Canvas->FillRect(BigReel->Canvas->ClipRect);
@@ -160,9 +145,7 @@ void __fastcall TEditor::CopyToBigReel(TObject *Sender,
       }
     } else {
       int row = Y / 21;
-      int width = ((TImage *)Sender)->Picture->Bitmap->Width;
-      int height = ((TImage *)Sender)->Picture->Bitmap->Height / ((TImage *)Sender)->Tag;
-      TRect rect = Rect(0, row * height, width, height + row * height);
+      TRect rect = Rect(0, row * SWIDTH, SHEIGHT, SWIDTH + row * SWIDTH);
       ((TImage *)Sender)->Picture->Bitmap->Canvas->FillRect(rect);
       Apply->Enabled = true;
     }
@@ -256,6 +239,8 @@ TFont *font;
 TColor Colors[5] = { clRed, clYellow, clGreen, clBlue, clTeal };
 Graphics::TBitmap *ptr = new Graphics::TBitmap();
 
+  ptr->Width = SWIDTH;
+  ptr->Height = SHEIGHT;
   font = new TFont();
   font->Charset = 0;
   font->Height = 60;
@@ -263,9 +248,7 @@ Graphics::TBitmap *ptr = new Graphics::TBitmap();
   ptr->Canvas->Font = font;
   ptr->Canvas->Brush->Color = clWhite;
   for ( X = 0; X < NBR_REELS; X++ ) {
-    ptr->Width = Reels[X]->Picture->Bitmap->Width;
-    ptr->Height = Reels[X]->Picture->Bitmap->Height / Reels[X]->Tag;
-    int stops = Reels[X]->Tag;
+    int stops = Reels[X]->Picture->Bitmap->Height / SHEIGHT;
     for ( Y = 0; Y < stops; Y++ ) {
       ptr->Canvas->FillRect(Rect(0,0,ptr->Width,ptr->Height));
 //      ClearImage(Images[X][Y],clWhite);
@@ -276,8 +259,8 @@ Graphics::TBitmap *ptr = new Graphics::TBitmap();
       ptr->Canvas->Font->Color = Colors[Y % 4];
       width = ptr->Canvas->TextWidth(Text);
       height = ptr->Canvas->TextHeight(Text);
-      ptr->Canvas->TextOut((ptr->Width - width) / 2 ,( ptr->Height - height) / 2, Text);
-      Reels[X]->Picture->Bitmap->Canvas->Draw(0,ptr->Height*Y,ptr);
+      ptr->Canvas->TextOut((SWIDTH - width) / 2 ,( SHEIGHT - height) / 2, Text);
+      Reels[X]->Picture->Bitmap->Canvas->Draw(0,SHEIGHT*Y,ptr);
     }
   }
   delete font;
@@ -287,7 +270,7 @@ Graphics::TBitmap *ptr = new Graphics::TBitmap();
 //---------------------------------------------------------------------------
 
 
-void __fastcall TEditor::TxtFontClick(TObject *Sender)
+void __fastcall TEditor::Font2Click(TObject *Sender)
 {
   FontDialog2->Font = TextFont->Font;
   if ( FontDialog2->Execute() ) {
@@ -365,7 +348,7 @@ void __fastcall TEditor::AddTextClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::SymbolFontClick(TObject *Sender)
+void __fastcall TEditor::Font1Click(TObject *Sender)
 {
   FontDialog1->Font = SymFont->Font;
   if ( FontDialog1->Execute() ) {
@@ -392,7 +375,7 @@ TRect rect;
 
   row = ((TControl *)Sender)->Tag;
   for ( i = 0; i < NBR_REELS; i++ ) {
-    rect = Rect(0, row * SHEIGHT, SWIDTH, SHEIGHT + row * SHEIGHT);
+    rect = Rect(0, row * 70, 90, 70 + row * 70);
     Reels[i]->Picture->Bitmap->Canvas->FillRect(rect);
   }
   Apply->Enabled = true;
@@ -449,8 +432,6 @@ void __fastcall TEditor::LoadOverlayClick(TObject *Sender)
   if ( OpenPictureDialog1->Execute() ) {
     Overlay->Picture->Bitmap->LoadFromFile(OpenPictureDialog1->FileName);
     Overlay->Transparent = true;
-    OverlaySize->Caption = IntToStr(Overlay->Picture->Bitmap->Width) + " x " +
-                           IntToStr(Overlay->Picture->Bitmap->Height);
   }
 }
 //---------------------------------------------------------------------------
@@ -483,10 +464,9 @@ static int Stops[] = { 8, 12, 16, 20, 24, 25 };
       width = ptr->Width;
       sym->Width = width;
       sym->Height = height;
-      Reels[reel_nbr]->Tag = stops;
       Reels[reel_nbr]->Height = stops * 21;
-      Reels[reel_nbr]->Picture->Bitmap->Height = ptr->Height;
-      Reels[reel_nbr]->Picture->Bitmap->Width = ptr->Width;
+      Reels[reel_nbr]->Picture->Bitmap->Height = stops * SHEIGHT;
+      Reels[reel_nbr]->Picture->Bitmap->Width = SWIDTH;
       symrect = Rect( 0, 0, width, height);
       for ( loop = 0; loop < stops; loop++ ) {
         sym->Canvas->CopyRect( symrect, ptr->Canvas,
@@ -502,14 +482,12 @@ static int Stops[] = { 8, 12, 16, 20, 24, 25 };
 //---------------------------------------------------------------------------
 
 
-void __fastcall TEditor::LoadPreviewClick(TObject *Sender)
+void __fastcall TEditor::SpeedButton1Click(TObject *Sender)
 {
       OpenPictureDialog1->FileName = "";
       if ( OpenPictureDialog1->Execute() ) {
         BigReel->Picture->Bitmap->LoadFromFile(OpenPictureDialog1->FileName);
         HasImage = true;
-        PreviewSize->Caption = IntToStr(BigReel->Picture->Bitmap->Width) + " x " +
-                               IntToStr(BigReel->Picture->Bitmap->Height);
       }
 }
 //---------------------------------------------------------------------------
@@ -545,6 +523,7 @@ String Path;
 Graphics::TBitmap *band = new Graphics::TBitmap();
 Graphics::TBitmap *ptr;
 static int Stops[] = { 8, 12, 16, 20, 24, 25 };
+TRect rect;
 
   SaveDialog1->Filter = "BMP files (*.bmp)|*.bmp";
   SaveDialog1->DefaultExt = "bmp";
@@ -552,13 +531,14 @@ static int Stops[] = { 8, 12, 16, 20, 24, 25 };
     band->PixelFormat = pf24bit;
     reel = CreateBandForm->Reel->ItemIndex;
     stops = Stops[CreateBandForm->Stops->ItemIndex];
-    height = Reels[reel]->Picture->Bitmap->Height / stops;
-    width = Reels[reel]->Picture->Bitmap->Width;
+    height = CreateBandForm->BandHeight->Text.ToIntDef(0);
+    width = CreateBandForm->BandWidth->Text.ToIntDef(0);
     band->Height = stops * height;
     band->Width = width;
     for ( X = 0; X < stops; X++ ) {
+      rect = Rect(0, X*height, width, height+X*height);
       ptr = GetSymbol(X,Reels[reel]);
-      band->Canvas->Draw(0, X*height, ptr);
+      band->Canvas->StretchDraw(rect,ptr);
       delete ptr;
     }
     if ( SaveDialog1->Execute() ) {
@@ -589,20 +569,8 @@ int width, height;
 void __fastcall TEditor::SetSymbol(int symbol, TImage *dest, Graphics::TBitmap *src)
 {
 TRect rect;
-int width = src->Width;
-int height = src->Height;
 
-  if ( dest->Picture->Bitmap->Width != width ) {
-    dest->Picture->Bitmap->Width = width;
-  }
-  if ( dest->Picture->Bitmap->Height != dest->Tag * height ) {
-    dest->Picture->Bitmap->Height = dest->Tag * height;
-  }
-
-  rect = Rect( 0, height * symbol, width, height + height * symbol);
-  dest->Picture->Bitmap->Canvas->Draw(0,height * symbol,src);
-
-//  rect = Rect( 0, SHEIGHT * symbol, SWIDTH, SHEIGHT + SHEIGHT * symbol);
-//  dest->Picture->Bitmap->Canvas->StretchDraw(rect,src);
+  rect = Rect( 0, SHEIGHT * symbol, SWIDTH, SHEIGHT + SHEIGHT * symbol);
+  dest->Picture->Bitmap->Canvas->StretchDraw(rect,src);
 }
 

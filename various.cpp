@@ -49,7 +49,7 @@ void various::update(void)
   }
 }
 
-void various::tick(unsigned int cycles, bool toggle)
+void various::clock(unsigned int cycles, bool toggle)
 {
 int diff;
 int i;
@@ -93,7 +93,7 @@ int i;
   }
 }
 
-void various::SetPeriod(int channel, short latch, System::Byte ctrl, bool latch_changed, bool o_changed, int cycles)
+void various::SetPeriod(int channel, short latch, Byte ctrl, bool latch_changed, bool o_changed, int cycles)
 {
   prescaler[channel] = 0;
 
@@ -141,7 +141,7 @@ int o1, o2, o3;
 
   while ( length ) {
 
-    tick(rate, true);
+    clock(rate, true);
     if ( enabled[0] && Volume_Type < 2 )
       o1 = Output[0];
     else

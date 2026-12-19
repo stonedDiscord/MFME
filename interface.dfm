@@ -1,13 +1,13 @@
 object Form1: TForm1
-  Left = 479
-  Top = 288
+  Left = 282
+  Top = 201
   HorzScrollBar.Visible = False
   VertScrollBar.Visible = False
   Anchors = []
   AutoScroll = False
   BorderIcons = [biSystemMenu, biMinimize]
   Caption = 'MFME'
-  ClientHeight = 546
+  ClientHeight = 554
   ClientWidth = 792
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -90,7 +90,6 @@ object Form1: TForm1
   Menu = MainMenu1
   OldCreateOrder = True
   Position = poScreenCenter
-  Scaled = False
   Visible = True
   OnClose = FormClose
   OnKeyDown = FormKeyDown
@@ -333,393 +332,434 @@ object Form1: TForm1
     Left = 0
     Top = 33
     Width = 792
-    Height = 513
+    Height = 521
     Align = alClient
     Anchors = []
-    BevelOuter = bvNone
     Caption = 'Manager'
     TabOrder = 1
     Visible = False
-    object Panel2: TPanel
-      Left = 0
-      Top = 388
-      Width = 792
-      Height = 125
-      Align = alBottom
-      Alignment = taLeftJustify
+    object ListView1: TListView
+      Left = 1
+      Top = 41
+      Width = 790
+      Height = 303
+      Align = alClient
       Anchors = []
-      BevelOuter = bvLowered
+      Columns = <
+        item
+          Caption = 'Game Name'
+          Width = 300
+        end
+        item
+          Caption = 'Version'
+          Width = 65
+        end
+        item
+          Caption = 'Type'
+          Width = 56
+        end
+        item
+          Alignment = taRightJustify
+          Caption = 'Played'
+        end
+        item
+          Alignment = taRightJustify
+          Caption = 'Total In'
+          Width = 65
+        end
+        item
+          Alignment = taRightJustify
+          Caption = 'Total Out'
+          Width = 65
+        end
+        item
+          Alignment = taRightJustify
+          Caption = '%'
+          Width = 55
+        end
+        item
+          Caption = 'Status'
+          Width = 112
+        end>
+      ReadOnly = True
+      RowSelect = True
+      SortType = stText
       TabOrder = 0
-      object Label3: TLabel
-        Left = 8
+      ViewStyle = vsReport
+      OnClick = ListView1Click
+      OnColumnClick = ListView1ColumnClick
+      OnDblClick = ListView1DblClick
+    end
+    object Panel2: TPanel
+      Left = 1
+      Top = 344
+      Width = 790
+      Height = 176
+      Align = alBottom
+      Anchors = []
+      BevelInner = bvLowered
+      TabOrder = 1
+      object Label8: TLabel
+        Left = 104
         Top = 22
-        Width = 66
-        Height = 13
-        Anchors = [akLeft]
-        AutoSize = False
-        Caption = 'Manufacturer:'
+        Width = 72
+        Height = 15
+        Caption = 'Search In'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label9: TLabel
+        Left = 104
+        Top = 54
+        Width = 72
+        Height = 15
+        Caption = 'Scanned :'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Files: TLabel
+        Left = 184
+        Top = 54
+        Width = 56
+        Height = 15
+        Caption = '0 files'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label3: TLabel
+        Left = 425
+        Top = 8
+        Width = 40
+        Height = 15
+        Caption = 'Games'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object NbrGames: TLabel
+        Left = 425
+        Top = 24
+        Width = 8
+        Height = 15
+        Caption = '0'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label2: TLabel
+        Left = 425
+        Top = 40
+        Width = 64
+        Height = 15
+        Caption = 'Total In'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object MTotalIn: TLabel
+        Left = 425
+        Top = 56
+        Width = 16
+        Height = 15
+        Caption = '£0'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
       end
       object Label4: TLabel
-        Left = 8
-        Top = 38
-        Width = 68
-        Height = 13
-        AutoSize = False
-        Caption = 'Release Date:'
+        Left = 425
+        Top = 72
+        Width = 72
+        Height = 15
+        Caption = 'Total Out'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object MTotalOut: TLabel
+        Left = 425
+        Top = 88
+        Width = 16
+        Height = 15
+        Caption = '£0'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
       end
       object Label5: TLabel
-        Left = 8
-        Top = 70
-        Width = 71
-        Height = 13
-        AutoSize = False
-        Caption = 'Machine Type:'
+        Left = 425
+        Top = 104
+        Width = 88
+        Height = 15
+        Caption = 'Profit/Loss'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
       end
-      object Label6: TLabel
-        Left = 8
-        Top = 54
-        Width = 59
-        Height = 13
-        AutoSize = False
-        Caption = 'Technology:'
+      object MPAndL: TLabel
+        Left = 425
+        Top = 120
+        Width = 8
+        Height = 15
+        Caption = '0'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
       end
       object Label7: TLabel
+        Left = 425
+        Top = 137
+        Width = 80
+        Height = 15
+        Caption = 'Percentage'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object MTotPercentage: TLabel
+        Left = 425
+        Top = 153
+        Width = 40
+        Height = 15
+        Caption = '0.00%'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Thumbnail: TImage
+        Left = 560
+        Top = 8
+        Width = 225
+        Height = 161
+        Anchors = [akRight]
+        Stretch = True
+      end
+      object Scan: TButton
         Left = 8
-        Top = 86
-        Width = 36
-        Height = 13
-        AutoSize = False
-        Caption = 'Stakes:'
-      end
-      object Label8: TLabel
-        Left = 8
-        Top = 102
-        Width = 31
-        Height = 13
-        AutoSize = False
-        Caption = 'Prizes:'
-      end
-      object Manufacturer: TLabel
-        Left = 96
-        Top = 22
-        Width = 200
-        Height = 13
-        AutoSize = False
-        Font.Charset = DEFAULT_CHARSET
+        Top = 16
+        Width = 81
+        Height = 25
+        Caption = 'Scan'
+        Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -11
-        Font.Name = 'MS Sans Serif'
-        Font.Style = [fsBold]
+        Font.Name = 'Fixedsys'
+        Font.Style = []
         ParentFont = False
-      end
-      object ReleaseDate: TLabel
-        Left = 96
-        Top = 38
-        Width = 200
-        Height = 13
-        AutoSize = False
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'MS Sans Serif'
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
-      object MachineType: TLabel
-        Left = 96
-        Top = 70
-        Width = 200
-        Height = 13
-        AutoSize = False
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'MS Sans Serif'
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
-      object Technology: TLabel
-        Left = 96
-        Top = 54
-        Width = 200
-        Height = 13
-        AutoSize = False
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'MS Sans Serif'
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
-      object Stakes: TLabel
-        Left = 96
-        Top = 86
-        Width = 200
-        Height = 13
-        AutoSize = False
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'MS Sans Serif'
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
-      object Prizes: TLabel
-        Left = 96
-        Top = 102
-        Width = 200
-        Height = 13
-        AutoSize = False
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'MS Sans Serif'
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
-      object Label14: TLabel
-        Left = 8
-        Top = 6
-        Width = 66
-        Height = 13
-        Anchors = [akLeft]
-        AutoSize = False
-        Caption = 'Name:'
-      end
-      object Name: TLabel
-        Left = 96
-        Top = 6
-        Width = 200
-        Height = 13
-        AutoSize = False
-        Font.Charset = DEFAULT_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'MS Sans Serif'
-        Font.Style = [fsBold]
-        ParentFont = False
-      end
-    end
-    object Panel1: TPanel
-      Left = 484
-      Top = 0
-      Width = 308
-      Height = 388
-      Align = alRight
-      Anchors = []
-      BevelOuter = bvLowered
-      BorderWidth = 5
-      TabOrder = 1
-      object Label2: TLabel
-        Left = 8
-        Top = 266
-        Width = 69
-        Height = 13
-        Anchors = [akLeft, akBottom]
-        Caption = 'Layout Notes :'
-      end
-      object Notes: TMemo
-        Left = 6
-        Top = 285
-        Width = 296
-        Height = 97
-        Align = alBottom
-        Anchors = []
-        ReadOnly = True
-        ScrollBars = ssVertical
         TabOrder = 0
+        TabStop = False
+        OnClick = ScanClick
+      end
+      object RunGame: TButton
+        Left = 8
+        Top = 48
+        Width = 81
+        Height = 25
+        Caption = 'Run Game'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 1
+        TabStop = False
+        OnClick = RunGameClick
+      end
+      object RootDir: TEdit
+        Left = 184
+        Top = 18
+        Width = 217
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 2
+        Text = 'C:'
+      end
+      object Browse: TButton
+        Left = 326
+        Top = 48
+        Width = 75
+        Height = 25
+        Caption = 'Browse'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 3
+        TabStop = False
+        OnClick = BrowseClick
+      end
+      object Hide: TButton
+        Left = 326
+        Top = 136
+        Width = 75
+        Height = 25
+        Caption = 'Close'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 4
+        TabStop = False
+        OnClick = HideClick
+      end
+      object Setvtp: TButton
+        Left = 108
+        Top = 136
+        Width = 89
+        Height = 24
+        Caption = 'Set VTP'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 5
+        TabStop = False
+        OnClick = SetvtpClick
+      end
+      object BackupRAM: TButton
+        Left = 8
+        Top = 136
+        Width = 89
+        Height = 24
+        Caption = 'Backup RAM'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 6
+        TabStop = False
+        OnClick = BackupRAMClick
+      end
+      object ResetHistory: TButton
+        Left = 204
+        Top = 136
+        Width = 117
+        Height = 24
+        Caption = 'Reset History'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+        TabOrder = 7
+        TabStop = False
+        OnClick = ResetHistoryClick
       end
     end
     object Panel3: TPanel
-      Left = 0
-      Top = 0
-      Width = 484
-      Height = 388
-      Align = alClient
-      Alignment = taLeftJustify
-      BevelOuter = bvLowered
-      BorderWidth = 5
+      Left = 1
+      Top = 1
+      Width = 790
+      Height = 40
+      Align = alTop
+      Anchors = []
+      BevelInner = bvLowered
       TabOrder = 2
-      object ListView1: TListView
-        Left = 6
-        Top = 6
-        Width = 472
-        Height = 358
-        Align = alClient
-        Anchors = []
-        Color = clWhite
-        Columns = <
-          item
-            Caption = 'Game Name'
-            Width = 260
-          end
-          item
-            Caption = 'Version'
-            Width = 56
-          end
-          item
-            Caption = 'Tech'
-            Width = 76
-          end
-          item
-            Caption = 'Played'
-            Width = 65
-          end
-          item
-            Caption = 'Total In'
-            Width = 65
-          end
-          item
-            Caption = 'Total Out'
-            Width = 65
-          end
-          item
-            Caption = '%'
-            Width = 55
-          end
-          item
-            Caption = 'Status'
-            Width = 108
-          end>
-        GridLines = True
-        HideSelection = False
-        ReadOnly = True
-        RowSelect = True
-        SortType = stText
-        TabOrder = 0
-        ViewStyle = vsReport
-        OnClick = ListView1Click
-        OnColumnClick = ListView1ColumnClick
-        OnDblClick = ListView1DblClick
+      object Label6: TLabel
+        Left = 16
+        Top = 12
+        Width = 48
+        Height = 15
+        Caption = 'Path :'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
       end
-      object Panel4: TPanel
-        Left = 6
-        Top = 364
-        Width = 472
-        Height = 18
-        Align = alBottom
-        BevelOuter = bvLowered
-        TabOrder = 1
-        object Label9: TLabel
-          Left = 6
-          Top = 3
-          Width = 27
-          Height = 13
-          Caption = 'Total:'
-        end
-        object NbrGames: TLabel
-          Left = 39
-          Top = 3
-          Width = 34
-          Height = 13
-          AutoSize = False
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'MS Sans Serif'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label10: TLabel
-          Left = 75
-          Top = 3
-          Width = 12
-          Height = 13
-          Caption = 'In:'
-        end
-        object MTotalIn: TLabel
-          Left = 93
-          Top = 3
-          Width = 66
-          Height = 13
-          AutoSize = False
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'MS Sans Serif'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label11: TLabel
-          Left = 164
-          Top = 3
-          Width = 20
-          Height = 13
-          Caption = 'Out:'
-        end
-        object MTotalOut: TLabel
-          Left = 192
-          Top = 3
-          Width = 63
-          Height = 13
-          AutoSize = False
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'MS Sans Serif'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label12: TLabel
-          Left = 261
-          Top = 3
-          Width = 54
-          Height = 13
-          Caption = 'Profit/Loss:'
-        end
-        object MPAndL: TLabel
-          Left = 322
-          Top = 3
-          Width = 63
-          Height = 13
-          AutoSize = False
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'MS Sans Serif'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label13: TLabel
-          Left = 392
-          Top = 3
-          Width = 11
-          Height = 13
-          Caption = '%:'
-        end
-        object MTotPercentage: TLabel
-          Left = 408
-          Top = 3
-          Width = 41
-          Height = 13
-          AutoSize = False
-          Font.Charset = DEFAULT_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'MS Sans Serif'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
+      object GamePath: TLabel
+        Left = 72
+        Top = 12
+        Width = 8
+        Height = 15
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
       end
     end
   end
   object MainMenu1: TMainMenu
-    Left = 360
-    Top = 216
+    Left = 560
+    Top = 40
     object File: TMenuItem
       Caption = 'File'
       object LoadGame: TMenuItem
         Caption = '&Load Game...'
         OnClick = LoadGameClick
       end
-      object N10: TMenuItem
+      object N12: TMenuItem
         Caption = '-'
       end
-      object Preferences1: TMenuItem
-        Caption = 'Preferences'
-        OnClick = GeneralClick
+      object LoadState1: TMenuItem
+        Caption = 'Load State'
+        OnClick = LoadState1Click
       end
-      object N12: TMenuItem
+      object SaveState1: TMenuItem
+        Caption = 'Save State'
+        OnClick = SaveState1Click
+      end
+      object N10: TMenuItem
         Caption = '-'
       end
       object NewLayout1: TMenuItem
@@ -834,28 +874,40 @@ object Form1: TForm1
       object ROM1: TMenuItem
         Caption = 'ROM'
         object LoadMPU3ROM: TMenuItem
-          Caption = 'Load MPU3 ROM'
+          Caption = 'Load MPU3 ROM...'
           OnClick = LoadMPU3ROMClick
         end
         object LoadMPU4ROM: TMenuItem
-          Caption = 'Load MPU4 ROM'
+          Caption = 'Load MPU4 ROM...'
           OnClick = LoadMPU4ROMClick
         end
-        object LoadMPU4VideoROM: TMenuItem
-          Caption = 'Load MPU4 Video ROM'
-          OnClick = LoadMPU4VideoROMClick
+        object LoadMPU5ROM: TMenuItem
+          Caption = 'Load MPU5 ROM'
+          OnClick = LoadMPU5ROMClick
+        end
+        object LoadIMPACTROM: TMenuItem
+          Caption = 'Load IMPACT ROM'
+          OnClick = LoadIMPACTROMClick
+        end
+        object LoadSCORPION2ROM: TMenuItem
+          Caption = 'Load SCORPION2 ROM'
+          OnClick = LoadSCORPION2ROMClick
+        end
+        object LoadSCORPION4ROM: TMenuItem
+          Caption = 'Load SCORPION4 ROM'
+          OnClick = LoadSCORPION4ROMClick
         end
         object LoadM1AROM: TMenuItem
           Caption = 'Load M1A ROM'
           OnClick = LoadM1AROMClick
         end
-        object LoadSCORPION1ROM: TMenuItem
-          Caption = 'Load SCORPION1 ROM'
-          OnClick = LoadSCORPION1ROMClick
+        object LoadMPS2ROM: TMenuItem
+          Caption = 'Load MPS2 ROM...'
+          OnClick = LoadMPS2ROMClick
         end
-        object LoadSCORPION2ROM: TMenuItem
-          Caption = 'Load SCORPION2 ROM'
-          OnClick = LoadSCORPION2ROMClick
+        object LoadSYS1ROM1: TMenuItem
+          Caption = 'Load SYS1 ROM...'
+          OnClick = LoadSYS1ROM1Click
         end
         object LoadBFMDotmatrixROM1: TMenuItem
           Caption = 'Load BFM Dotmatrix ROM'
@@ -865,29 +917,21 @@ object Form1: TForm1
           Caption = 'Load SYSTEM80 ROM'
           OnClick = LoadSYSTEM80ROM1Click
         end
-        object LoadMPS2ROM: TMenuItem
-          Caption = 'Load MPS2 ROM'
-          OnClick = LoadMPS2ROMClick
+        object LoadspACEROM1: TMenuItem
+          Caption = 'Load spACE ROM...'
+          OnClick = LoadspACEROM1Click
         end
-        object LoadSYS5ROM1: TMenuItem
-          Caption = 'Load SYS5 ROM'
-          OnClick = LoadSYS5ROM1Click
-        end
-        object LoadIMPACTROM: TMenuItem
-          Caption = 'Load IMPACT ROM'
-          OnClick = LoadIMPACTROMClick
-        end
-        object LoadSYS1ROM1: TMenuItem
-          Caption = 'Load SYS1 ROM'
-          OnClick = LoadSYS1ROM1Click
-        end
-        object LoadProconnROM: TMenuItem
-          Caption = 'Load Proconn ROM'
+        object LoadProconnROM1: TMenuItem
+          Caption = 'Load Proconn ROM...'
           OnClick = LoadProconnROMClick
         end
-        object LoadSPACEROM: TMenuItem
-          Caption = 'Load SPACE ROM'
-          OnClick = LoadSPACEROMClick
+        object DesignLoadECoinSnd: TMenuItem
+          Caption = 'Load Electrocoin Sound ROM...'
+          OnClick = DesignLoadECoinSndClick
+        end
+        object LoadElectrocoinBarXROM1: TMenuItem
+          Caption = 'Load Electrocoin (BarX) ROM...'
+          OnClick = LoadElectrocoinBarXROM1Click
         end
       end
       object Character1: TMenuItem
@@ -915,10 +959,6 @@ object Form1: TForm1
           Caption = 'Load MPU4 Sound ROM'
           OnClick = LoadSoundClick
         end
-        object LoadSYS5SoundROM: TMenuItem
-          Caption = 'Load SYS5 Sound ROM'
-          OnClick = LoadSYS5SoundROMClick
-        end
         object LoadIMPACTSoundROM: TMenuItem
           Caption = 'Load IMPACT Sound ROM'
           OnClick = LoadJPMSoundClick
@@ -927,47 +967,28 @@ object Form1: TForm1
           Caption = 'Load M1A Sound ROM'
           OnClick = LoadM1ASoundROM1Click
         end
-        object LoadSCORPION1SoundROM1: TMenuItem
-          Caption = 'Load SCORPION1 Sound ROM'
-          OnClick = LoadSCORPION1SoundROM1Click
-        end
         object LoadSCORPION2SoundROM: TMenuItem
           Caption = 'Load SCORPION2 Sound ROM'
           OnClick = LoadSCORPION2SoundROMClick
         end
-        object LoadPROCONNSoundROM: TMenuItem
-          Caption = 'Load PROCONN Sound ROM'
-          OnClick = LoadPROCONNSoundROMClick
-        end
-        object LoadSPACESoundROM: TMenuItem
-          Caption = 'Load SPACE Sound ROM'
-          OnClick = LoadSPACESoundROMClick
+        object LoadSCORPION4SoundROM: TMenuItem
+          Caption = 'Load SCORPION4 Sound ROM'
+          OnClick = LoadSCORPION4SoundROMClick
         end
       end
       object LampImages1: TMenuItem
         Caption = 'Lamp Images'
         object ExportOnLampImages1: TMenuItem
-          Tag = 1
           Caption = 'Export On Lamp Images'
           OnClick = ExportLampsClick
         end
-        object ExportOffLampImages1: TMenuItem
-          Caption = 'Export Off Lamp Images'
-          OnClick = ExportLampsClick
-        end
         object ImportOnLampImages1: TMenuItem
-          Tag = 1
           Caption = 'Import On Lamp Images'
           OnClick = ImportLampsClick
         end
         object ExtractOnLampImages1: TMenuItem
           Tag = 1
-          Caption = 'Extract On1 Lamp Images'
-          OnClick = ExtractOffImagesClick
-        end
-        object ExtractOn2LampImages1: TMenuItem
-          Tag = 2
-          Caption = 'Extract On2 Lamp Images'
+          Caption = 'Extract On Lamp Images'
           OnClick = ExtractOffImagesClick
         end
         object ExtractOffLampImages1: TMenuItem
@@ -1002,10 +1023,6 @@ object Form1: TForm1
         Caption = 'Dot Matrix Board'
         OnClick = DotMatrixBoard1Click
       end
-      object VideoBoard1: TMenuItem
-        Caption = 'Video Board'
-        OnClick = VideoBoard1Click
-      end
     end
     object Monitor: TMenuItem
       Caption = 'IO Monitor'
@@ -1015,13 +1032,13 @@ object Form1: TForm1
       Caption = 'Samples'
       OnClick = Samples1Click
     end
-    object SEC1: TMenuItem
+    object SEC: TMenuItem
       Caption = 'SEC'
-      OnClick = SEC1Click
+      OnClick = SECClick
     end
-    object Notes1: TMenuItem
-      Caption = 'Notes'
-      OnClick = Notes1Click
+    object Diag1: TMenuItem
+      Caption = 'Diag'
+      OnClick = Diag1Click
     end
     object About1: TMenuItem
       Caption = 'About'
@@ -1030,17 +1047,17 @@ object Form1: TForm1
   end
   object OpenDialog1: TOpenDialog
     Options = [ofHideReadOnly, ofFileMustExist]
-    Left = 316
-    Top = 180
+    Left = 716
+    Top = 36
   end
   object SaveDialog1: TSaveDialog
-    Left = 356
-    Top = 180
+    Left = 748
+    Top = 36
   end
   object PropertiesMenu: TPopupMenu
     AutoPopup = False
-    Left = 316
-    Top = 140
+    Left = 684
+    Top = 36
     object Properties: TMenuItem
       Caption = 'Properties'
       OnClick = PropertiesClick
@@ -1094,44 +1111,13 @@ object Form1: TForm1
       Caption = 'Send To Back'
       OnClick = SendTobackClick
     end
-    object Extract1: TMenuItem
-      Caption = 'Extract'
-      object ExtractOn1Bitmap1: TMenuItem
-        Tag = 1
-        Caption = 'Extract On1 Bitmap'
-        OnClick = ExtractOneClick
-      end
-      object ExtractOn2Bitmap2: TMenuItem
-        Tag = 2
-        Caption = 'Extract On2 Bitmap'
-        OnClick = ExtractOneClick
-      end
-      object ExtractOffBitmap1: TMenuItem
-        Caption = 'Extract Off Bitmap'
-        OnClick = ExtractOneClick
-      end
-    end
-    object Import1: TMenuItem
-      Caption = 'Import'
-      object ImportOn1Bitmap1: TMenuItem
-        Tag = 1
-        Caption = 'Import On1 Bitmap'
-        OnClick = ImportOneClick
-      end
-      object ImportOn2Bitmap1: TMenuItem
-        Tag = 2
-        Caption = 'Import On2 Bitmap'
-      end
-      object ImportOffBitmap1: TMenuItem
-        Caption = 'Import Off Bitmap'
-      end
+    object ExtractBitmap: TMenuItem
+      Caption = 'Extract Bitmap'
+      OnClick = ExtractOneClick
     end
     object Changetocheckbox: TMenuItem
       Caption = 'Button <-> CheckBox'
       OnClick = ChangetocheckboxClick
-    end
-    object ButtonLamp: TMenuItem
-      Caption = 'Button -> Lamp'
     end
     object LampLED: TMenuItem
       Caption = 'Lamp <-> LED'
@@ -1146,8 +1132,8 @@ object Form1: TForm1
     end
   end
   object NewMenu: TPopupMenu
-    Left = 364
-    Top = 252
+    Left = 652
+    Top = 36
     object Properties1: TMenuItem
       Caption = 'Properties'
       OnClick = PropertiesClick
@@ -1155,131 +1141,117 @@ object Form1: TForm1
     object N9: TMenuItem
       Caption = '-'
     end
-    object Lamps1: TMenuItem
-      Caption = 'Lamps'
-      object NewLamp21: TMenuItem
-        Caption = 'Lamp'
-        OnClick = NewLamp21Click
-      end
-      object NewLampMatrixStd: TMenuItem
-        Caption = 'Lamp Matrix'
-        OnClick = NewLampMatrixStdClick
-      end
-      object NewLampMatrixExt1: TMenuItem
-        Caption = 'Matrix Ext 1'
-        OnClick = NewLampMatrixExt1Click
-      end
-      object NewLampMatrixExt2: TMenuItem
-        Caption = 'Matrix Ext 2'
-        OnClick = NewLampMatrixExt2Click
-      end
-      object LampMatrixJPM1: TMenuItem
-        Caption = 'Lamp Matrix (JPM)'
-        OnClick = LampMatrixJPM1Click
-      end
-      object LampMatrixM1A1: TMenuItem
-        Caption = 'Lamp Matrix (M1A)'
-        OnClick = LampMatrixM1A1Click
-      end
+    object NewLamp21: TMenuItem
+      Caption = 'Lamp'
+      OnClick = NewLamp21Click
     end
-    object Buttons1: TMenuItem
-      Caption = 'Buttons'
-      object BitmapButton: TMenuItem
-        Caption = 'Button'
-        OnClick = BitmapButtonClick
-      end
-      object NewButtonMatrix1: TMenuItem
-        Caption = 'Button Matrix (MPU4)'
-        OnClick = NewButtonMatrix1Click
-      end
-      object ButtonMatrixJPM1: TMenuItem
-        Caption = 'Button Matrix (JPM)'
-        OnClick = ButtonMatrixJPM1Click
-      end
-      object ButtonMatrixBFM: TMenuItem
-        Caption = 'Button Matrix (BFM)'
-        OnClick = ButtonMatrixBFMClick
-      end
-      object NewCheckBox: TMenuItem
-        Caption = 'CheckBox'
-        OnClick = NewCheckBoxClick
-      end
+    object NewLampMatrixStd: TMenuItem
+      Caption = 'Lamp Matrix'
+      OnClick = NewLampMatrixStdClick
     end
-    object Displays1: TMenuItem
-      Caption = 'Displays'
-      object NewDisplay: TMenuItem
-        Caption = 'Alpha Display'
-        OnClick = NewDisplayClick
-      end
-      object BFMAlphaDisplay1: TMenuItem
-        Caption = 'BFM Alpha Display'
-        OnClick = BFMAlphaDisplayClick
-      end
-      object DotMatrixDisplay: TMenuItem
-        Caption = 'BFM DM Display'
-        OnClick = DotMatrixDisplayClick
-      end
-      object AceDisplay1: TMenuItem
-        Caption = 'Ace DM Display'
-        OnClick = ACELEDDisplayClick
-      end
-      object ProconnDisplay1: TMenuItem
-        Caption = 'Proconn DM Display'
-        OnClick = ProconnAlphaClick
-      end
-      object VideoScreen: TMenuItem
-        Caption = 'MPU4 Video'
-        OnClick = VideoScreenClick
-      end
+    object NewLampMatrixExt1: TMenuItem
+      Caption = 'Matrix Ext 1'
+      OnClick = NewLampMatrixExt1Click
     end
-    object Reels1: TMenuItem
-      Caption = 'Reels'
-      object NewReel: TMenuItem
-        Caption = 'Reel'
-        OnClick = NewReelClick
-      end
-      object FancyReel: TMenuItem
-        Caption = 'Fancy Reel'
-        OnClick = FancyReelClick
-      end
-      object DiscReel: TMenuItem
-        Caption = 'Disc Reel'
-        OnClick = DiscReelClick
-      end
-      object BandReel1: TMenuItem
-        Caption = 'Band Reel'
-        OnClick = BandReel1Click
-      end
+    object NewLampMatrixExt2: TMenuItem
+      Caption = 'Matrix Ext 2'
+      OnClick = NewLampMatrixExt2Click
     end
-    object LEDs1: TMenuItem
-      Caption = 'LED'#39's'
-      object LED: TMenuItem
-        Caption = 'LED Segment'
-        OnClick = LEDClick
-      end
-      object LEDLamp: TMenuItem
-        Caption = 'LED Lamp'
-        OnClick = LEDLampClick
-      end
-      object NewLED: TMenuItem
-        Caption = '7 Seg Display'
-        OnClick = NewLEDClick
-      end
+    object LampMatrixJPM1: TMenuItem
+      Caption = 'Lamp Matrix (JPM)'
+      OnClick = LampMatrixJPM1Click
     end
-    object Misc1: TMenuItem
-      Caption = 'Misc'
-      object NewLabel: TMenuItem
-        Caption = 'Label'
-        OnClick = NewLabelClick
-      end
-      object Bitmap: TMenuItem
-        Caption = 'Bitmap'
-        OnClick = NewBitmap
-      end
-      object Frame: TMenuItem
-        Caption = 'Frame'
-        OnClick = FrameClick
-      end
+    object LampMatrixMPU5: TMenuItem
+      Caption = 'Lamp Matrix (MPU5)'
+      OnClick = LampMatrixMPU5Click
+    end
+    object LampMatrixMUX5: TMenuItem
+      Caption = 'Lamp Matrix (MUX5 - 1)'
+      OnClick = LampMatrixMUX5Click
+    end
+    object LampMatrixMUX51: TMenuItem
+      Caption = 'Lamp Matrix (MUX5 - 2)'
+      OnClick = LampMatrixMUX51Click
+    end
+    object LampMatrixM1A1: TMenuItem
+      Caption = 'Lamp Matrix (M1A)'
+      OnClick = LampMatrixM1A1Click
+    end
+    object BitmapButton: TMenuItem
+      Caption = 'Button'
+      OnClick = BitmapButtonClick
+    end
+    object NewButtonMatrix1: TMenuItem
+      Caption = 'Button Matrix (MPU4)'
+      OnClick = NewButtonMatrix1Click
+    end
+    object ButtonMatrixJPM1: TMenuItem
+      Caption = 'Button Matrix (JPM)'
+      OnClick = ButtonMatrixJPM1Click
+    end
+    object ButtonMatrixBFM: TMenuItem
+      Caption = 'Button Matrix (BFM)'
+      OnClick = ButtonMatrixBFMClick
+    end
+    object NewCheckBox: TMenuItem
+      Caption = 'CheckBox'
+      OnClick = NewCheckBoxClick
+    end
+    object NewLabel: TMenuItem
+      Caption = 'Label'
+      OnClick = NewLabelClick
+    end
+    object NewDisplay: TMenuItem
+      Caption = 'Alpha Display'
+      OnClick = NewDisplayClick
+    end
+    object DotMatrixDisplay: TMenuItem
+      Caption = 'Dot Matrix Display'
+      OnClick = DotMatrixDisplayClick
+    end
+    object DotAlpha1: TMenuItem
+      Caption = 'Dot Alpha Display'
+      OnClick = DotAlpha1Click
+    end
+    object NewReel: TMenuItem
+      Caption = 'Reel'
+      OnClick = NewReelClick
+    end
+    object FancyReel: TMenuItem
+      Caption = 'Fancy Reel'
+      OnClick = FancyReelClick
+    end
+    object DiscReel: TMenuItem
+      Caption = 'Disc Reel'
+      OnClick = DiscReelClick
+    end
+    object BandReel1: TMenuItem
+      Caption = 'Band Reel'
+      OnClick = BandReel1Click
+    end
+    object NewLED: TMenuItem
+      Caption = '7 Seg Display'
+      OnClick = NewLEDClick
+    end
+    object BFMLEDDisplay1: TMenuItem
+      Caption = 'BFM LED Display'
+      OnClick = BFMLEDDisplay1Click
+    end
+    object Bitmap: TMenuItem
+      Caption = 'Bitmap'
+      OnClick = NewBitmap
+    end
+    object LED: TMenuItem
+      Caption = 'LED Segment'
+      OnClick = LEDClick
+    end
+    object LEDLamp: TMenuItem
+      Caption = 'LED Lamp'
+      OnClick = LEDLampClick
+    end
+    object Frame: TMenuItem
+      Caption = 'Frame'
+      OnClick = FrameClick
     end
   end
   object OpenPictureDialog1: TOpenPictureDialog
@@ -1288,13 +1260,13 @@ object Form1: TForm1
       '.bmp)|*.bmp|Icons (*.ico)|*.ico|Enhanced Metafiles (*.emf)|*.emf' +
       '|Metafiles (*.wmf)|*.wmf'
     Options = [ofReadOnly, ofHideReadOnly, ofAllowMultiSelect, ofPathMustExist, ofNoNetworkButton]
-    Left = 316
-    Top = 252
+    Left = 588
+    Top = 36
   end
   object AlignmentMenu: TPopupMenu
     AutoPopup = False
-    Left = 316
-    Top = 292
+    Left = 532
+    Top = 36
     object Align1: TMenuItem
       Caption = 'Align'
       object AlignLeft1: TMenuItem
@@ -1317,38 +1289,24 @@ object Form1: TForm1
     object N7: TMenuItem
       Caption = '-'
     end
-    object Spacing01: TMenuItem
-      Caption = 'Spacing 0'
+    object Spacing2: TMenuItem
+      Caption = 'Spacing 2'
       Checked = True
       RadioItem = True
       OnClick = SpacingClick
     end
-    object Spacing11: TMenuItem
-      Tag = 1
-      Caption = 'Spacing 1'
-      RadioItem = True
-      OnClick = SpacingClick
-    end
-    object Spacing2: TMenuItem
-      Tag = 2
-      Caption = 'Spacing 2'
-      RadioItem = True
-      OnClick = SpacingClick
-    end
     object Spacing3: TMenuItem
-      Tag = 3
       Caption = 'Spacing 3'
       RadioItem = True
       OnClick = SpacingClick
     end
     object Spacing4: TMenuItem
-      Tag = 4
       Caption = 'Spacing 4'
       RadioItem = True
       OnClick = SpacingClick
     end
     object Spacing1: TMenuItem
-      Caption = 'Align && Space'
+      Caption = 'Align + Space'
       object TopBottom: TMenuItem
         Tag = 2
         Caption = 'Top to Bottom'
@@ -1373,13 +1331,6 @@ object Form1: TForm1
     object N6: TMenuItem
       Caption = '-'
     end
-    object ChangeToGraphic2: TMenuItem
-      Caption = 'Change To Graphic'
-      OnClick = ChangeToGraphic2Click
-    end
-    object N14: TMenuItem
-      Caption = '-'
-    end
     object Colour2: TMenuItem
       Caption = 'Colour'
       OnClick = AlColorClick
@@ -1402,73 +1353,13 @@ object Form1: TForm1
   end
   object ColorDialog1: TColorDialog
     Ctl3D = True
-    Left = 316
-    Top = 220
+    Left = 620
+    Top = 36
   end
   object Timer1: TTimer
     Interval = 100
     OnTimer = Timer1Timer
-    Left = 360
-    Top = 145
-  end
-  object Timer2: TTimer
-    OnTimer = Timer2Timer
-    Left = 361
-    Top = 90
-  end
-  object MainMenu2: TMainMenu
-    Left = 321
-    Top = 90
-    object LaunchGame1: TMenuItem
-      Caption = 'Launch Game'
-      Enabled = False
-      OnClick = RunGameClick
-    end
-    object AddNotes1: TMenuItem
-      Caption = 'Add/Edit Notes'
-      Enabled = False
-      OnClick = AddNotes1Click
-    end
-    object Filter: TMenuItem
-      Caption = 'Filter'
-      object ClearAll: TMenuItem
-        Caption = 'Clear All'
-        OnClick = ClearAllClick
-      end
-      object SelectAll: TMenuItem
-        Caption = 'Select All'
-        OnClick = SelectAllClick
-      end
-      object N13: TMenuItem
-        Caption = '-'
-      end
-    end
-    object Directory1: TMenuItem
-      Caption = 'Directory'
-      OnClick = BrowseClick
-    end
-    object Scan1: TMenuItem
-      Caption = 'Scan'
-      OnClick = ScanClick
-    end
-    object Tools1: TMenuItem
-      Caption = 'Tools'
-      object SetVTP1: TMenuItem
-        Caption = 'Set VTP'
-        OnClick = SetvtpClick
-      end
-      object BackupRAM1: TMenuItem
-        Caption = 'Backup RAM'
-        OnClick = BackupRAMClick
-      end
-      object ResetFileHistory1: TMenuItem
-        Caption = 'Reset File History'
-        OnClick = ResetHistoryClick
-      end
-    end
-    object ExitManager: TMenuItem
-      Caption = 'Exit'
-      OnClick = HideClick
-    end
+    Left = 496
+    Top = 41
   end
 end

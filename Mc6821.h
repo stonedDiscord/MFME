@@ -21,7 +21,8 @@ public:
 	Byte			 ora_in, orb_in;
 	Byte			 ora_changed, orb_changed;
 	Byte			 Dda, Ddb;
-	Byte			 ca1, ca2, cb1, cb2, ca2_in, cb2_in;
+	Byte			 ca1, ca2, cb1, cb2;
+  Byte       ca2_in, cb2_in;
 	bool			 ca2_changed, cb2_changed;
     bool             ca2_updated, cb2_updated;
     bool             ora_updated, orb_updated;

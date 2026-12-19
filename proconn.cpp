@@ -6,14 +6,13 @@
 #include <stdlib.h>
 #include <io.h>
 #include "system.h"
+#include "diag.h"
 #include "debug.h"
 #include "iomonitor.h"
-#include "proconn.h"
-#include "sample.h"
+#include "Proconn.h"
 #include "shared.h"
 
 extern char buffer[];
-extern Byte lookup[8][256];
 
 //---------------------------------------------------------------------------
 //   Important: Methods and properties of objects in VCL can only be
@@ -32,34 +31,47 @@ __fastcall TProconn::TProconn(String AGame, String AGamePath, TStringList *AROM_
 	: TSystem(AGame, AGamePath, AROM_list)
 {
     board_type = PROJECT_PROCONN;
-    MainDebug->SetProcess(this,board_type);
-    board.parent = this;
+    MainDebug->SetProcess(this,1);
+    board.setparent(this);
+    Suspended = false;
 }
 //---------------------------------------------------------------------------
 void __fastcall TProconn::Run()
 {
-int cycles = 0;
+int count, cycles;
 
-  SetReels(&board.reel, 4, 1);
-  CreateAutoLamp();
+  SetReels(&board.reel, 4, 0);
+
+  state = MS_EXECUTE_BP;
 
   while ( !Terminated ) {
-    board.execute();
-    cycles += 2;
+    cycles += board.execute();
     if ( cycles > Speed ) {
       Sleep(1);
       cycles = 0;
     }
   }
+//  while ( !Terminated ) {
+//    count = 0;
+//    Sleep(10);
+//    while ( !Terminated && count < Speed ) {
+//      board.execute();
+//      count++;
+//    }
+//  }
 }
 //---------------------------------------------------------------------------
-
+void Proconn::setparent(TProconn *Aparent)
+{
+  parent = Aparent;
+}
+//---------------------------------------------------------------------------
 void __fastcall TProconn::hard_reset(void)
 {
   board.refresh = 0;
   board.Z80_Reset();
   board.gi.AY8910_reset();
-  board.gi.AY8910_set_clock(1500000/*765000*/);
+  board.gi.AY8910_set_clock(765000);
   board.ctc.reset();
   board.pio1.reset();
   board.pio2.reset();
@@ -67,12 +79,15 @@ void __fastcall TProconn::hard_reset(void)
   board.pio4.reset();
   board.pio5.reset();
   board.meter.reset();
-//  board.reel.reset();
+  board.reel.reset();
+  board.display.reset();
+  for (int i=0; i< 5; i++) {
+//    board.reel.reels[i].startopto = 91;
+//    board.reel.reels[i].endopto = 95;
+    board.reel.pos[i] = 48;
+  }
   board.cycles = 0;
-  board.depth = 0;
-  board.tune = 0;
-  board.chars = 0;
-  board.busy = false;
+  board.refresh = 0;
 }
 //---------------------------------------------------------------------------
 void __fastcall TProconn::saveram(void)
@@ -112,7 +127,8 @@ int size;
 //---------------------------------------------------------------------------
 int Proconn::execute(void)
 {
-int cycles;
+  int tv;
+	int cycles;
 
   refresh++;
   if ( refresh == 800000 ) {
@@ -123,13 +139,12 @@ int cycles;
     case 0:
       parent->Stopped = false;
 
-      if ( (refresh % 2000) == 0 ) {
-        if ( seg7.update() )
-          parent->do_led_display();
+      if ( (refresh % 1000) == 0 ) {
+        seg7.update();
         if ( meter.update() )
           parent->do_meter();
       }
-      if ((refresh % 1000) == 0) {
+      if ((refresh % 2000) == 0) {
         if (lamp.update())
           parent->do_lamp();
       }
@@ -181,85 +196,53 @@ int cycles;
 
   // And update sound
   if ( (refresh % 1200) == 0 && !NoSound )
-    UpdateSoundBufferproconn(0);
+    UpdateSoundBuffersys1(0);
 
-  return 0;
+  return cycles;
 }
 //---------------------------------------------------------------------------
 
-Byte Proconn::Z80_In (word Port)
+byte Proconn::Z80_In (word Port)
 {
-Byte RetV;
-Byte optos;
-int mask;
-Byte value;
+char buffer[150];
+byte RetV;
 
   Port = Port ^ 0xff;
   switch (Port & 0xf8) {
     case 0x80:
-      mask = 1 << strobe;
-      value = 0;
-      for ( int i = 0; i < 5; i++ ) {
-        if ( i == 0 ) {
-          if ( DIP1 & mask )
-            value |= 1;
-        } else if ( matrix[i] & mask )
-          value |= 1;
-        value <<= 1;
-      }
-      pio1.in[0] = (~value) & 0x3f;
-      if ( tune && !Sound->Playing(tune) ) {
-        if ( (bank & 0x40) == 0 ) {
-          busy = true;
-          parent->do_wave();
-        } else
-          busy = false;
-      }
-      if ( !busy )
-        pio1.in[0] |= 0x80;
+      pio1.in[0] = ~(matrix[strobe] & 0x3f);
       if (Port & 0x100)
         RetV = pio1.c_r((Port & 0x200) >> 9);
       else
         RetV = pio1.d_r((Port & 0x200) >> 9);
-//      if ( (Port & 0x300) == 0x200 ) {
-//        sprintf(buffer, "Read pio1 %02x @ %04x", RetV, R.PC.W.l);
-//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-//      }
       break;
     case 0x40:
       if ( Port & 0x100)
         RetV = pio2.c_r((Port & 0x200) >> 9);
       else
         RetV = pio2.d_r((Port & 0x200) >> 9);
-//      if ( (Port & 0x100) == 0 ) {
-//        sprintf(buffer, "Read pio2 %02x @ %04x", RetV, R.PC.W.l);
-//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-//      }
       break;
     case 0x20:
-      pio3.in[1] = ~matrix[6]; // Coin Mech
-      optos = reel.optos ^ 0xff;
-      pio3.in[0] = ((optos & 1) << 4) | ((optos & 2) << 4) |
-                   ((optos & 4) << 4) | ((optos & 8) << 4) | 8;
-//      pio3.in[0] = ((reel.optos ^ 0xff) << 3);// ^ 0xff;
+      pio3.in[1] = ~matrix[8]; // Coin Mech
+      RetV = ((reel.optos & 0x08) << 4);
+      RetV |= ((reel.optos & 0x10) << 2);
+      RetV |= ((reel.optos & 0x20) );
+      RetV |= ((reel.optos & 0x40) >> 2);
+      pio3.in[0] = RetV ^ 0xf0;// ^ 0xff;
       if ( Port & 0x100)
         RetV = pio3.c_r((Port & 0x200) >> 9);
       else
         RetV = pio3.d_r((Port & 0x200) >> 9);
-//      if ( (Port & 0x300) == 0 ) {
-//        sprintf(buffer, "Opto Read %02x (Optos are %02x) @ %04x", RetV, pio3.in[0], R.PC.W.l);
+      if ((Port & 0x200) == 0) {
+//          sprintf(buffer, "Opto Read %02x (Optos are %04x) @ %04x", RetV, reel.optos, R.PC.W.l);
 //        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-//      }
+      }
       break;
     case 0x10:
       if ( Port & 0x100)
         RetV = pio4.c_r((Port & 0x200) >> 9);
       else
         RetV = pio4.d_r((Port & 0x200) >> 9);
-//      if ( (Port & 0x100) == 0 ) {
-//        sprintf(buffer, "Read pio4 (%02x) %02x @ %04x", Port & 0x200, RetV, R.PC.W.l);
-//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-//      }
       break;
     case 0x08:
       if ( Port & 0x100)
@@ -284,16 +267,21 @@ Byte value;
           RetV = 0x04;
           break;
         default:
+          sprintf(buffer, "Unhandled I/O read from %04x @ %04x", Port, R.PC.W.l);
+          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
           break;
       }
       break;
   }
+
   return RetV;
 }
 //---------------------------------------------------------------------------
 void Proconn::Z80_Out (word Port,byte Value)
 {
+char buffer[150];
 byte reelval;
+byte rp1, rp2;
 
   Port = Port ^ 0xff;
   switch (Port & 0xf8) {
@@ -302,98 +290,65 @@ byte reelval;
         pio1.c_w((Port & 0x200) >> 9, Value);
       else
         pio1.d_w((Port & 0x200) >> 9, Value);
-/*      if ( (Port & 0x300) == 0x200 ) {
-        sprintf(buffer, "PIO1b Write %02x @ %04x", Value, R.PC.W.l);
-        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-      }   */
-/*
-      reelval = ((pio1.out[1] & 0x01) << 3) | ((pio1.out[1] & 0x02));
-      reelval |= (reelval >> 1);
-      reelval ^= 0x05;
-      reel.write( reelval, 3 );
-      reelval = ((pio1.out[1] & 0x04) << 1) | ((pio1.out[1] & 0x08) >> 2);
-      reelval |= (reelval >> 1);
-      reelval ^= 0x05;
-      reel.write( reelval, 2 );
-      reelval = ((pio1.out[1] & 0x10) >> 1) | ((pio1.out[1] & 0x20) >> 4);
-      reelval |= (reelval >> 1);
-      reelval ^= 0x05;
-      reel.write( reelval, 1 );
-      reelval = ((pio1.out[1] & 0x40) >> 3) | ((pio1.out[1] & 0x80) >> 6);
-      reelval |= (reelval >> 1);
-      reelval ^= 0x05;
-      reel.write( reelval, 0 );
-*/
-//      reel.writeproconn(pio1.out[1]);
-/*      reelval = (pio1.out[1] & 0x03);
-      reel.write((reelval & 0x09) | ((reelval & 0x04) >> 1) | ((reelval & 0x02) << 1), 0);
-      reelval = ((pio1.out[1] & 0x0c) >> 2);
-      reel.write((reelval & 0x09) | ((reelval & 0x04) >> 1) | ((reelval & 0x02) << 1), 1);
-      reelval = ((pio1.out[1] & 0x30) >> 4);
-      reel.write((reelval & 0x09) | ((reelval & 0x04) >> 1) | ((reelval & 0x02) << 1), 2);
-      reelval = ((pio1.out[1] & 0xc0) >> 6);
-      reel.write((reelval & 0x09) | ((reelval & 0x04) >> 1) | ((reelval & 0x02) << 1), 3);*/
-
-/*      if (reel.changed[0] || reel.changed[1] || reel.changed[2] || reel.changed[3])
-        parent->do_reel();
-      if (MonitorActive) {
-        IOMonitor->UpdateReel2(reel.reels[2].pat | (reel.reels[3].pat << 4), reel.reels[0].pos, reel.reels[1].pos);
-        IOMonitor->UpdateReel1(reel.reels[0].pat | (reel.reels[1].pat << 4), reel.reels[2].pos, reel.reels[3].pos); // bogus
-        IOMonitor->UpdateAux1(pio2.out[0]);
-        IOMonitor->UpdateAux2(pio2.out[1]);
-      }  */
-      break;
-    case 0x40:
-      if ( Port & 0x100)
-        pio2.c_w((Port & 0x200) >> 9, Value);
-      else
-        pio2.d_w((Port & 0x200) >> 9, Value);
-      if ( (Port & 0x300) == 0x200 ) {
-        display.write_all(1, ~pio2.out[1] & 8, ~pio2.out[1] & 4);
-        if ( display.display_changed || display.intensity_changed )
-          parent->do_display();
-//        sprintf(buffer, "PIO2b Write %02x @ %04x", Value, R.PC.W.l);
-//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+      if (((Port & 0x200) == 0x200) || (Port & 0x100)) {
+          sprintf(buffer, "Reel Pattern %02x", pio1.out[1]);
+          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       }
-
-/*      if ( (Port & 0x300) == 0 ) {
-        sprintf(buffer, "PIO2a Write %02x @ %04x", Value, R.PC.W.l);
-        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-        sprintf(buffer, "Reel0 %02x Reel1 %02x Reel2 %02x Reel3 %02x",
-               ((pio1.out[1] & 0x0c) >> 2) | (pio2.out[0] & 0x0c),
-               ((pio1.out[1] & 0xc0) >> 6) | ((pio2.out[0] & 0xc0) >> 4),
-               ((pio1.out[1] & 0x30) >> 4) | ((pio2.out[0] & 0x30) >> 2),
-               (pio1.out[1] & 0x03) | ((pio2.out[0] & 0x03) << 2) );
-        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-      }   */
-//      if ( (Port & 0x300) == 0x200 ) {
-//        sprintf(buffer, "PIO2b Write %02x @ %04x", Value, R.PC.W.l);
-//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-//      }
-      reelval = ((pio1.out[1] & 0xc0) >> 6) | ((pio2.out[0] & 0xc0) >> 4);
-      reel.write((reelval & 0x09) | ((reelval & 0x04) >> 1) | ((reelval & 0x02) << 1), 0);
-      reelval = ((pio1.out[1] & 0x30) >> 4) | ((pio2.out[0] & 0x30) >> 2);
-      reel.write((reelval & 0x09) | ((reelval & 0x04) >> 1) | ((reelval & 0x02) << 1), 1);
-      reelval = ((pio1.out[1] & 0x0c) >> 2) | (pio2.out[0] & 0x0c);
-      reel.write((reelval & 0x09) | ((reelval & 0x04) >> 1) | ((reelval & 0x02) << 1), 2);
-      reelval = (pio1.out[1] & 0x03) | ((pio2.out[0] & 0x03) << 2);
-      reel.write((reelval & 0x09) | ((reelval & 0x04) >> 1) | ((reelval & 0x02) << 1), 3);
-
+      reelval = ((pio1.out[1] & 0x01) << 2) | ((pio1.out[1] & 0x02) << 2);
+      reelval |= (reelval >> 2);
+      reelval ^= 0x03;
+      rp1 = reelval << 4;
+//      reel.write( reelval, 3 );
+      reelval = ((pio1.out[1] & 0x04) | (pio1.out[1] & 0x08));
+      reelval |= (reelval >> 2);
+      reelval ^= 0x03;
+      rp1 |= (reelval & 0x0f);
+//      reel.write_x( reelval, 2 );
+      reelval = ((pio1.out[1] & 0x10) >> 2) | ((pio1.out[1] & 0x20) >> 2);
+      reelval |= (reelval >> 2);
+      reelval ^= 0x03;
+      rp2 = reelval << 4;
+//      reel.write( reelval, 1 );
+      reelval = ((pio1.out[1] & 0x40) >> 4) | ((pio1.out[1] & 0x80) >> 4);
+      reelval |= (reelval >> 2);
+      reelval ^= 0x03;
+      rp2 |= (reelval & 0x0f);
+//      reel.write_y( reelval, 0 );
+      reel.write_x( rp2 );
+      reel.write_y( rp1 );
       if (reel.changed[0] || reel.changed[1] || reel.changed[2] || reel.changed[3])
         parent->do_reel();
       if (MonitorActive) {
-        IOMonitor->UpdateReel2(reel.reels[2].pat | (reel.reels[3].pat << 4), reel.reels[0].pos, reel.reels[1].pos);
-        IOMonitor->UpdateReel1(reel.reels[0].pat | (reel.reels[1].pat << 4), reel.reels[2].pos, reel.reels[3].pos); // bogus
+        IOMonitor->UpdateReel2(rp2, reel.pos[0], reel.pos[1]);
+        IOMonitor->UpdateReel1(rp1, reel.pos[2], reel.pos[3]); // bogus
+      }
+      break;
+    case 0x40:
+     if ( Port & 0x100)
+        pio2.c_w((Port & 0x200) >> 9, Value);
+      else
+        pio2.d_w((Port & 0x200) >> 9, Value);
+/*
+      reelval = ((pio2.out[1] & 0x01) << 3) | ((pio2.out[1] & 0x02));
+      reelval |= (reelval >> 1);
+      reelval ^= 0x05;
+      reel.write( reelval, 4 );
+      if (reel.changed[5])
+        parent->do_reel();
+*/
+      display.write_all(1, (pio2.out[1] & 0x08) ^ 0x08, (pio2.out[1] & 0x04) ^ 0x04);
+      if ( display.display_changed || display.intensity_changed )
+         parent->do_display();
+
+      if (MonitorActive) {
         IOMonitor->UpdateAux1(pio2.out[0]);
         IOMonitor->UpdateAux2(pio2.out[1]);
       }
       break;
     case 0x20:
-      if ( Port & 0x100) {
+      if ( Port & 0x100)
         pio3.c_w((Port & 0x200) >> 9, Value);
-//        sprintf(buffer, "pio3 dir_a %02x @ %04x", pio3.dir[0], R.PC.W.l);
-//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-      } else
+      else
         pio3.d_w((Port & 0x200) >> 9, Value);
       strobe = pio3.out[0] & 0x07;
       if (MonitorActive) {
@@ -406,15 +361,12 @@ byte reelval;
         pio4.c_w((Port & 0x200) >> 9, Value);
       else
         pio4.d_w((Port & 0x200) >> 9, Value);
-//      if ( (Port & 0x300) == 0 ) {
-//        sprintf(buffer, "Triacs %02x @ %04x", pio4.out[0], R.PC.W.l);
-//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-//      }
       if (MonitorActive) {
         IOMonitor->UpdateTriacs(pio4.out[0]);
         IOMonitor->Update7segs(pio4.out[1]);
       }
-      if ( (Port & 0x300) == 0x200 && seg7.writejpm(pio4.out[1], 7-strobe) )
+      seg7.writejpm(pio4.out[1], strobe);
+      if (seg7.updated[strobe])
         parent->do_led_display();
       break;
     case 0x08:
@@ -425,93 +377,41 @@ byte reelval;
       if (MonitorActive) {
         IOMonitor->UpdateLampDrives1(pio5.out[0] | (pio5.out[1] << 8));
       }
-      if ((lamp.write(pio5.out[0], strobe<<1, 0)) || (lamp.write(pio5.out[1], strobe<< 1, 8)))
+      if ((lamp.write(pio5.out[0], strobe, 0)) || (lamp.write(pio5.out[1], strobe + 8, 0)))
         parent->do_lamp();
       break;
     default:
       switch (Port & 0x07) {
         case 0x06:
           // VFD Reset
-//          sprintf(buffer, "VFD Reset %02x @ %04x", Value, R.PC.W.l);
-//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-          display.enable(Value);
-          if ( display.display_changed || display.intensity_changed )
+          vfdreset = 1;
+          if ((Port & 0xff00) == 0xfb00)
+            vfdreset = 0;
+         display.write_all(vfdreset, 1, 1);
+         if ( display.display_changed || display.intensity_changed )
             parent->do_display();
           break;
         case 0x03:
         case 0x02:
           // Sound
           gi.AY8910Write(Port & 0x01, Value);
-          if ( gi.porta_changed ) {
-            meter.write( gi.porta );
-          }
           break;
         case 0x01:
           ctc.w(((Port & 0x200) >> 9) | ((Port & 0x100) >> 7), Value);
           break;
         case 0x00:
           // SIO
-          if (Port & 0x100)
-            ; // sprintf(buffer, "SIO Control Write %02x @ %04x", Value, R.PC.W.l);
-          else {
-            if ( Value == 0xc ) {// Reset ?
-              if ( chars == 80 ) {
-                if ( alpha_update )
-                  parent->do_matrix();
-                alpha_update = false;
-              }
-              chars = 0;
-            } else if ( chars < 80 ) {
-              switch ( Value ) {
-                case 0x2f:
-                  break;
-                default:
-                  if ( alpha[chars] != Value ) {
-                    alpha_update = true;
-                  }
-                  alpha[chars++] = Value;
-                  break;
-              }
-            }
-          }
-          break;
-        case 0x05: // NEC
-//          sprintf(buffer, "Sound Write %02x %04x @ %04x", Value, Port, R.PC.W.l);
-//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-          bank = Value;
-          if ( Value == 0xc0 ) {  // Reset
-//            sprintf(buffer, "Sound Reset %02x @ %04x", Value, R.PC.W.l);
-//            DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-            tune = 0;
-            busy = false;
-            parent->do_wave();
-          } else {
-            if ( (Value & 0x80) == 0 ) { // Latch
-              latch = (Value & 0x1f);
-//              sprintf(buffer, "Sound Latch %02x @ %04x", Value, R.PC.W.l);
-//              DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-            }
-            if ( Value == 0xb0 ) {  // Play
-              tune = lookup[1][latch];
-//              sprintf(buffer, "Sound Play1 %d @ %04x", tune, R.PC.W.l);
-//              DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-              busy = true;
-              parent->do_wave();
-            } else if ( Value == 0xa0 ) {
-              tune = lookup[0][latch];
-//              sprintf(buffer, "Sound Play2 %d @ %04x", tune, R.PC.W.l);
-//              DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-              busy = true;
-              parent->do_wave();
-            }
-          }
+          sprintf(buffer, "SIO Write %02x (%c) @ %04x", Value, Value, R.PC.W.l);
+          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
           break;
         default:
+          sprintf(buffer, "Unhandled I/O write value %02x (%c) to %04x @ %04x", Value, Value, Port, R.PC.W.l);
+          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
           break;
       }
       break;
-    }
   }
+}
 //---------------------------------------------------------------------------
 unsigned Proconn::Z80_RDMEM(word A)
 {
@@ -519,39 +419,30 @@ Byte ret = 0;
 
   switch (A & 0xf800) {
     case 0xf000:
-      ret = memory[A & 0xf7ff];
+        ret = memory[A & 0xf7ff];
       break;
     default:
-      ret = memory[A];
-      break;
+        ret = memory[A];
+        break;
   }
-  if ( (A & parent->read_mask) == parent->read_bp ) {
-    if ( (ret & parent->read_value_mask) == parent->read_value_bp ) {
-      parent->read_addr = A;
-      parent->read_value = ret;
-      if ( parent->readbp )
-        parent->state = MS_READ_BP;
-    }
-  }
+
   return ret;
 }
 //---------------------------------------------------------------------------
 void Proconn::Z80_WRMEM(word A,byte V)
 {
+char buffer[150];
+
   switch (A & 0xf800) {
-    case 0xf000:      // Write To RAM
+    // Write To RAM
+    case 0xf000:
       memory[A & 0xf7ff] = V;
       break;
-    default:         // Write To ROM!!
+    // Write To ROM!!
+    default:
+      sprintf(buffer, "Attempted ROM write value %02x to %04x @ %04x", V, A, R.PC.W.l);
+      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       break;
-  }
-  if ( (A & parent->write_mask) == parent->write_bp ) {
-    if ((V & parent->write_value_mask) == parent->write_value_bp ) {
-      parent->write_addr = A;
-      parent->write_value = V;
-      if ( parent->writebp )
-        parent->state = MS_WRITE_BP;
-    }
   }
 }
 //---------------------------------------------------------------------------
@@ -573,8 +464,6 @@ void Proconn::Z80_Patch (Z80_Regs *Regs)
 void Proconn::Z80_Reti (void)
 {
   ctc.reti();
-  if ( depth )
-    depth--;
 }
 //---------------------------------------------------------------------------
 void Proconn::Z80_Retn (void)
@@ -583,12 +472,12 @@ void Proconn::Z80_Retn (void)
 //---------------------------------------------------------------------------
 int Proconn::Z80_Interrupt(void)
 {
-int rv = Z80_IGNORE_INT;
+int rv;
 
-  if ( ctc.interrupt_check() && R.IFF1 == 1 ) {
+  if (ctc.interrupt_check()) {
     rv = ctc.interrupt();
-    depth++;
-  }
+  } else
+    rv = Z80_IGNORE_INT;
 
   return rv;
 }
@@ -607,9 +496,8 @@ int Proconn::dasm(int pc, char *buffer)
 
 void __fastcall TProconn::UpdateDisplay(void)
 {
-  UpdateDisplays(&board.display, 1);
+ UpdateDisplays(&board.display,1);
 }
-//---------------------------------------------------------------------------
 
 void __fastcall TProconn::UpdateLedDisplay(void)
 {
@@ -640,29 +528,6 @@ void __fastcall TProconn::UpdateMeter(void)
 void __fastcall TProconn::UpdateTriac(void)
 {
   UpdateTriacs(&board.triac);
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TProconn::UpdateWave(void)
-{
-  UpdateWaves(board.tune,0);
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TProconn::UpdateMatrix(void)
-{
-  UpdatePROCONNMatrix(board.alpha);
-}
-//---------------------------------------------------------------------------
-
-bool __fastcall TProconn::AutoLamp(int i, int &reel, int &symbol)
-{
-  if ( i < 9 ) {
-    reel = (i / 3);
-    symbol = (i % 3);
-    return true;
-  }
-  return false;
 }
 //---------------------------------------------------------------------------
 
@@ -750,11 +615,11 @@ void __fastcall TProconn::LoadFromStream(Byte *&ptr)
 //---------------------------------------------------------------------------
 void __fastcall TProconn::UpdateTrace(void)
 {
+char buffer[150];
 int count;
 int addr;
 Word pos;
-char args[150];
-
+char args[50];
 
   MainDebug->Code->Items->Clear();
   pos = sts + 1;
@@ -762,7 +627,7 @@ char args[150];
     addr = trace[pos].pc;
     addr &= 0xFFFF;
     board.dasm( addr, buffer);
-    strncat( buffer, "                                             ", 46 - strlen(buffer));
+    strncat( buffer, "                                        ", 40 - strlen(buffer));
     sprintf( args, "   %02x %02x %04x %04x %04X %04X",
              trace[pos].a, trace[pos].b,trace[pos].x,trace[pos].y,trace[pos].u,trace[pos].s);
     strcat( buffer, args);

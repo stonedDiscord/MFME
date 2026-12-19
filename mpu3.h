@@ -13,6 +13,7 @@
 #include "triac.h"
 #include "ls138.h"
 #include "rs232.h"
+#include "scn68681.h"
 #include "various.h"
 
 class TMPU3;
@@ -20,6 +21,7 @@ class TMPU3;
 class MPU3 : public mc6800 {
 
 public:
+    void             setparent(TMPU3 *ptr);
 	Byte			 read(Word);
 	void			 write(Word, Byte);
 	int			     execute(void);
@@ -54,7 +56,6 @@ public:
 
 protected:
 	void __fastcall Run();
-	void __fastcall Run2();
 public:
 	__fastcall TMPU3(String AGame, String AGamePath, TStringList *AROM_list);
     void __fastcall hard_reset(void);

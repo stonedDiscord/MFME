@@ -16,18 +16,19 @@ enum Arch_Types {
   UNKNOWN,
   BARCREST_MPU3,
   BARCREST_MPU4,
+  BARCREST_MPU5,
   JPM_IMPACT,
+  BFM_SCORPION4,
   MAYGAY_M1A,
   JPM_MPS2,
   ACE_SYSTEM1,
   BFM_SCORPION2,
   BFM_DOTMATRIX,
   JPM_SYS80,
-  JPM_SYS5,
-  BARCREST_MPU4VIDEO,
-  BFM_SCORPION1,
+  ACE_SPACE,
   PROJECT_PROCONN,
-  ACE_SPACE
+  ECOIN_SOUND,
+  ECOIN_BARX
 };
 
 enum Machine_states {
@@ -50,18 +51,17 @@ class reels;
 class SEC;
 class alpha;
 class BFMalpha;
-class BFMDotAlpha;
+class reel5;
 
 class TSystem : public TThread {
 
 // Internal registers
 
 public:
-    Arch_Types board_type;
+    int board_type;
     Machine_states state;
     bool in_int;
     unsigned int bp;
-    unsigned int page_bp;
     unsigned int read_bp;
     unsigned int read_mask;
     int read_addr;
@@ -98,7 +98,6 @@ public:
     unsigned int alpha_updates;
     unsigned int reel_updates;
     unsigned int sound_updates;
-    int reeltimer;
     String CurrGamePath;
     String Game;
     TStringList *ROMList;
@@ -116,9 +115,6 @@ public:
     void __fastcall do_lamp(void);
     void __fastcall do_reel_lamp(void);
     void __fastcall do_display(void);
-    void __fastcall do_dot_display(void);
-    void __fastcall do_screen(void);
-    void __fastcall do_row(void);
     void __fastcall do_matrix(void);
     void __fastcall do_reel(void);
     void __fastcall do_led_display(void);
@@ -133,11 +129,9 @@ public:
     void __fastcall do_io_selects(void);
     void __fastcall do_io_reels(void);
     void __fastcall do_sec(void);
-    void __fastcall do_bitmap(void);
     int __fastcall LatchState();
     void __fastcall Execute();
     virtual void __fastcall Run();
-    virtual void __fastcall Run2();
     virtual void __fastcall load_intelhex();
     void __fastcall saveram(Byte *ptr, int size);
     virtual  void __fastcall saveram();
@@ -145,22 +139,15 @@ public:
     virtual void __fastcall UpdateStatus(void);
     void __fastcall UpdateStatuss(Byte status);
     virtual void __fastcall UpdateDisplay(void);
-    virtual void __fastcall UpdateScreen(void);
-    virtual void __fastcall UpdateRow(void);
-    void __fastcall UpdateScreens(Byte *map, Word *rowtable);
-    void __fastcall UpdateRows(Byte *palette, Byte *map, Word *rowtable, bool updated, Byte row);
     void __fastcall UpdateDisplays(alpha *alpha_ptr, int nbr);
-    void __fastcall UpdateDisplays(BFMalpha *alpha_ptr, int nbr);
-    void __fastcall UpdateDisplays(BFMDotAlpha *alpha_ptr, int nbr);
+    void __fastcall UpdateDisplays(BFMalpha *alpha_ptr);
     virtual void __fastcall UpdateMatrix(void);
     void __fastcall UpdateMatrixs(Byte *map);
-    void __fastcall UpdateACEMatrix(Byte *map);
-    void __fastcall UpdatePROCONNMatrix(Byte *map);
     virtual void __fastcall UpdateReel(void);
     void __fastcall UpdateReels(jpmreels *reel_ptr);
     void __fastcall UpdateReels(reels *reel_ptr);
     virtual void __fastcall UpdateReelLamp(void);
-    void __fastcall UpdateReelLamps(jpmreels *ptr);
+    void __fastcall UpdateReelLamps(reel5 *ptr, int nbr);
     virtual void __fastcall UpdateLamp(void);
     void __fastcall UpdateLamps(lamps *lamp_ptr, int nbr );
     virtual void __fastcall UpdateMeter(void);
@@ -181,12 +168,9 @@ public:
     virtual void __fastcall UpdateIOSelects(void);
     virtual void __fastcall UpdateIOReels(void);
     virtual void __fastcall UpdateSEC(void);
-    virtual void __fastcall UpdateMouse(void);
     void __fastcall UpdateSECs(SEC *sec_ptr);
     virtual void __fastcall hard_reset(void);
     virtual int __fastcall getpc(void) = 0;
-    virtual int __fastcall getstack();
-    virtual int __fastcall getstacktop();
     virtual int __fastcall getmemory(int address) = 0;
     virtual void __fastcall setmemory(int address, Byte value) = 0;
     virtual int __fastcall dasm(int pc, char *buffer) = 0;
@@ -195,17 +179,11 @@ public:
     virtual void __fastcall SaveToStream(Byte *&ptr);
     virtual void __fastcall LoadFromStream(Byte *&ptr);
     virtual bool __fastcall AutoLamp(int nbr, int &reel, int &symbol);
-    void __fastcall WriteCharToMPU4(char ch);
-    void __fastcall WriteCharToVideo(char ch);
-    void __fastcall MPU4CharReceived();
-    void __fastcall VideoCharReceived();
-    void __fastcall SetMPU4DCD(Byte value);
-    void __fastcall SetMPU4CTS(Byte value);
     void __fastcall CreateAutoLamp(void);
     void __fastcall IntelHexRead(byte *ptr, String filename);
     int __fastcall get_next(FILE *fp, int size, int *csum);
-    int __fastcall SetReels(reels *reel_ptr, int nbr, int adjust);
-    int __fastcall SetReels(jpmreels *reel_ptr, int nbr, int adjust);
+    void __fastcall SetReels(reels *reel_ptr, int nbr, int adjust);
+    void __fastcall SetReels(jpmreels *reel_ptr, int nbr, int adjust);
 };
 extern TSystem *Fruit;
 extern TSystem *Display;

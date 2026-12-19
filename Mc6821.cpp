@@ -4,6 +4,7 @@
 //
 //	(C) C.J.Wren 2000
 //
+//#include <classes.hpp>
 
 #include "typedefs.h"
 #include "mc6821.h"
@@ -31,9 +32,8 @@ void mc6821::reset()
 	ora_changed = orb_changed = false;
 	ora_in = 0;
 	orb_in = 0;
-    ca2_in = 1;
-    cb2_in = 1;
-    ca1_transition = ca2_transition = cb1_transition = cb2_transition = 0;
+  ca2_in = cb2_in = 1;
+  ca1_transition = ca2_transition = cb1_transition = cb2_transition = 0;
 }
 
 Byte mc6821::read(Word offset)
@@ -118,7 +118,7 @@ void mc6821::set_cb1(Byte val)
       crb |= 0x80;
     }
   }
-  
+
 }
 
 void mc6821::set_cb2(Byte val)
@@ -137,7 +137,6 @@ void mc6821::set_cb2(Byte val)
     }
   }
 }
-
 
 void mc6821::write(Word offset, Byte val)
 {

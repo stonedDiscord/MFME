@@ -12,11 +12,10 @@
 #include "triac.h"
 #include "jpmreels.h"
 #include "reels.h"
+#include "reel5.h"
 #include "sec.h"
 #include "alpha.h"
-#include "prefs.h"
 #include "BFMalpha.h"
-
 
 __fastcall TSystem::TSystem(String AGame, String AGamePath, TStringList *AROM_list)
      : TThread(true)
@@ -32,8 +31,6 @@ __fastcall TSystem::TSystem(String AGame, String AGamePath, TStringList *AROM_li
    sound_updates = 0;
    Last_cycles = 0;
    Total_cycles = 0;
-   Priority = tpTimeCritical; //tpHighest;
-   reeltimer = 0;
 }
 
 //---------------------------------------------------------------------------
@@ -46,23 +43,13 @@ void __fastcall TSystem::Execute()
   write_bp = -1;
   load_intelhex();
   hard_reset();
-  if ( GeneralConfig->HighPriority->Checked )
-    Run2();
-  else
-    Run();
+  Run();
   MainDebug->ClearProcess();
-  VideoDebug->ClearProcess();
-  MatrixDebug->ClearProcess();
   saveram();
 }
 //---------------------------------------------------------------------------
 void __fastcall TSystem::Run()
 {
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::Run2()
-{
-  Run();
 }
 //---------------------------------------------------------------------------
 void __fastcall TSystem::load_intelhex()
@@ -149,18 +136,7 @@ void __fastcall TSystem::do_pak(void)
 //---------------------------------------------------------------------------
 void __fastcall TSystem::do_matrix(void)
 {
-  alpha_updates++;
   Synchronize(UpdateMatrix);
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::do_screen(void)
-{
-  Synchronize(UpdateScreen);
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::do_row(void)
-{
-  Synchronize(UpdateRow);
 }
 //---------------------------------------------------------------------------
 void __fastcall TSystem::UpdatePak(void)
@@ -215,33 +191,6 @@ void __fastcall TSystem::UpdateDisplay(void)
 {
 }
 //---------------------------------------------------------------------------
-void __fastcall TSystem::UpdateScreen(void)
-{
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::UpdateScreens(Byte *map, Word *rowtable)
-{
-  if ( Form1->screen ) {
-    Form1->screen->WriteMemory(map);
-    Form1->screen->WriteRowTable(rowtable);
-  }
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::UpdateRow(void)
-{
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::UpdateRows(Byte *palette, Byte *map, Word *rowtable, bool updated, Byte row)
-{
-  if ( Form1->screen ) {
-    if ( updated )
-      Form1->screen->WritePalette(palette);
-    Form1->screen->WriteMemory(map);
-    Form1->screen->WriteRowTable(rowtable);
-    Form1->screen->DrawRow(row);
-  }
-}
-//---------------------------------------------------------------------------
 void __fastcall TSystem::UpdateDisplays(alpha *alpha_ptr, int nbr)
 {
 int i;
@@ -262,28 +211,33 @@ TAlpha *ptr;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TSystem::UpdateDisplays(BFMalpha *alpha_ptr, int nbr)
+void __fastcall TSystem::UpdateDisplays(BFMalpha *alpha_ptr)
 {
- if ( nbr == 0 ) {
   if ( Form1->display[0] != NULL ) {
     if ( alpha_ptr->display_changed ) {
-      if ( alpha_ptr->flash )
-        Form1->display[0]->SetDisplay2(alpha_ptr->flashchs);
-      else
+      Form1->display[0]->Intensity = alpha_ptr->intensity;
       Form1->display[0]->SetDisplay2(alpha_ptr->chs);
     }
+    if ( alpha_ptr->intensity_changed )
+      Form1->display[0]->Intensity = alpha_ptr->intensity;
   }
-  if ( Form1->bfmalpha != NULL ) {
+  if ( Form1->dotalpha != NULL ) {
+    if ( alpha_ptr->char_changed )
+      Form1->dotalpha->SetChar(alpha_ptr->user_def);
     if ( alpha_ptr->display_changed ) {
-      if ( alpha_ptr->flash )
-        Form1->bfmalpha->SetDisplay2(alpha_ptr->flashchs);
+//      Form1->dotalpha->Intensity = board.display.intensity;
+      if ( alpha_ptr->flash == false )
+        Form1->dotalpha->SetDisplay(alpha_ptr->chs);
       else
-        Form1->bfmalpha->SetDisplay2(alpha_ptr->chs);
+        Form1->dotalpha->SetDisplay(alpha_ptr->flashchs);
     }
+    if ( alpha_ptr->intensity_changed )
+      Form1->dotalpha->Intensity = alpha_ptr->intensity;
   }
   alpha_ptr->flash_changed = 0;
   alpha_ptr->display_changed = 0;
- }
+  alpha_ptr->intensity_changed = 0;
+  alpha_ptr->char_changed = 0;
 }
 //---------------------------------------------------------------------------
 void __fastcall TSystem::UpdateDebug(void)
@@ -299,18 +253,6 @@ void __fastcall TSystem::UpdateMatrixs(Byte *map)
 {
   if ( Form1->dotmatrix != NULL )
     Form1->dotmatrix->SetMap(map);
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::UpdateACEMatrix(Byte *map)
-{
-  if ( Form1->aceled != NULL )
-    Form1->aceled->SetMap(map);
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::UpdatePROCONNMatrix(Byte *map)
-{
-  if ( Form1->proconnled != NULL )
-    Form1->proconnled->SetMap(map);
 }
 //---------------------------------------------------------------------------
 void __fastcall TSystem::UpdateReel(void)
@@ -371,21 +313,21 @@ void __fastcall TSystem::UpdateReelLamp(void)
 {
 }
 //---------------------------------------------------------------------------
-void __fastcall TSystem::UpdateReelLamps(jpmreels *ptr)
+void __fastcall TSystem::UpdateReelLamps(reel5 *ptr, int nbr)
 {
-  for ( int i = 0; i < 9; i++ ) {
-    if ( Form1->Reels[i] != NULL && ptr->lamp_changed[i] ) {
-      switch ( Form1->ReelType[i] ) {
+  for ( int i = 0; i < 5; i++ ) {
+    if ( Form1->Reels[i+nbr] != NULL ) {
+      switch ( Form1->ReelType[i+nbr] ) {
         case RT_REEL:
-          ((TReel *)Form1->Reels[i])->SetLamps(ptr->lamps[i]);
+          ((TReel *)Form1->Reels[i+nbr])->SetLamps(ptr->reels[i].lamp);
           break;
         case RT_FANCY:
-          ((TFancyReel *)Form1->Reels[i])->SetLamps(ptr->lamps[i] << 1);
+          ((TFancyReel *)Form1->Reels[i+nbr])->SetLamps(ptr->reels[i].lamp << 1);
           break;
       }
-      ptr->lamp_changed[i] = false;
     }
   }
+  ptr->lamp_changed = false;
 }
 //---------------------------------------------------------------------------
 void __fastcall TSystem::UpdateLamp(void)
@@ -405,7 +347,7 @@ int i;
         if ( lamps_ptr->lamp[i] ) {
           switch ( lamp_ptr->type ) {
             case LT_LAMP:
-              ((TLamp2 *)ptr)->State |= lamp_ptr->nbr;
+              ((TLamp2 *)ptr)->State = lamp_ptr->nbr;
               break;
             case LT_BUTTON:
               ((TzcShapeBitColBtn *)ptr)->State = true;
@@ -437,8 +379,8 @@ int i;
         } else {
           switch ( lamp_ptr->type ) {
             case LT_LAMP:
-//              if ( ((TLamp2 *)ptr)->State &= ~lamp_ptr->nbr )
-                ((TLamp2 *)ptr)->State &= ~lamp_ptr->nbr;
+              if ( ((TLamp2 *)ptr)->State == lamp_ptr->nbr )
+                ((TLamp2 *)ptr)->State = 0;
               break;
             case LT_BUTTON:
               ((TzcShapeBitColBtn *)ptr)->State = false;
@@ -596,8 +538,8 @@ int i, loop, mask;
         }
         mask << 1;
       }
-//      if ( Form1->bfmled )
-//        Form1->bfmled->SetDot(i, (led_ptr->digits[i] << 1) | (led_ptr->digits[i] >> 7));
+      if ( Form1->bfmled )
+        Form1->bfmled->SetDot(i, (led_ptr->digits[i] << 1) | (led_ptr->digits[i] >> 7));
     }
   }
 }
@@ -633,11 +575,6 @@ void __fastcall TSystem::UpdateIOReels(void)
 //---------------------------------------------------------------------------
 void __fastcall TSystem::UpdateSEC(void)
 {
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::UpdateMouse(void)
-{
-  Form1->UpdateMouse2();
 }
 //---------------------------------------------------------------------------
 void __fastcall TSystem::UpdateSECs(SEC *sec_ptr)
@@ -740,15 +677,13 @@ int i;
 }
 
 //---------------------------------------------------------------------------
-int __fastcall TSystem::SetReels(jpmreels *reel_ptr, int nbr, int adjust)
+void __fastcall TSystem::SetReels(jpmreels *reel_ptr, int nbr, int adjust)
 {
 int count;
 jpmreels::rstruct *reel = &reel_ptr->reels[0];
-int nbr_reels = 0;
 
   for ( count = 0; count < nbr; count++ ) {
     if ( Form1->Reels[count] != NULL ) {
-      nbr_reels++;
       switch ( Form1->ReelType[count] ) {
         case RT_REEL:
           reel->stops = ((TReel *)Form1->Reels[count])->Stops;
@@ -761,7 +696,6 @@ int nbr_reels = 0;
         case RT_FANCY:
           reel->stops = ((TFancyReel *)Form1->Reels[count])->Stops;
           reel->steps = ((TFancyReel *)Form1->Reels[count])->TotalSteps;
-          reel->stepsperstop = ((TFancyReel *)Form1->Reels[count])->StepsPerStop;
           reel->offset = ((TFancyReel *)Form1->Reels[count])->Offset;
           reel->inverted = ((TFancyReel *)Form1->Reels[count])->Inverted;
           reel->flag = ((TFancyReel *)Form1->Reels[count])->Flag;
@@ -808,59 +742,37 @@ int nbr_reels = 0;
           reel->startopto = 0;
           reel->endopto = 4;
           break;
-        case 4:
-          reel->startopto = 6;
-          reel->endopto   = 10;
-          break;
       }
     }
     reel++;
   }
-  return nbr_reels;
 }
 
 //---------------------------------------------------------------------------
-int __fastcall TSystem::SetReels(reels *reel_ptr, int nbr, int adjust)
+void __fastcall TSystem::SetReels(reels *reel_ptr, int nbr, int adjust)
 {
 int count;
-int nbr_reels = 0;
-//reel5 *reel5;
 
   for ( count = 0; count < nbr; count++ ) {
     if ( Form1->Reels[count] != NULL ) {
-      nbr_reels++;
-      switch ( Form1->ReelType[count] ) {
-        case RT_REEL:
-          {
-            TReel *ptr = (TReel *)Form1->Reels[count];
-            reel_ptr->step_size[count] = 96 / ptr->Stops;
-            reel_ptr->offset[count] = ptr->Offset;
-            reel_ptr->flag[count] = ptr->Flag;
-//            reel5->reels[count].inverted = ptr->Inverted;
-          }
-          break;
-        case RT_FANCY:
-          {
-            TFancyReel *ptr = (TFancyReel *)Form1->Reels[count];
-            reel_ptr->step_size[count] = 96 / ptr->Stops;
-            reel_ptr->offset[count] = ptr->Offset;
-            reel_ptr->flag[count] = ptr->Flag;
-//            reel5->reels[count].inverted = ptr->Inverted;
-          }
-          break;
-        case RT_BAND:
-          {
-            TBandReel *ptr = (TBandReel *)Form1->Reels[count];
-            reel_ptr->step_size[count] = 96 / ptr->Stops;
-            reel_ptr->offset[count] = ptr->Offset;
-            reel_ptr->flag[count] = 0;
-//            reel5->reels[count].inverted = false;
-          }
-          break;
+      if ( Form1->Reels[count]->ClassNameIs("TReel") ) {
+        TReel *ptr = (TReel *)Form1->Reels[count];
+        reel_ptr->step_size[count] = 96 / ptr->Stops;
+        reel_ptr->offset[count] = ptr->Offset;
+        reel_ptr->flag[count] = ptr->Flag;
+      } else if ( Form1->Reels[count]->ClassNameIs("TFancyReel") ) {
+        TFancyReel *ptr = (TFancyReel *)Form1->Reels[count];
+        reel_ptr->step_size[count] = 96 / ptr->Stops;
+        reel_ptr->offset[count] = ptr->Offset;
+        reel_ptr->flag[count] = 0;
+      } else if ( Form1->Reels[count]->ClassNameIs("TBandReel") ) {
+        TBandReel *ptr = (TBandReel *)Form1->Reels[count];
+        reel_ptr->step_size[count] = 96 / ptr->Stops;
+        reel_ptr->offset[count] = ptr->Offset;
+        reel_ptr->flag[count] = 0;
       }
     }
   }
-  return nbr_reels;
 }
 //---------------------------------------------------------------------------
 int __fastcall TSystem::LatchState()
@@ -895,46 +807,6 @@ int count, reel, symbol;
       }
     }
   }
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::WriteCharToMPU4(char ch)
-{
-  Form1->WriteCharToMPU4(ch);
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::WriteCharToVideo(char ch)
-{
-  Form1->WriteCharToVideo(ch);
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::MPU4CharReceived()
-{
-  Form1->MPU4CharReceived();
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::VideoCharReceived()
-{
-  Form1->VideoCharReceived();
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::SetMPU4DCD(Byte value)
-{
-  Form1->SetMPU4DCD(value);
-}
-//---------------------------------------------------------------------------
-void __fastcall TSystem::SetMPU4CTS(Byte value)
-{
-  Form1->SetMPU4CTS(value);
-}
-//---------------------------------------------------------------------------
-int __fastcall TSystem::getstack()
-{
-  return 0;
-}
-//---------------------------------------------------------------------------
-int __fastcall TSystem::getstacktop()
-{
-  return 0;
 }
 
 

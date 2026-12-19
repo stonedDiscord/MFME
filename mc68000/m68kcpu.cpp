@@ -35,6 +35,14 @@ static const char* copyright_notice =
 //#include <stdio.h>
 #include "typedefs.h"
 #include "m68kcpu.h"
+#include "sim40.h"
+#include "timer.h"
+#include "serial.h"
+#include "68307timer.h"
+#include "68307serial.h"
+#include "dma.h"
+#include "sim.h"
+#include "mbus.h"
 //#include "m68kops.hpp"
 
 /* ======================================================================== */
@@ -540,7 +548,7 @@ uint mc68000::getccr(void)
 }
 
 /* Reset the M68K */
-void mc68000::reset(int mode)
+void mc68000::reset(void)
 {
 
    CPU_HALTED = 0;
@@ -552,7 +560,6 @@ void mc68000::reset(int mode)
    CPU_M = 0;
    CPU_INT_MASK = 7;
    CPU_VBR = 0;
-   CPU_RESET = 0;
    CPU_A[7] = m68ki_read_32(0);
    m68ki_set_pc(m68ki_read_32(4));
 #if M68K_USE_PREFETCH
@@ -567,7 +574,7 @@ void mc68000::reset(int mode)
       return;
    else
    {
-      m68k_set_cpu_mode(mode); // M68K_CPU_MODE_68000
+      m68k_set_cpu_mode(M68K_CPU_MODE_68020);
       m68ki_build_opcode_table();
       m68k_set_int_ack_callback(NULL);
       m68k_set_bkpt_ack_callback(NULL);
@@ -728,6 +735,272 @@ int mc68000::m68k_is_valid_instruction(int instruction, int cpu_mode)
 /* ======================================================================== */
 /* =========================== UTILITY FUNCTIONS ========================== */
 /* ======================================================================== */
+
+/* Set the function code and read memory from anywhere. */
+uint mc68340::m68ki_read_8(uint address)
+{
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+  if ( (address & 0xfffff000) == mbar && mbar_valid && !(amask & (1 << m68k_cpu.fc)) )
+  {
+      uint offset = address - mbar;
+      if ( offset < 0x60 ) {
+        return sim40->read8(0x5f-offset);
+      } else if ( offset >= 0x600 && offset < 0x680 ) {
+        return timer->read8(0x7f - (offset-0x600)); // Timer Module
+      } else if ( offset >= 0x700 && offset < 0x722 ) {
+        return serial->read8(offset-0x700); // Serial Ports
+      } else if ( offset >= 0x780 && offset < 0x7c0 )
+        return dma->read8(0x3f - (offset-0x780)); // DMA
+  }
+  else
+  {
+   uint cs = getcs(address,CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+   return m68k_read_memory_8(ADDRESS_68K(address), cs);
+  }
+}
+uint mc68340::m68ki_read_16(uint address)
+{
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+  if ( (address & 0xfffff000) == mbar && mbar_valid && !(amask & (1 << m68k_cpu.fc)) )
+  {
+      uint offset = address - mbar;
+      if ( offset < 0x60 ) {
+        return sim40->read16(0x5f-offset);
+      } else if ( offset >= 0x600 && offset < 0x680 ) {
+        return timer->read16(0x7f - (offset-0x600)); // Timer Module
+      } else if ( offset >= 0x700 && offset < 0x722 ) {
+        return 0; // Serial Ports
+      } else if ( offset >= 0x780 && offset < 0x7c0 )
+        return dma->read16(0x3f - (offset-0x780)); // DMA
+  }
+  else
+  {
+   uint cs = getcs(address,CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+   return m68k_read_memory_16(ADDRESS_68K(address),cs);
+  }
+}
+uint mc68340::m68ki_read_32(uint address)
+{
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+  if ( (address & 0xfffff000) == mbar && mbar_valid && !(amask & (1 << m68k_cpu.fc)) )
+  {
+      uint offset = address - mbar;
+      if ( offset < 0x60 ) {
+        return sim40->read32(0x5f-offset);
+      } else if ( offset >= 0x600 && offset < 0x680 ) {
+        return timer->read32(0x7f - (offset-0x600)); // Timer Module
+      } else if ( offset >= 0x700 && offset < 0x722 ) {
+        return 0; // Serial Ports
+      } else if ( offset >= 0x780 && offset < 0x7c0 )
+        return dma->read32(0x3f - (offset-0x780)); // DMA
+  }
+  else
+  {
+   uint cs = getcs(address,CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+   return m68k_read_memory_32(ADDRESS_68K(address),cs);
+  }
+}
+
+
+/* Set the function code and write memory to anywhere. */
+void mc68340::m68ki_write_8(uint address, uint value)
+{
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+  if ( (address & 0xfffff000) == mbar && mbar_valid && !(amask & (1 << m68k_cpu.fc)) )
+  {
+      uint offset = address - mbar;
+      if ( offset < 0x60 ) {
+        sim40->write(0x5f-offset,(uint8)value);
+      } else if ( offset >= 0x600 && offset < 0x680 ) {
+        timer->write(0x7f - (offset-0x600),(uint8)value); // Timer Module
+      } else if ( offset >= 0x700 && offset < 0x722 ) {
+        serial->write(offset - 0x700,(uint8)value); // Serial Ports
+      } else if ( offset >= 0x780 && offset < 0x7c0 )
+        dma->write(0x3f - (offset-0x780),(uint8)value); // DMA
+  }
+  else
+  {
+   uint cs = getcs(address,CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+   m68k_write_memory_8(ADDRESS_68K(address), value, cs);
+  }
+}
+void mc68340::m68ki_write_16(uint address, uint value)
+{
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+  if ( (address & 0xfffff000) == mbar && mbar_valid && !(amask & (1 << m68k_cpu.fc)) )
+  {
+      uint offset = address - mbar;
+      if ( offset < 0x60 ) {
+        sim40->write(0x5f - offset, (uint16)value);
+      } else if ( offset >= 0x600 && offset < 0x680 ) {
+        timer->write(0x7f - (offset-0x600),(uint16)value); // Timer Module
+      } else if ( offset >= 0x700 && offset < 0x722 ) {
+        ; // Serial Ports
+      } else if ( offset >= 0x780 && offset < 0x7c0 )
+        dma->write(0x3f - (offset-0x780),(uint16)value); // DMA
+  }
+  else
+  {
+   uint cs = getcs(address,CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+   m68k_write_memory_16(ADDRESS_68K(address), value, cs);
+  }
+}
+void mc68340::m68ki_write_32(uint address, uint value)
+{
+  m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+  if ( (address & 0xfffff000) == mbar && mbar_valid && !(amask & (1 << m68k_cpu.fc)) )
+  {
+      uint offset = address - mbar;
+      if ( offset < 0x60 ) {
+        sim40->write(0x5f-offset,value);
+      } else if ( offset >= 0x600 && offset < 0x680 ) {
+        timer->write(0x7f - (offset-0x600),value); // Timer Module
+      } else if ( offset >= 0x700 && offset < 0x722 ) {
+        ; // Serial Ports
+      } else if ( offset >= 0x780 && offset < 0x7c0 )
+        dma->write(0x3f - (offset-0x780),value); // DMA
+  }
+  else
+  {
+   uint cs = getcs(address,CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+   m68k_write_memory_32(ADDRESS_68K(address), value, cs);
+  }
+}
+
+
+/* Set the function code and read memory immediately following the PC. */
+uint mc68340::m68ki_read_imm_8(void)
+{
+#if M68K_USE_PREFETCH
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   if(MASK_OUT_BELOW_2(CPU_PC) != CPU_PREF_ADDR)
+   {
+      CPU_PREF_ADDR = MASK_OUT_BELOW_2(CPU_PC);
+      CPU_PREF_DATA = m68k_read_immediate_32(ADDRESS_68K(CPU_PREF_ADDR));
+   }
+   CPU_PC += 2;
+   return MASK_OUT_ABOVE_8(CPU_PREF_DATA >> ((2-((CPU_PC-2)&2))<<3));
+#else
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   CPU_PC += 2;
+   uint cs = getcs(CPU_PC-1,CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   return m68k_read_immediate_8(ADDRESS_68K(CPU_PC-1), cs);
+#endif /* M68K_USE_PREFETCH */
+}
+uint mc68340::m68ki_read_imm_16(void)
+{
+#if M68K_USE_PREFETCH
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   if(MASK_OUT_BELOW_2(CPU_PC) != CPU_PREF_ADDR)
+   {
+      CPU_PREF_ADDR = MASK_OUT_BELOW_2(CPU_PC);
+      CPU_PREF_DATA = m68k_read_immediate_32(ADDRESS_68K(CPU_PREF_ADDR));
+   }
+   CPU_PC += 2;
+   return MASK_OUT_ABOVE_16(CPU_PREF_DATA >> ((2-((CPU_PC-2)&2))<<3));
+#else
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   CPU_PC += 2;
+   uint cs = getcs(CPU_PC-2,CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   return m68k_read_immediate_16(ADDRESS_68K(CPU_PC-2),cs);
+#endif /* M68K_USE_PREFETCH */
+}
+uint mc68340::m68ki_read_imm_32(void)
+{
+#if M68K_USE_PREFETCH
+   uint temp_val;
+
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   if(MASK_OUT_BELOW_2(CPU_PC) != CPU_PREF_ADDR)
+   {
+      CPU_PREF_ADDR = MASK_OUT_BELOW_2(CPU_PC);
+      CPU_PREF_DATA = m68k_read_immediate_32(ADDRESS_68K(CPU_PREF_ADDR));
+   }
+   temp_val = CPU_PREF_DATA;
+   CPU_PC += 2;
+   if(MASK_OUT_BELOW_2(CPU_PC) != CPU_PREF_ADDR)
+   {
+      CPU_PREF_ADDR = MASK_OUT_BELOW_2(CPU_PC);
+      CPU_PREF_DATA = m68k_read_immediate_32(ADDRESS_68K(CPU_PREF_ADDR));
+      temp_val = MASK_OUT_ABOVE_32((temp_val << 16) | (CPU_PREF_DATA >> 16));
+   }
+   CPU_PC += 2;
+
+   return temp_val;
+#else
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   CPU_PC += 4;
+   uint cs = getcs(CPU_PC-4,CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   return m68k_read_immediate_32(ADDRESS_68K(CPU_PC-4),cs);
+#endif /* M68K_USE_PREFETCH */
+}
+
+
+/* Set the function code and read an instruction immediately following the PC. */
+uint mc68340::m68ki_read_instruction(void)
+{
+#if M68K_USE_PREFETCH
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   if(MASK_OUT_BELOW_2(CPU_PC) != CPU_PREF_ADDR)
+   {
+      CPU_PREF_ADDR = MASK_OUT_BELOW_2(CPU_PC);
+      CPU_PREF_DATA = m68k_read_immediate_32(ADDRESS_68K(CPU_PREF_ADDR));
+   }
+   CPU_PC += 2;
+   return MASK_OUT_ABOVE_16(CPU_PREF_DATA >> ((2-((CPU_PC-2)&2))<<3));
+#else
+//   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   CPU_PC += 2;
+   uint cs = getcs(CPU_PC-2,CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   return m68k_read_instruction(ADDRESS_68K(CPU_PC-2),cs);
+#endif /* M68k_USE_PREFETCH */
+}
+
+
+/* Read/Write data with a specific function code (used by MOVES) */
+uint mc68340::m68ki_read_8_fc(uint address, uint fc)
+{
+   uint cs = getcs(address,fc&7);
+   return m68k_read_memory_8(ADDRESS_68K(address),cs);
+}
+uint mc68340::m68ki_read_16_fc(uint address, uint fc)
+{
+   uint cs = getcs(address,fc&7);
+   return m68k_read_memory_16(ADDRESS_68K(address),cs);
+}
+uint mc68340::m68ki_read_32_fc(uint address, uint fc)
+{
+   uint cs = getcs(address, fc&7);
+   return m68k_read_memory_32(ADDRESS_68K(address),cs);
+}
+
+void mc68340::m68ki_write_8_fc(uint address, uint fc, uint value)
+{
+   uint cs = getcs(address, fc&7);
+   m68k_write_memory_8(ADDRESS_68K(address), value, cs);
+}
+void mc68340::m68ki_write_16_fc(uint address, uint fc, uint value)
+{
+   uint cs = getcs(address, fc&7);
+   m68k_write_memory_16(ADDRESS_68K(address), value, cs);
+}
+void mc68340::m68ki_write_32_fc(uint address, uint fc, uint value)
+{
+  if ( address == 0x3ff00 && m68k_cpu.dfc == 0x7 )
+  {
+      mbar = value & 0xfffff000;
+      mbar_valid = value & 1;
+      amask = (value & 0x3fe) >> 1;
+      if ( value & 0x200 )
+      {
+        amask |= 0xff00;
+      }
+      return;
+  }
+   uint cs = getcs(address, fc&7);
+   m68k_write_memory_32(ADDRESS_68K(address), value, cs);
+}
+
 
 /* Decode address register indirect with index */
 uint mc68000::m68ki_get_ea_ix(void)
@@ -1286,6 +1559,510 @@ void mc68000::padat_updated(uint changed, uint value)
 void mc68000::pbdat_updated(uint changed, uint value)
 {
 }
+
+void mc68000::mbus_write(int device, int address, uint8 data)
+{
+}
+
+uint8 mc68000::mbus_read(int device, int address)
+{
+}
+
+/* Execute some instructions until we use up num_clks clock cycles */
+/* ASG: removed per-instruction interrupt checks */
+mc68340::mc68340() : mc68000()
+{
+  sim40 = new sim40_module(this);
+  timer = new timer_module;
+  serial = new serial_module;
+  dma = new dma_module(this);
+}
+
+void mc68340::reset(void)
+{
+  mc68000::reset();
+  sim40->reset();
+  timer->reset();
+  serial->reset();
+  dma->reset();
+}
+
+int mc68340::execute(void)
+{
+
+   mc68000::execute();
+
+   timer->tick(num_clks);
+   if ( timer->timer.regs[0].sr & 0x8000 )
+     signal_interrupt( (timer->timer.regs[0].ir & 0x700) >> 8, timer->timer.regs[0].ir & 0xff );
+   if ( timer->timer.regs[1].sr & 0x8000 )
+     signal_interrupt( (timer->timer.regs[1].ir & 0x700) >> 8, timer->timer.regs[1].ir & 0xff );
+   sim40->tick(num_clks);
+   if ( sim40->interrupt )
+     sim40->interrupt = signal_interrupt( (sim40->sim40.reg.picr & 0x700) >> 8, sim40->sim40.reg.picr & 0xff );
+   dma->tick(num_clks);
+   if ( (dma->dma.regs[0].ccr & 0x4000) && (dma->dma.regs[0].csr & 0x40) )
+     signal_interrupt( (dma->dma.regs[0].intr & 0x700) >> 8, dma->dma.regs[0].intr & 0xff );
+   if ( (dma->dma.regs[1].ccr & 0x4000) && (dma->dma.regs[1].csr & 0x40) )
+     signal_interrupt( (dma->dma.regs[1].intr & 0x700) >> 8, dma->dma.regs[1].intr & 0xff );
+
+   serial->tick(num_clks);
+   if ( serial->ier & serial->isr )
+     signal_interrupt( serial->ilr, serial->ivr);
+
+   /* We get here if the CPU is stopped */
+   m68k_clks_left = 0;
+
+	#if A68000_COREDEBUG
+		Asgard68000MiniTrace(&CPU_D[0], &CPU_A[0], m68k_peek_pc(), m68k_peek_sr(), m68k_clks_left);
+	#endif
+
+   return num_clks;
+}
+
+uint mc68340::getcs(uint address, uint fc)
+{
+struct sim40_module::regs *ptr = &sim40->sim40.reg;
+
+  if ( !(ptr->cs0ba & 1) )  // Global CS0
+    return 1;
+  fc = fc << 4;
+  if ( (ptr->cs0ba & 1) && (address & sim40->cs0amaddr) == sim40->cs0baaddr &&
+       (fc & sim40->cs0amfc ) == sim40->cs0fcmask )
+    return 1;
+  else if ( (ptr->cs1ba & 1) && (address & sim40->cs1amaddr) == sim40->cs1baaddr &&
+       (fc & sim40->cs1amfc ) == sim40->cs1fcmask )
+    return 2;
+  else if ( (ptr->cs2ba & 1) && (address & sim40->cs2amaddr) == sim40->cs2baaddr &&
+       (fc & sim40->cs2amfc ) == sim40->cs2fcmask )
+    return 3;
+  else if ( (ptr->cs3ba & 1) && (address & sim40->cs3amaddr) == sim40->cs3baaddr &&
+       (fc & sim40->cs3amfc ) == sim40->cs3fcmask )
+    return 4;
+  else
+    return 0;
+}
+
+mc68307::mc68307() : mc68000()
+{
+  sim = new sim_module(this);
+  timer = new timer307;
+  serial = new serial307;
+  mbus = new mbus_module(this);
+}
+
+void mc68307::reset(void)
+{
+  sim->reset();
+  timer->reset();
+  serial->reset();
+  mbus->reset();
+  mc68000::reset();
+  mbar_real = 0xbfff;
+  scr = 0x0007F010;
+}
+int mc68307::execute(void)
+{
+
+   mc68000::execute();
+
+   timer->tick(num_clks);
+   if ( (timer->timer.regs[1].tmr & 0x10) && (timer->timer.regs[1].ter & 2) )
+     signal_interrupt( (sim->sim.reg.picr & 0x7000) >> 12, (sim->sim.reg.pivr & 0xf0) | 0x0a );
+   if ( (timer->timer.regs[0].tmr & 0x10) && (timer->timer.regs[0].ter & 2) )
+     signal_interrupt( (sim->sim.reg.picr & 0x0700) >> 8, (sim->sim.reg.pivr & 0xf0) | 0x0b );
+   sim->tick(num_clks);
+//   if ( sim->interrupt ) {
+//     sim->interrupt = false;
+//     signal_interrupt( (sim->sim.reg.picr & 0x700) >> 8, sim->sim.reg.picr & 0xff );
+//   }
+   serial->tick(num_clks);
+   if ( serial->uisr & serial->uimr )
+     signal_interrupt( (sim->sim.reg.picr & 0x0070) >> 4, serial->uivr);
+   mbus->tick(num_clks);
+   if ( (mbus->mbcr & MIEN) && (mbus->mbsr & MIF) )
+     signal_interrupt( sim->sim.reg.picr & 0x007, (sim->sim.reg.pivr & 0xf0) | 0x0d );
+   /* We get here if the CPU is stopped */
+   m68k_clks_left = 0;
+
+	#if A68000_COREDEBUG
+		Asgard68000MiniTrace(&CPU_D[0], &CPU_A[0], m68k_peek_pc(), m68k_peek_sr(), m68k_clks_left);
+	#endif
+
+   return num_clks;
+}
+
+uint mc68307::getcs(uint address, uint fc)
+{
+struct sim_module::regs *ptr = &sim->sim.reg;
+
+  if ( (ptr->br0 & 1) && ((address & ((ptr->or0&0x1ffc)<<11)) == ((ptr->br0 & 0x1ffc)<<11)) /*&&
+         (fc & ~(ptr->br0 & 0xe000)) */)
+    return 1;
+  else if ( (ptr->br1 & 1) && ((address & ((ptr->or1&0x1ffc)<<11)) == ((ptr->br1 & 0x1ffc)<<11)) /*&&
+            (fc & ~(ptr->br1 & 0xe000)) */)
+    return 2;
+  else if ( (ptr->br2 & 1) && ((address & ((ptr->or2&0x1ffc)<<11)) == ((ptr->br2 & 0x1ffc)<<11)) /*&&
+            (fc & ~(ptr->br2 & 0xe000)) */)
+    return 3;
+  else if ( (ptr->br3 & 1) && ((address & ((ptr->or3 & 0x1ffc)<<11)) == ((ptr->br3 & 0x1ffc)<<11)) /*&&
+            (fc & ~(ptr->br3 & 0xe000)) */)
+    return 4;
+  else
+    return 0;
+}
+
+uint mc68307::m68ki_read_8(uint address)
+{
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+  if ( (address & 0xfffff000) == mbar && mbar_valid && !(amask & (1 << m68k_cpu.fc)) )
+  {
+      uint offset = address - mbar;
+      if ( offset < 0x50 ) {
+        return sim->read8(0x4f-offset);
+      } else if ( offset >= 0x100 && offset < 0x120 ) {
+        return serial->read8(offset-0x100); // Serial Ports
+      } else if ( offset >= 0x120 && offset < 0x140 ) {
+        return timer->read8(0x1f - (offset-0x120)); // Timer Module
+      } else if ( offset >= 0x140 && offset < 0x14A ) {
+        return mbus->read8(offset-0x140); // MBUS Module
+      }
+  }
+  else
+  {
+    if ( address >= 0xf0 && address < 0x100 ) {
+//      sprintf(buffer, "SIM8 read from %02X", address);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+      switch ( address ) {
+        default:
+          break;
+      }
+      return 0;
+    }
+   uint cs = getcs(address,CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+   return m68k_read_memory_8(ADDRESS_68K(address), cs);
+  }
+}
+uint mc68307::m68ki_read_16(uint address)
+{
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+  if ( (address & 0xfffff000) == mbar && mbar_valid && !(amask & (1 << m68k_cpu.fc)) )
+  {
+      uint offset = address - mbar;
+      if ( offset < 0x50 ) {
+        return sim->read16(0x4f-offset);
+      } else if ( offset >= 0x100 && offset < 0x120 ) {
+        return 0; // Serial Ports
+      } else if ( offset >= 0x120 && offset < 0x140 ) {
+        return timer->read16(0x1f - (offset-0x120)); // Timer Module
+      } else if ( offset >= 0x140 && offset < 0x14A ) {
+        return 0; // MBUS Module
+      }
+  }
+  else
+  {
+    if ( address >= 0xf0 && address < 0x100 ) {
+//      sprintf(buffer, "SIM16 read from %02X", address);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+      switch ( address ) {
+        case 0xf2:
+          return mbar_real;
+        case 0xf4:
+          return scr >> 16;
+        case 0xf6:
+          return scr & 0xffff;
+        default:
+//          printf("doh");
+          break;
+      }
+      return 0;
+    }
+   uint cs = getcs(address,CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+   return m68k_read_memory_16(ADDRESS_68K(address),cs);
+  }
+}
+uint mc68307::m68ki_read_32(uint address)
+{
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+  if ( (address & 0xfffff000) == mbar && mbar_valid && !(amask & (1 << m68k_cpu.fc)) )
+  {
+      uint offset = address - mbar;
+      if ( offset < 0x50 ) {
+        return sim->read32(0x4f-offset);
+      } else if ( offset >= 0x100 && offset < 0x120 ) {
+        return 0; // Serial Ports
+      } else if ( offset >= 0x120 && offset < 0x140 ) {
+        return timer->read32(0x1f - (offset-0x120)); // Timer Module
+      } else if ( offset >= 0x140 && offset < 0x14A ) {
+        return 0; // MBUS Module
+      }
+  }
+  else
+  {
+    if ( address >= 0xf0 && address < 0x100 ) {
+//      sprintf(buffer, "SIM32 read from %02X", address);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+      switch ( address ) {
+        default:
+          break;
+      }
+      return 0;
+    }
+   uint cs = getcs(address,CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+   return m68k_read_memory_32(ADDRESS_68K(address),cs);
+  }
+}
+
+
+/* Set the function code and write memory to anywhere. */
+void mc68307::m68ki_write_8(uint address, uint value)
+{
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+  if ( (address & 0xfffff000) == mbar && mbar_valid && !(amask & (1 << m68k_cpu.fc)) )
+  {
+      uint offset = address - mbar;
+      if ( offset < 0x50 ) {
+        sim->write(0x4f-offset, (uint8)value);
+      } else if ( offset >= 0x100 && offset < 0x120 ) {
+        serial->write(offset-0x100, (uint8)value); // Serial Ports
+      } else if ( offset >= 0x120 && offset < 0x140 ) {
+        timer->write(0x1f - (offset-0x120), (uint8)value); // Timer Module
+      } else if ( offset >= 0x140 && offset < 0x14A ) {
+        mbus->write(offset-0x140, (uint8)value); // MBUS Module
+      }
+  }
+  else
+  {
+    if ( address >= 0xf0 && address < 0x100 ) {
+//      sprintf(buffer, "SIM8 write at %02X value %02x", address, value);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+      switch ( address ) {
+        default:
+          break;
+      }
+      return;
+    }
+   uint cs = getcs(address,CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+   m68k_write_memory_8(ADDRESS_68K(address), value, cs);
+  }
+}
+void mc68307::m68ki_write_16(uint address, uint value)
+{
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+  if ( (address & 0xfffff000) == mbar && mbar_valid && !(amask & (1 << m68k_cpu.fc)) )
+  {
+      uint offset = address - mbar;
+      if ( offset < 0x50 ) {
+        sim->write(0x4f-offset, (uint16)value);
+      } else if ( offset >= 0x100 && offset < 0x120 ) {
+        ; // Serial Ports
+      } else if ( offset >= 0x120 && offset < 0x140 ) {
+        timer->write(0x1f - (offset-0x120), (uint16)value); // Timer Module
+      } else if ( offset >= 0x140 && offset < 0x14A ) {
+        ;//mbus->write(0x1f - (offset-0x140), (uint16)value);
+      }
+  }
+  else
+  {
+    if ( address >= 0xf0 && address < 0x100 ) {
+//      sprintf(buffer, "SIM16 write at %02X value %04x", address, value);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+      switch ( address ) {
+        case 0xf2:
+          mbar_real = value;
+          mbar = (value & 0xfff) << 12;
+          mbar_valid = true;
+          amask = (value & 0xe000) >> 13;
+          if ( value & 0x1000 )
+          {
+            amask |= 7;
+          }
+          break;
+        case 0xf4:
+          scr = (scr & 0xffff) | ( value << 16 );
+          break;
+        case 0xf6:
+          scr = (scr & 0xffff0000) | value;
+          break;
+        default:
+//          printf("doh");
+          break;
+      }
+      return;
+    }
+    uint cs = getcs(address,CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+    m68k_write_memory_16(ADDRESS_68K(address), value, cs);
+  }
+}
+void mc68307::m68ki_write_32(uint address, uint value)
+{
+  m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+  if ( (address & 0xfffff000) == mbar && mbar_valid && !(amask & (1 << m68k_cpu.fc)) )
+  {
+      uint offset = address - mbar;
+      if ( offset < 0x50 ) {
+        sim->write(0x4f-offset,value);
+      } else if ( offset >= 0x100 && offset < 0x120 ) {
+        ; // Serial Ports
+      } else if ( offset >= 0x120 && offset < 0x140 ) {
+        timer->write(0x1f - (offset-0x120),value); // Timer Module
+      } else if ( offset >= 0x140 && offset < 0x14A ) {
+        ;//mbus->write(0x1f - (offset-0x140), value);
+      }
+  }
+  else
+  {
+    if ( address >= 0xf0 && address < 0x100 ) {
+//      sprintf(buffer, "SIM32 write at %02X value %08x", address, value);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+      switch ( address ) {
+        case 0xf2:
+          mbar = (value & 0xfff) << 12;
+          mbar_valid = true;
+          amask = (value & 0xe000) >> 13;
+          if ( value & 0x1000 )
+          {
+            amask |= 7;
+          }
+          scr = (scr & 0xffff0000) | (value & 0xffff);
+          break;
+        case 0xf4:
+          scr = value;
+          break;
+        default:
+//          printf("doh");
+          break;
+      }
+      return;
+    }
+   uint cs = getcs(address,CPU_S ? FUNCTION_CODE_SUPERVISOR_DATA : FUNCTION_CODE_USER_DATA);
+   m68k_write_memory_32(ADDRESS_68K(address), value, cs);
+  }
+}
+
+
+/* Set the function code and read memory immediately following the PC. */
+uint mc68307::m68ki_read_imm_8(void)
+{
+#if M68K_USE_PREFETCH
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   if(MASK_OUT_BELOW_2(CPU_PC) != CPU_PREF_ADDR)
+   {
+      CPU_PREF_ADDR = MASK_OUT_BELOW_2(CPU_PC);
+      CPU_PREF_DATA = m68k_read_immediate_32(ADDRESS_68K(CPU_PREF_ADDR));
+   }
+   CPU_PC += 2;
+   return MASK_OUT_ABOVE_8(CPU_PREF_DATA >> ((2-((CPU_PC-2)&2))<<3));
+#else
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   CPU_PC += 2;
+   uint cs = getcs(CPU_PC-1,CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   return m68k_read_immediate_8(ADDRESS_68K(CPU_PC-1), cs);
+#endif /* M68K_USE_PREFETCH */
+}
+uint mc68307::m68ki_read_imm_16(void)
+{
+#if M68K_USE_PREFETCH
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   if(MASK_OUT_BELOW_2(CPU_PC) != CPU_PREF_ADDR)
+   {
+      CPU_PREF_ADDR = MASK_OUT_BELOW_2(CPU_PC);
+      CPU_PREF_DATA = m68k_read_immediate_32(ADDRESS_68K(CPU_PREF_ADDR));
+   }
+   CPU_PC += 2;
+   return MASK_OUT_ABOVE_16(CPU_PREF_DATA >> ((2-((CPU_PC-2)&2))<<3));
+#else
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   CPU_PC += 2;
+   uint cs = getcs(CPU_PC-2,CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   return m68k_read_immediate_16(ADDRESS_68K(CPU_PC-2),cs);
+#endif /* M68K_USE_PREFETCH */
+}
+uint mc68307::m68ki_read_imm_32(void)
+{
+#if M68K_USE_PREFETCH
+   uint temp_val;
+
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   if(MASK_OUT_BELOW_2(CPU_PC) != CPU_PREF_ADDR)
+   {
+      CPU_PREF_ADDR = MASK_OUT_BELOW_2(CPU_PC);
+      CPU_PREF_DATA = m68k_read_immediate_32(ADDRESS_68K(CPU_PREF_ADDR));
+   }
+   temp_val = CPU_PREF_DATA;
+   CPU_PC += 2;
+   if(MASK_OUT_BELOW_2(CPU_PC) != CPU_PREF_ADDR)
+   {
+      CPU_PREF_ADDR = MASK_OUT_BELOW_2(CPU_PC);
+      CPU_PREF_DATA = m68k_read_immediate_32(ADDRESS_68K(CPU_PREF_ADDR));
+      temp_val = MASK_OUT_ABOVE_32((temp_val << 16) | (CPU_PREF_DATA >> 16));
+   }
+   CPU_PC += 2;
+
+   return temp_val;
+#else
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   CPU_PC += 4;
+   uint cs = getcs(CPU_PC-4,CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   return m68k_read_immediate_32(ADDRESS_68K(CPU_PC-4),cs);
+#endif /* M68K_USE_PREFETCH */
+}
+
+
+/* Set the function code and read an instruction immediately following the PC. */
+uint mc68307::m68ki_read_instruction(void)
+{
+#if M68K_USE_PREFETCH
+   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   if(MASK_OUT_BELOW_2(CPU_PC) != CPU_PREF_ADDR)
+   {
+      CPU_PREF_ADDR = MASK_OUT_BELOW_2(CPU_PC);
+      CPU_PREF_DATA = m68k_read_immediate_32(ADDRESS_68K(CPU_PREF_ADDR));
+   }
+   CPU_PC += 2;
+   return MASK_OUT_ABOVE_16(CPU_PREF_DATA >> ((2-((CPU_PC-2)&2))<<3));
+#else
+//   m68ki_set_fc(CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   CPU_PC += 2;
+   uint cs = getcs(CPU_PC-2,CPU_S ? FUNCTION_CODE_SUPERVISOR_PROGRAM : FUNCTION_CODE_USER_PROGRAM);
+   return m68k_read_instruction(ADDRESS_68K(CPU_PC-2),cs);
+#endif /* M68k_USE_PREFETCH */
+}
+
+
+/* Read/Write data with a specific function code (used by MOVES) */
+uint mc68307::m68ki_read_8_fc(uint address, uint fc)
+{
+   uint cs = getcs(address,fc&7);
+   return m68k_read_memory_8(ADDRESS_68K(address),cs);
+}
+uint mc68307::m68ki_read_16_fc(uint address, uint fc)
+{
+   uint cs = getcs(address,fc&7);
+   return m68k_read_memory_16(ADDRESS_68K(address),cs);
+}
+uint mc68307::m68ki_read_32_fc(uint address, uint fc)
+{
+   uint cs = getcs(address, fc&7);
+   return m68k_read_memory_32(ADDRESS_68K(address),cs);
+}
+
+void mc68307::m68ki_write_8_fc(uint address, uint fc, uint value)
+{
+   uint cs = getcs(address, fc&7);
+   m68k_write_memory_8(ADDRESS_68K(address), value, cs);
+}
+void mc68307::m68ki_write_16_fc(uint address, uint fc, uint value)
+{
+   uint cs = getcs(address, fc&7);
+   m68k_write_memory_16(ADDRESS_68K(address), value, cs);
+}
+void mc68307::m68ki_write_32_fc(uint address, uint fc, uint value)
+{
+  uint cs = getcs(address, fc&7);
+  m68k_write_memory_32(ADDRESS_68K(address), value, cs);
+}
+
 
 /* ======================================================================== */
 /* ============================== END OF FILE ============================= */

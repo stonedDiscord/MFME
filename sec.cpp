@@ -141,38 +141,60 @@ Byte val[4];
   last_id = command[1];
   switch ( command[0] ) {
     case 0x20: // Request Status
+//      sprintf(buffer, "SEC Request status");
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_DATA, last_id, 1, &status);
       break;
     case 0x21: // Request Market Type
+//      sprintf(buffer, "SEC Request Market Type");
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_DATA, last_id, 1, &market_type);
       break;
     case 0x22: // Request Last Error
+//      sprintf(buffer, "SEC Last Error");
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_DATA, last_id, 1, &last_error);
       break;
     case 0x23: // Request Version
+      sprintf(buffer, "SEC Request Version");
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_DATA, last_id, 3, version);
       break;
     case 0x24: // Request Counter Value
       sprintf(valbuf,"%07d0", SEC_Counters[command[3]]);
+      sprintf(buffer, "SEC Request Counter Value %s",valbuf);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       for ( int i = 0; i < 4; i++ )
         val[i] = (valbuf[i*2] - '0' << 4) | valbuf[1+i*2] - '0';
       Buildresponse(SEC_DATA, last_id, 4, &val[0]);
       break;
     case 0x25: // Request Last Command ID
+      sprintf(buffer, "SEC Request last id");
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_DATA, last_id, 4, &last_id);
       break;
     case 0x26: // Request Fingerprint
+      sprintf(buffer, "SEC Request Fingerprint");
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_DATA, last_id, 4, (Byte *)&fingerprint);
       break;
     case 0x30: // Set Number of Counters
+      sprintf(buffer, "SEC Set Number of Counters %d", command[3]);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       nbr_of_counters = command[3];
       Buildresponse(SEC_ACK, last_id, 0, NULL);
       break;
     case 0x31: // Set Market Type
+      sprintf(buffer, "SEC Set market Type %d", command[3]);
       market_type = command[3];
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_ACK, last_id, 0, NULL);
       break;
     case 0x32: // Set Counter Text
+      sprintf(buffer, "SEC Set Counter %d Text %c%c%c%c%c%c%c",command[3],
+              command[4],command[5],command[6],command[7],
+              command[8],command[9],command[10]);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       meter = command[3];
 //      memcpy( &counter[meter].text[0], &command[4], 7);
       memcpy( valbuf, &command[4], 7);
@@ -183,18 +205,28 @@ Byte val[4];
       SECForm->SetValue(meter, SEC_Counters[meter]);
       break;
     case 0x40: // Show Text
+      sprintf(buffer, "SEC Show Text");
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_ACK, last_id, 0, NULL);
       break;
     case 0x41: // Show Counter Value
+      sprintf(buffer, "SEC Show Counter Value %d", command[3]);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_ACK, last_id, 0, NULL);
       break;
     case 0x42: // Show Counter Text
+      sprintf(buffer, "SEC Show Counter Text %d", command[3]);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_ACK, last_id, 0, NULL);
       break;
     case 0x43: // Show Bit Pattern
+      sprintf(buffer, "SEC Show Bit Pattern");
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_ACK, last_id, 0, NULL);
       break;
     case 0x50: // Counter Increment (Small)
+      sprintf(buffer, "SEC Counter Increment Small %d", command[4]);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       meter = command[3];
       value = command[4] & 0xf;
       SEC_Counters[meter] += value;
@@ -204,6 +236,8 @@ Byte val[4];
       updated = true;
       break;
     case 0x51: // Counter Increment (Medium)
+      sprintf(buffer, "SEC Counter Increment Medium %d", command[4]);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       meter = command[3];
       value = command[4];
       SEC_Counters[meter] += value;
@@ -213,6 +247,8 @@ Byte val[4];
       updated = true;
       break;
     case 0x52: // Counter Increment (Large)
+      sprintf(buffer, "SEC Counter Increment Large %d", command[4] + 256 * command[5]);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       meter = command[3];
       value = command[4] + 256 * command[5];
       SEC_Counters[meter] += value;
@@ -222,12 +258,18 @@ Byte val[4];
       updated = true;
       break;
     case 0x54: // Cycle Counter Display
+      sprintf(buffer, "SEC Counter Display");
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_ACK, last_id, 0, NULL);
       break;
     case 0x55: // Stop Cycle
+      sprintf(buffer, "SEC Stop Cycle");
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_ACK, last_id, 0, NULL);
       break;
     case 0x5C: // Self Test
+      sprintf(buffer, "SEC Self Test");
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       Buildresponse(SEC_ACK, last_id, 0, NULL);
       break;
   }
@@ -236,6 +278,7 @@ Byte val[4];
 void SEC::Buildresponse(Byte code, Byte id, Byte len, Byte *data)
 {
 Byte csum = 0;
+char *p = buffer;
 
   response[0] = code;
   response[1] = id;
@@ -248,9 +291,9 @@ Byte csum = 0;
   rx_pos = 0;
   rx_clk = 0;
   rx_length = 4 + len;
-//  p += sprintf(p,"SEC Response");
-//  for ( int i = 0; i < rx_length; i++ )
-//    p += sprintf(p," %02x", response[i]);
+  p += sprintf(p,"SEC Response");
+  for ( int i = 0; i < rx_length; i++ )
+    p += sprintf(p," %02x", response[i]);
 //  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
 }
 

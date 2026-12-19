@@ -348,18 +348,18 @@ private:
     void WM16(UINT32, PAIR *);
 
 protected:
-	virtual int	execute(void);
+	virtual int		execute(void);
 
 public:
-    mc6809();
-    ~mc6809();
+                        mc6809();
+                        ~mc6809();
 
-    int        dasm(int addr, int page, char *p);
+    int         dasm(int addr, char *p);
 
-	void	   reset(void);		// CPU reset
+	void		reset(void);		// CPU reset
     virtual    Byte        read(Word) = 0;
     virtual    void        write(Word,Byte) = 0;
-    Byte       fetch();
+    Byte        fetch();
     void interrupt(void);
     void __fastcall SaveToStream(Byte *&ptr);
     void __fastcall LoadFromStream(Byte *&ptr);

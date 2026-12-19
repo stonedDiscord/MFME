@@ -301,7 +301,7 @@ static   char* mode = b2;
    uint postindex;
    uint comma = 0;
    uint temp_value = 0;
-   
+
    /* Switch buffers so we don't clobber on a double-call to this function */
    mode = mode == b1 ? b2 : b1;
 

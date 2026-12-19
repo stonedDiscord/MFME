@@ -15,8 +15,6 @@
 
 extern Byte lookup[8][256];
 
-#define RAMTOP 0x410000
-
 //---------------------------------------------------------------------------
 //   Important: Methods and properties of objects in VCL can only be
 //   used in a method called using Synchronize, for example:
@@ -34,22 +32,22 @@ extern Byte lookup[8][256];
 __fastcall TIMPACT::TIMPACT(String AGame, String AGamePath, TStringList *AROM_list)
 	: TSystem(AGame, AGamePath, AROM_list)
 {
+//  Priority = tpLowest;
   board_type = JPM_IMPACT;
-  MainDebug->SetProcess(this,board_type);
-  board.parent = this;
-//  Suspended = false;
+  MainDebug->SetProcess(this,1);
+  board.setparent(this);
+  Suspended = false;
 }
 //---------------------------------------------------------------------------
 void __fastcall TIMPACT::Run()
 {
-int cycles = 0;
+int cycles;
 
   SetReels(&board.reel, 10, 7);
   CreateAutoLamp();
   
   while ( !Terminated ) {
-    board.execute();
-    cycles += 2;
+    cycles += board.execute();
     if ( cycles > Speed ) {
       Sleep(1);
       cycles = 0;
@@ -57,28 +55,16 @@ int cycles = 0;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TIMPACT::Run2()
-{
-int cycles = 0;
 
-  SetReels(&board.reel, 10, 7);
-  CreateAutoLamp();
-  
-  while ( !Terminated ) {
-    board.execute();
-    cycles += 2;
-    if ( cycles > Speed ) {
-      for ( int i = 0; i < 1500000; i++ )
-        ;
-      cycles = 0;
-    }
-  }
+void IMPACT::setparent(TIMPACT *Aparent)
+{
+  parent = Aparent;
 }
 //---------------------------------------------------------------------------
 
 void __fastcall TIMPACT::saveram(void)
 {
-  TSystem::saveram(board.ram,0x10000);
+  TSystem::saveram(board.ram,0x4000);
 }
 //---------------------------------------------------------------------------
 
@@ -130,7 +116,7 @@ int size, count, total_size;
 
   fp = fopen(filename.c_str(), "rb");
   if (fp) {
-    for ( addr = 0; addr < 0x10000; addr++ ) {
+    for ( addr = 0; addr < 0x4000; addr++ ) {
       n = fgetc(fp);
       board.ram[addr] = n;
     }
@@ -151,11 +137,9 @@ int size, count, total_size;
 void __fastcall TIMPACT::hard_reset(void)
 {
   board.refresh = 0;
-  board.reset(M68K_CPU_MODE_68000);
+  board.reset();
   board.meter.reset();
   board.duart.reset();
-  board.sec.reset();
-  board.display.reset();
   board.ppi8255.reset();
   board.ppi8255.portc_in = 0xf0;
   board.hopper1.reset();
@@ -173,11 +157,9 @@ int cycles;
     switch ( parent->state ) {
       case 0:
         refresh++;
-        if ( refresh == 1000  ) {
-          if ( lamp.update() )
-            parent->do_lamp();
-          if ( seg7.update() )
-            parent->do_led_display();
+        if ( refresh == 1000 ) {
+          lamp.update();
+          seg7.update();
           hopper1.update();
           hopper2.update();
           if ( meter.update() )
@@ -195,18 +177,14 @@ int cycles;
           parent->trace[parent->sts].pc = m68k_cpu.pc;
 //        }
         cycles = mc68000::execute();
-        last_cycles += cycles;
         parent->Total_cycles += cycles;
-        while ( last_cycles > 4 ) {
-          duart.tick(1);
-          last_cycles -= 4;
-        }
+        duart.tick(2);
         if ( duart.isr & duart.imr )
           signal_interrupt( 5, duart.ivr );
-        if ( parent->state == MS_READ_BP )
+        if ( parent->state == 2 )
           break;
         if ( m68k_cpu.pc == parent->bp )
-          parent->state = MS_EXECUTE_BP;
+          parent->state = 4;
         break;
       case 1:
 //        if ( MainDebug->Traceon ) {
@@ -214,32 +192,27 @@ int cycles;
           parent->trace[parent->sts].pc = m68k_cpu.pc;
 //        }
         cycles = mc68000::execute();
-        last_cycles += cycles;
         parent->Total_cycles += cycles;
-        while ( last_cycles > 4 ) {
-          duart.tick(1);
-          last_cycles -= 4;
-        }
-//        duart.tick(2);
+        duart.tick(2);
         if ( duart.isr & duart.imr )
           signal_interrupt( 5, duart.ivr );
-        if ( parent->state == MS_STEPPING )
-          parent->state = MS_EXECUTE_BP;
-      case 2:  // Read Break
-      case 3:  // Write Break
-      case 4:  // Execute break
+        if ( parent->state == 1 )
+          parent->state = 4;
+      case 2: // Read Break
+      case 3: // Write Break
+      case 4: // Execute break
         parent->do_debug();
         MainDebug->Halt();
-        parent->state = MS_HALTED;
+        parent->state = 10;
         break;
-      case 5:  // Reset
+      case 5:
         parent->hard_reset();
-        parent->state = MS_RUNNING;
+        parent->state = 0;
         break;
-      case 6:  // Resume
+      case 6:
         MainDebug->RunClick(NULL);
         break;
-      default: // Halted
+      default:
         break;
     }
 
@@ -264,7 +237,7 @@ Word pos;
 
 }
 //---------------------------------------------------------------------------
-int IMPACT::m68k_read_immediate_8(uint address, int cs)
+int IMPACT::m68k_read_immediate_8(int address, int cs)
 {
 uint value = 0;
 
@@ -276,7 +249,7 @@ uint value = 0;
 }
 //---------------------------------------------------------------------------
 
-int  IMPACT::m68k_read_immediate_16(uint address, int cs)
+int  IMPACT::m68k_read_immediate_16(int address, int cs)
 {
 uint value = 0;
 
@@ -289,7 +262,7 @@ uint value = 0;
 }
 //---------------------------------------------------------------------------
 
-int  IMPACT::m68k_read_immediate_32(uint address, int cs)
+int  IMPACT::m68k_read_immediate_32(int address, int cs)
 {
 uint value = 0;
 
@@ -304,7 +277,7 @@ uint value = 0;
 }
 
 /* Read an instruction (16-bit word immeditately after PC) */
-int  IMPACT::m68k_read_instruction(uint address, int cs)
+int  IMPACT::m68k_read_instruction(int address, int cs)
 {
 uint value = 0;
 
@@ -317,10 +290,10 @@ uint value = 0;
 }
 
 /* Write to anywhere */
-void IMPACT::m68k_write_memory_8(uint address, int value, int cs)
+void IMPACT::m68k_write_memory_8(int address, int value, int cs)
 {
 
-  if ( address >= 0x400000 && address < RAMTOP )
+  if ( address >= 0x400000 && address < 0x404000 )
     ram[address-0x400000] = value;
   else if ( address >= 0x480000 && address < 0x480020 ) {
     duart.write( (address - 0x480000) >> 1, value);
@@ -359,20 +332,19 @@ void IMPACT::m68k_write_memory_8(uint address, int value, int cs)
       parent->do_wave();
     }
   } else if ( address == 0x4800ab ) {
-    if ( seg7.writejpm(value, source) )
-      parent->do_led_display();
+    seg7.writejpm(value, source);
   } else if ( address == 0x4800ad ) {
     ;
   } else if ( address == 0x4800af ) {
     if ( value & 0x10 ) {
       source = (value + 1) & 0xf;
-//      if ( source == 0 )
-//        parent->do_lamp();
+      if ( source == 0 )
+        parent->do_lamp();
     }
   } else if ( parent->errors ) {
     parent->write_addr = address;
     parent->write_value = value;
-    parent->state = MS_WRITE_BP;
+    parent->state = 3;
   }
 
 //  if ( MainDebug->Traceon ) {
@@ -381,17 +353,17 @@ void IMPACT::m68k_write_memory_8(uint address, int value, int cs)
       parent->write_value = value;
       parent->write_count++;
       if ( parent->writebp )
-        parent->state = MS_WRITE_BP;
+        parent->state = 3;
     }
 //  }
 }
 //---------------------------------------------------------------------------
 
-void IMPACT::m68k_write_memory_16(uint address, int value, int cs)
+void IMPACT::m68k_write_memory_16(int address, int value, int cs)
 {
   if ( address & 1 )
     printf("Address exception");
-  if ( address >= 0x400000 && address < RAMTOP ) {
+  if ( address >= 0x400000 && address < 0x404000 ) {
     address -= 0x400000;
     ram[address] = value >> 8;
     ram[address+1] = value & 0xff;
@@ -425,30 +397,21 @@ void IMPACT::m68k_write_memory_16(uint address, int value, int cs)
         payslide = 0;
     } else
       payslide = 0;
-    if ( SECFitted ) {
-      sec.enable((~value >> 10) & 0x20);
-      sec.setdata((~value >> 10) & 2);
-      sec.setclock((~value >> 10) & 1);
-      if ( sec.updated )
-        parent->do_sec();
-    } else {
-      meter.write(value >> 10);
-      if ( meter.meter_on )
-        duart.ip &= ~0x10;
-      else
-        duart.ip |= 0x10;
-      if ( MonitorActive ) {
-        parent->do_io_triacs();
-       parent->do_io_meters();
-      }
+    meter.write(value >> 10);
+    if ( meter.meter_on )
+      duart.ip &= ~0x10;
+    else
+      duart.ip |= 0x10;
+    if ( MonitorActive ) {
+      parent->do_io_triacs();
+      parent->do_io_meters();
     }
   } else if ( address == 0x4800a8 ) {
-    if ( lamp.writejpm(value,source,30) )
-      parent->do_lamp();
+    lamp.writejpm(value,source,40);
   } else if ( parent->errors ) {
     parent->write_addr = address;
     parent->write_value = value;
-    parent->state = MS_WRITE_BP;
+    parent->state = 3;
   }
 //  if ( MainDebug->Traceon ) {
     if ( (address & parent->write_mask) == parent->write_bp ) {
@@ -456,61 +419,49 @@ void IMPACT::m68k_write_memory_16(uint address, int value, int cs)
       parent->write_value = value;
       parent->write_count++;
       if ( parent->writebp )
-        parent->state = MS_WRITE_BP;
+        parent->state = 3;
     }
 //  }
 }
 //---------------------------------------------------------------------------
 
-void IMPACT::m68k_write_memory_32(uint address, int value, int cs)
+void IMPACT::m68k_write_memory_32(int address, int value, int cs)
 {
   if ( address & 3 )
     printf("Address exception");
-  if ( address >= 0x400000 && address < RAMTOP ) {
+  if ( address >= 0x400000 && address < 0x404000 ) {
     address -= 0x400000;
     ram[address] = value >> 24;
     ram[address+1] = (value >> 16 ) & 0xff;
     ram[address+2] = (value >> 8 ) & 0xff;
     ram[address+3] = value & 0xff;
-  } else if ( address == 0x4800a2  ) {
-    reel.write3( value );
-    if ( reel.changed[0] || reel.changed[1] ||
-         reel.changed[2] || reel.changed[3] ||
-         reel.changed[4] || reel.changed[5] ||
-         reel.changed[6] || reel.changed[7] )
-      parent->do_reel();
-    if ( MonitorActive )
-      parent->do_io_reels();
   } else if ( parent->errors ) {
     parent->write_addr = address;
     parent->write_value = value;
-    parent->state = MS_WRITE_BP;
+    parent->state = 3;
   }
   if ( (address & parent->write_mask) == parent->write_bp ) {
     parent->write_addr = address;
     parent->write_value = value;
     parent->write_count++;
     if ( parent->writebp )
-      parent->state = MS_WRITE_BP;
+      parent->state = 3;
   }
 }
 //---------------------------------------------------------------------------
 
-int IMPACT::m68k_read_memory_8(uint address, int cs)
+int IMPACT::m68k_read_memory_8(int address, int cs)
 {
 uint value, init_addr = address;
 
   if ( address < 0x100000 ) {
     value = rom[address];
-  } else if ( address >= 0x400000 && address < RAMTOP ) {
+  } else if ( address >= 0x400000 && address < 0x404000 ) {
     value = ram[address-0x400000];
   } else if ( address >= 0x480000 && address < 0x480020 ) {
     value = duart.read( (address - 0x480000) >> 1);
   } else if ( address >= 0x480060 && address < 0x480068 ) {
-    if ( SECFitted )
-      ppi8255.portb_in = 0xe0 + hopper1.opto() + (hopper2.opto() << 3) + ( sec.readdata() ? 4 : 0);
-    else
-      ppi8255.portb_in = 0xe4 + hopper1.opto() + (hopper2.opto() << 3);
+    ppi8255.portb_in = 0xe4 + hopper1.opto() + (hopper2.opto() << 3);
     ppi8255.portc_in = (ppi8255.portc_in & 0x20) | Hoppers;
     value = ppi8255.read( (address - 0x480060) >> 1);
   } else if ( address >= 0x480020 && address < 0x480034 ) {
@@ -554,12 +505,12 @@ uint value, init_addr = address;
   } else if ( parent->errors ) {
     parent->read_addr = init_addr;
     parent->read_value = value;
-    parent->state = MS_READ_BP;
+    parent->state = 2;
   }
 //  if ( MainDebug->Traceon ) {
     if ( (init_addr & parent->read_mask) == parent->read_bp ) {
       if ( parent->readbp )
-        parent->state = MS_READ_BP;
+        parent->state = 2;
       parent->read_addr = init_addr;
       parent->read_value = value;
       parent->read_count++;
@@ -569,26 +520,26 @@ uint value, init_addr = address;
 }
 //---------------------------------------------------------------------------
 
-int IMPACT::m68k_read_memory_16(uint address, int cs)
+int IMPACT::m68k_read_memory_16(int address, int cs)
 {
 uint value = 0, init_addr = address;
 
   if ( address < 0x100000 ) {
     value = rom[address];
     value = rom[address+1] + (value << 8);
-  } else if ( address >= 0x400000 && address < RAMTOP ) {
+  } else if ( address >= 0x400000 && address < 0x404000 ) {
     address -= 0x400000;
     value = ram[address];
     value = ram[address+1] + (value << 8);
   } else if ( parent->errors ) {
     parent->read_addr = init_addr;
     parent->read_value = value;
-    parent->state = MS_READ_BP;
+    parent->state = 2;
   }
 //  if ( MainDebug->Traceon ) {
     if ( (init_addr & parent->read_mask) == parent->read_bp ) {
       if ( parent->readbp )
-        parent->state = MS_READ_BP;
+        parent->state = 2;
       parent->read_addr = init_addr;
       parent->read_value = value;
       parent->read_count++;
@@ -598,7 +549,7 @@ uint value = 0, init_addr = address;
 }
 //---------------------------------------------------------------------------
 
-int IMPACT::m68k_read_memory_32(uint address, int cs)
+int IMPACT::m68k_read_memory_32(int address, int cs)
 {
 uint value = 0, init_addr = address;
 
@@ -607,7 +558,7 @@ uint value = 0, init_addr = address;
     value = rom[address+1] + (value << 8);
     value = rom[address+2] + (value << 8);
     value = rom[address+3] + (value << 8);
-  } else if ( address >= 0x400000 && address < RAMTOP ) {
+  } else if ( address >= 0x400000 && address < 0x404000 ) {
     address -= 0x400000;
     value = ram[address];
     value = ram[address+1] + (value << 8);
@@ -616,11 +567,11 @@ uint value = 0, init_addr = address;
   } else if ( parent->errors ) {
     parent->read_addr = init_addr;
     parent->read_value = value;
-    parent->state = MS_READ_BP;
+    parent->state = 2;
   }
   if ( (init_addr & parent->read_mask) == parent->read_bp ) {
     if ( parent->readbp )
-      parent->state = MS_READ_BP;
+      parent->state = 2;
     parent->read_addr = init_addr;
     parent->read_value = value;
     parent->read_count++;
@@ -680,16 +631,9 @@ bool __fastcall TIMPACT::AutoLamp(int i, int &reel, int &symbol)
   return false;
 }
 //---------------------------------------------------------------------------
-
 void __fastcall TIMPACT::UpdateMeter(void)
 {
   UpdateMeters(&board.meter);
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TIMPACT::UpdateSEC(void)
-{
-  UpdateSECs(&board.sec);
 }
 //---------------------------------------------------------------------------
 
@@ -711,6 +655,11 @@ void __fastcall TIMPACT::setmemory(int address, Byte value)
 int __fastcall TIMPACT::dasm(int pc, char *buffer)
 {
   return board.dasm( pc, buffer);
+}
+//---------------------------------------------------------------------------
+void __fastcall TIMPACT::samplefinished(int Channel)
+{
+//  board.busy = 0;
 }
 //---------------------------------------------------------------------------
 void __fastcall TIMPACT::ClearRAM(void)

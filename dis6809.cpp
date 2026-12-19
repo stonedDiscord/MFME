@@ -16,7 +16,7 @@ char	*src[16] = { "D","X","Y","U","S","PC","?","?",
 
 //---------------------------------------------------------------------------
 #pragma argsused
-int mc6809::dasm(int addr, int page, char *p)
+int mc6809::dasm(int addr, char *p)
 {
 int count,mask,list,postbyte,register_field,indirect,extended;
 struct op_code opcode;
@@ -25,7 +25,7 @@ unsigned int	address;
   extended = 0;
   opcode = opcodes[read(addr)];
 
-  p += sprintf(p, "%02d:%05X     %02X", page, addr, opcode.value);
+  p += sprintf(p, "%04X     %02X", addr, opcode.value);
 
   if ( opcode.value == 0x10 || opcode.value == 0x11 )
     extended = 1;
@@ -109,8 +109,7 @@ unsigned int	address;
               p += sprintf(p,"%c",reg[register_field]);
             break;
           case 15:
-            p+= sprintf(p,"%02X%02X",read(addr+2),read(addr+3));
-            opcode.length += 2;
+            p+= sprintf(p,"%02X%02X,",read(addr+2),read(addr+3));
             break;
         }
         if ( indirect )

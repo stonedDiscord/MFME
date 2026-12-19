@@ -2,10 +2,10 @@
 #include <vcl.h>
 #pragma hdrstop
 
-#include "system.h"
 #include "configuration.h"
 #include "shared.h"
 #include "sample.h"
+#include "system.h"
 
 //---------------------------------------------------------------------------
 #pragma package(smart_init)
@@ -550,6 +550,7 @@ int value;
 
 void __fastcall TConfig::FormShow(TObject *Sender)
 {
+  SelectChange(NULL);
   InMeter->Text = IntToStr(TotalIn);
   OutMeter->Text = IntToStr(TotalOut);
 }
@@ -597,7 +598,7 @@ void __fastcall TConfig::CharTypeClick(TObject *Sender)
 void __fastcall TConfig::ResetClick(TObject *Sender)
 {
   if ( Fruit != NULL )
-    Fruit->state = MS_RESET;
+    Fruit->state = 5;
 }
 //---------------------------------------------------------------------------
 
@@ -615,9 +616,9 @@ void __fastcall TConfig::RamclearClick(TObject *Sender)
       InMeter->Text = "0";
       OutMeter->Text = "0";
       if ( Fruit != NULL ) {
-        Fruit->state = MS_EXECUTE_BP;
+        Fruit->state = 4;
         Fruit->ClearRAM();
-        Fruit->state = MS_RESET;
+        Fruit->state = 5;
       }
     }
   }
@@ -660,7 +661,6 @@ void __fastcall TConfig::LVDClick(TObject *Sender)
 void __fastcall TConfig::ResetSettings(void)
 {
   TDelay->Text = "0";
-  Delay2->Text = "0";
   StakeKey->ItemIndex = 0;
   JackpotKey->ItemIndex = 0;
   PercentKey->ItemIndex = 0;
@@ -669,7 +669,6 @@ void __fastcall TConfig::ResetSettings(void)
   StakeKey->Enabled = false;
   JackpotKey->Enabled = false;
   PercentKey->Enabled = false;
-  ShortName->Text = "";
   TGameName->Text = "";
   TGameVersion->Text = "";
   TPercentage->Text = "";
@@ -706,12 +705,9 @@ void __fastcall TConfig::ResetSettings(void)
   THopper1->Checked = false;
   THopper2->Checked = false;
   SampleRate->Text = "16000";
+  J2->ItemIndex = 0;
   Aux->ItemIndex = 0;
   Channels->ItemIndex = 0;
-  MPU4Type->ItemIndex = 0;
-  Door->Text = "";
-  CashBox->Text = "";
-  Refill->Text = "";
 }
 //---------------------------------------------------------------------------
 
@@ -759,17 +755,35 @@ int i;
       StakePrize->Visible = true;
       Misc->Visible = true;
       SegmentDisplay->Visible = true;
-      Freq->Left = 16;
-      Freq->Top = 392;
       Freq->Visible = true;
       Meters->Left = 136;
       Meters->Top = 304;
       Meters->Visible = true;
-      MPU4Type->Top = 304;
-      MPU4Type->Left = 448;
-      MPU4Type->Visible = true;
       break;
-    case 2: // IMPACT
+    case 2: // MPU5
+      DIPSwitch1->Left = 16;
+      DIPSwitch1->Visible = true;
+      DIPSwitch2->Left = 16;
+      DIPSwitch2->Visible = true;
+      StakePrize->Left = 16;
+      StakePrize->Top = 224;
+      StakePrize->Visible = true;
+      J2->Visible = true;
+      THopperMPU5->Visible = true;
+      Meters->Left = 16;
+      Meters->Top = 304;
+      Meters->Visible = true;
+      CoinMech->Left = 200;
+      CoinMech->Top = 224;
+      CoinMech->Visible = true;
+      TSECFitted->Left = 320;
+      TSECFitted->Top = 110;
+      TSECFitted->Visible = true;
+      CharacterAddr->Left = 320;
+      CharacterAddr->Top = 170;
+      CharacterAddr->Visible = true;
+      break;
+    case 3: // IMPACT
       DIPSwitch1->Left = 16;
       DIPSwitch1->Visible = true;
       StakePrize->Left = 16;
@@ -784,11 +798,8 @@ int i;
       CoinMech->Left = 112;
       CoinMech->Top = 208;
       CoinMech->Visible = true;
-      TSECFitted->Left = 208;
-      TSECFitted->Top = 208;
-      TSECFitted->Visible = true;
       break;
-    case 3: // M1A/B
+    case 4: // M1A/B
       DIPSwitch1->Left = 16;
       DIPSwitch1->Visible = true;
       DIPSwitch2->Left = 16;
@@ -803,16 +814,10 @@ int i;
       CoinMech->Top = 224;
       CoinMech->Visible = true;
       Switches->Top = 32;
-      Switches->Left = 326;
+      Switches->Left = 320;
       Switches->Visible = true;
-      Freq->Top = 32;
-      Freq->Left = 428;
-      Freq->Visible = true;
-      THoppers->Left = 326;
-      THoppers->Top = 160;
-      THoppers->Visible = true;
       break;
-    case 4: // MPS2
+    case 5: // MPS2
       DIPSwitch1->Left = 16;
       DIPSwitch1->Visible = true;
       THoppers->Left = 16;
@@ -821,56 +826,47 @@ int i;
       RotarySwitch->Left = 16;
       RotarySwitch->Top = 208;
       RotarySwitch->Visible = true;
-      Meters->Left = 16;
-      Meters->Top = 270;
-      Meters->Visible = true;
-//      Switches->Top = 32;
-//      Switches->Left = 326;
-//      Switches->Visible = true;
       break;
-    case 5: // SYS1
-      DIPSwitch1->Left = 16;
-      DIPSwitch1->Visible = true;
-      DIPSwitch2->Left = 16;
-      DIPSwitch2->Visible = true;
-      Meters->Left = 16;
-      Meters->Top = 224;
-      Meters->Visible = true;
-      Switches->Top = 32;
-      Switches->Left = 326;
-      Switches->Visible = true;
-      break;
-    case 6: // SCORPION I
-      DIPSwitch1->Left = 16;
-      DIPSwitch1->Visible = true;
-      DIPSwitch2->Left = 16;
-      DIPSwitch2->Visible = true;
-      Meters->Left = 16;
-      Meters->Top = 224;
-      Meters->Visible = true;
-      Switches->Top = 32;
-      Switches->Left = 326;
-      Switches->Visible = true;
-      StakePrize->Left = 16;
-      StakePrize->Top = 342;
-      StakePrize->Visible = true;
+    case 6: // SYS1
       break;
     case 7: // SCORPION II
       DIPSwitch1->Left = 16;
       DIPSwitch1->Visible = true;
       DIPSwitch2->Left = 16;
       DIPSwitch2->Visible = true;
+      CharacterAddr->Left = 16;
+      CharacterAddr->Top = 344;
       Meters->Left = 16;
       Meters->Top = 224;
       Meters->Visible = true;
-      Switches->Top = 32;
-      Switches->Left = 326;
-      Switches->Visible = true;
-      StakePrize->Left = 16;
-      StakePrize->Top = 342;
-      StakePrize->Visible = true;
       break;
-    case 8: // sys80
+    case 8: // SCORPION IV
+      DIPSwitch1->Left = 16;
+      DIPSwitch1->Visible = true;
+      DIPSwitch2->Left = 16;
+      DIPSwitch2->Visible = true;
+      CharacterAddr->Left = 16;
+      CharacterAddr->Top = 344;
+      StakePrize->Left = 320;
+      StakePrize->Top = 32;
+      StakePrize->Visible = true;
+      Meters->Left = 16;
+      Meters->Top = 224;
+      Meters->Visible = true;
+      TSECFitted->Left = 16;
+      TSECFitted->Top = 344;
+      TSECFitted->Visible = true;
+      Switches->Top = 344;
+      Switches->Left = 112;
+      Switches->Visible = true;
+      THoppers->Left = 216;
+      THoppers->Top = 344;
+      THoppers->Visible = true;
+      Channels->Top = 344;
+      Channels->Left = 312;
+      Channels->Visible = true;
+      break;
+    case JPM_SYS80:
       DIPSwitch1->Left = 16;
       DIPSwitch1->Visible = true;
       DIPSwitch2->Left = 16;
@@ -886,44 +882,6 @@ int i;
       IOMapping->Visible = True;
       IOMapping->Top = 32;
       IOMapping->Left = 326;
-      Switches->Top = 226;
-      Switches->Left = 326;
-      Switches->Visible = true;
-      break;
-    case 9: // sys 5
-      DIPSwitch1->Left = 16;
-      DIPSwitch1->Visible = true;
-      DIPSwitch2->Left = 16;
-      DIPSwitch2->Visible = true;
-      Meters->Left = 16;
-      Meters->Top = 224;
-      Meters->Visible = true;
-      RotarySwitch->Left = 16;
-      RotarySwitch->Top = 344;
-      RotarySwitch->Visible = true;
-      sys5sound->Left = 104;
-      sys5sound->Top = 344;
-      sys5sound->Visible = true;
-      Switches->Top = 32;
-      Switches->Left = 326;
-      Switches->Visible = true;
-      break;
-    case 10: // SPACE
-      DIPSwitch1->Left = 16;
-      DIPSwitch1->Visible = true;
-      DIPSwitch2->Left = 16;
-      DIPSwitch2->Visible = true;
-      Meters->Left = 16;
-      Meters->Top = 224;
-      Meters->Visible = true;
-      break;
-    case 11: // PROCONN
-      DIPSwitch1->Left = 16;
-      DIPSwitch1->Visible = true;
-      Meters->Left = 16;
-      Meters->Top = 128;
-      Meters->Visible = true;
-      break;
   }
 }
 //---------------------------------------------------------------------------
@@ -978,11 +936,22 @@ int value = ((TEdit *)Sender)->Text.ToIntDef(255);
 
   if ( Sender == Door )
     DoorSwitch = value;
-  else if ( Sender == CashBox )
-    CashSwitch = value;
   else
-    RefillSwitch = value;
+    CashSwitch = value;
   LayoutChanged();
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::J2Click(TObject *Sender)
+{
+   LayoutChanged();
+   IRQType = J2->ItemIndex;
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TConfig::THopperMPU5Click(TObject *Sender)
+{
+   LayoutChanged();
+   HopperMPU5 = THopperMPU5->ItemIndex;
 }
 //---------------------------------------------------------------------------
 
@@ -1016,7 +985,7 @@ void __fastcall TConfig::ChannelsClick(TObject *Sender)
 
 void __fastcall TConfig::UpDown1Click(TObject *Sender, TUDBtnType Button)
 {
-  Rotary = UpDown1->Position;
+  RotaryMPS2 = UpDown1->Position;
   LayoutChanged();
 }
 //---------------------------------------------------------------------------
@@ -1157,73 +1126,6 @@ int count;
     sys80io[count].value = 0;
   }
   PortChange(NULL);
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TConfig::sys5soundClick(TObject *Sender)
-{
-  SYS5_SND = sys5sound->ItemIndex;
-  LayoutChanged();
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TConfig::MPU4TypeClick(TObject *Sender)
-{
-  MPU4_TYPE = MPU4Type->ItemIndex;
-  LayoutChanged();
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TConfig::SetArch(Arch_Types type)
-{
-  switch ( type ) {
-    default:
-    case BARCREST_MPU3:
-      Select->TabIndex = 0;
-      break;
-    case BARCREST_MPU4:
-      Select->TabIndex = 1;
-      break;
-    case JPM_IMPACT:
-      Select->TabIndex = 2;
-      break;
-    case MAYGAY_M1A:
-      Select->TabIndex = 3;
-      break;
-    case JPM_MPS2:
-      Select->TabIndex = 4;
-      break;
-    case ACE_SYSTEM1:
-      Select->TabIndex = 5;
-      break;
-    case BFM_SCORPION1:
-      Select->TabIndex = 6;
-      break;
-    case BFM_SCORPION2:
-      Select->TabIndex = 7;
-      break;
-    case JPM_SYS80:
-      Select->TabIndex = 8;
-      break;
-    case JPM_SYS5:
-      Select->TabIndex = 9;
-      break;
-    case ACE_SPACE:
-      Select->TabIndex = 10;
-      break;
-    case PROJECT_PROCONN:
-      Select->TabIndex = 11;
-      break;
-  }
-  SelectChange(NULL);
-}
-//---------------------------------------------------------------------------
-
-
-void __fastcall TConfig::ShortNameChange(TObject *Sender)
-{
-  strcpy(RealName,ShortName->Text.c_str());
-  LayoutChanged();
 }
 //---------------------------------------------------------------------------
 

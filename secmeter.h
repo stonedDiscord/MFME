@@ -30,10 +30,6 @@ __published:	// IDE-managed Components
     TEdit *Value7;
     TEdit *Text8;
     TEdit *Value8;
-    TEdit *Text9;
-    TEdit *Value9;
-    TEdit *Text10;
-    TEdit *Value10;
 private:	// User declarations
 public:		// User declarations
     void __fastcall SetText(int nbr, String text);

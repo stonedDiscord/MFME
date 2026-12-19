@@ -103,7 +103,6 @@ int i;
     Lamps[i] = false;
     FLampNumber[i] = -2;
   }
-  FPosition = FPosition2 = 0;
   ControlStyle << csOpaque;
 }
 //---------------------------------------------------------------------------
@@ -198,7 +197,6 @@ int pos;
     ptr->Canvas->Draw(0,0,FBackground);
 //  Canvas->CopyRect(ClientRect, ptr->Canvas, ClientRect);
   Canvas->Draw(FBWidth,FBWidth,ptr);
-//  BitBlt(Canvas->Handle, FBWidth, FBWidth, Width, Height, ptr->Handle, 0, 0, SRCCOPY);
   delete ptr;
 }
 //---------------------------------------------------------------------------
@@ -312,7 +310,6 @@ void __fastcall TReel::SetOffset(int AOffset)
 //---------------------------------------------------------------------------
 void __fastcall TReel::SetPosition(int APosition)
 {
-  FPosition2 = APosition;
   if ( !FSmooth )
     APosition = (APosition / step) * step;
   if ( FReversed )
@@ -512,6 +509,7 @@ void __fastcall TReel::SetLamp(int index, bool state)
 void __fastcall TReel::SetLamps(int state)
 {
 bool changed = false;
+int adjust;
 
   if ( FReversed )
     state = (state & 2) + ((state & 1) << 2) + ((state & 4) >> 2);

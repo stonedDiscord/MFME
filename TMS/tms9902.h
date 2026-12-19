@@ -26,14 +26,15 @@ public:
   int read(int offset);
   void reset(int Anbr);
   void TxReply(char *ptr);
+  void print_message(void);
   uint8 pending;
   uint8 RTS;
   uint8 CTS;
   uint8 DSR;
   int prescaler;
   uint8 timer;
-  bool RxChar;
-  uint8 tx_register;
+  bool RxMessage;
+  uint8 tx_buffer[20];
 private:
   int nbr;
   int control;
@@ -43,6 +44,7 @@ private:
   uint8 divider;
   int tx_speed, rx_speed;
   uint8 tx_char;
+  uint8 tx_register;
   uint8 timer_interval;
   uint16 value;
   uint8 test_mode;
@@ -53,9 +55,12 @@ private:
   int clk;
   uint8 receive_buffer;
   int tx_delay, rx_delay;
-  uint8 rx_buffer[40];
+  uint8 rx_buffer[16];
   uint8 *rx_ptr;
+  uint8 *tx_ptr;
   uint8 rx_count;
+  uint8 tx_count;
+  uint8 position[4];
   void rx_char(uint8 chr);
 };
 #endif

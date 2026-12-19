@@ -16,6 +16,10 @@ __published:	// IDE-managed Components
     TComboBox *Reel;
     TLabel *Label2;
     TComboBox *Stops;
+    TEdit *BandHeight;
+    TEdit *BandWidth;
+    TLabel *Label3;
+    TLabel *Label4;
     TSpeedButton *Apply;
         TCheckBox *Horizontal;
     void __fastcall ApplyClick(TObject *Sender);

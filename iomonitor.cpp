@@ -300,7 +300,23 @@ void __fastcall TIOMonitor::SelectChange(TObject *Sender)
       Triac9->Visible = false;
       Triac10->Visible = false;
       break;
-    case 2: // IMPACT
+    case 2: // MPU5
+      Reel31->Visible = true;
+      Reel32->Visible = true;
+      Reel33->Visible = true;
+      Reel34->Visible = true;
+      Reel35->Visible = true;
+      Reel36->Visible = true;
+      Reel37->Visible = true;
+      Reel38->Visible = true;
+      Pos5->Visible = true;
+      Pos6->Visible = true;
+      Meter7->Visible = true;
+      Meter8->Visible = true;
+      Triac9->Visible = false;
+      Triac10->Visible = false;
+      break;
+    case 3: // IMPACT
       Reel31->Visible = true;
       Reel32->Visible = true;
       Reel33->Visible = true;

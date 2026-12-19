@@ -140,7 +140,7 @@ __published:	// IDE-managed Components
     TLabel *Label45;
     TCheckBox *OptoInv;
     TLabel *Label46;
-    TShape *OnColour;
+    TShape *SSColour;
     TLabel *Label47;
     TEdit *ButtonLamp2;
     TLamp2 *ButtonOn2BMP;
@@ -217,6 +217,7 @@ __published:	// IDE-managed Components
     TCheckBox *Reverse;
     TCheckBox *TransLabel;
     TShape *GColourOff;
+    TShape *TextColour;
     TEdit *LButton;
     TEdit *Lamp1;
     TEdit *Lamp2;
@@ -239,6 +240,24 @@ __published:	// IDE-managed Components
     TLabel *Label54;
     TLabel *Label56;
     TEdit *DigitWidth;
+    TTabSheet *DotAlpha;
+    TLabel *Label57;
+    TEdit *DotNumber;
+    TShape *DotColour;
+    TLabel *Label58;
+    TLabel *Label59;
+    TEdit *DotSizeX;
+    TLabel *Label60;
+    TEdit *DotSizeY;
+    TTabSheet *BFMled;
+    TLabel *Label61;
+    TShape *BFMledColour;
+    TEdit *BFMledX;
+    TLabel *Label62;
+    TLabel *Label63;
+    TEdit *BFMledY;
+    TLabel *Label64;
+    TEdit *BFMledSpacing;
         TTabSheet *BandReel;
         TLabel *Label65;
         TEdit *BRnbr;
@@ -276,30 +295,6 @@ __published:	// IDE-managed Components
     TCheckBox *Vertical;
     TImage *BRlampmask;
     TImage *LampMask;
-    TLabel *Label79;
-    TShape *OffColour;
-    TLabel *Label80;
-    TShape *BGColour;
-    TUpDown *UpDown1;
-    TUpDown *UpDown2;
-    TUpDown *UpDown3;
-    TUpDown *UpDown4;
-    TTabSheet *Video;
-    TOpenDialog *OpenDialog1;
-    TEdit *LeftMouse;
-    TLabel *Label81;
-    TLabel *Label82;
-    TLabel *Label57;
-    TLabel *Label58;
-    TLabel *Label59;
-    TSpeedButton *Clear2;
-    TCheckBox *AutoSize;
-    TCheckBox *DReversed;
-    TLabel *Label60;
-    TImage *BROverlay;
-    TLabel *Label61;
-    TEdit *StepsPerStop;
-    TCheckBox *Rotated;
     void __fastcall OKClick(TObject *Sender);
     void __fastcall CancelClick(TObject *Sender);
     void __fastcall LampColourMouseDown(TObject *Sender, TMouseButton Button,
@@ -378,24 +373,13 @@ __published:	// IDE-managed Components
           TShiftState Shift, int X, int Y);
     void __fastcall HeightAdjustClick(TObject *Sender, TUDBtnType Button);
     void __fastcall LButtonChange(TObject *Sender);
-    void __fastcall OuterHClick(TObject *Sender, TUDBtnType Button);
-    void __fastcall OuterLClick(TObject *Sender, TUDBtnType Button);
-    void __fastcall InnerHClick(TObject *Sender, TUDBtnType Button);
-    void __fastcall InnerLClick(TObject *Sender, TUDBtnType Button);
-    void __fastcall Clear2Click(TObject *Sender);
-    void __fastcall ImageMouseDown(TObject *Sender, TMouseButton Button,
-          TShiftState Shift, int X, int Y);
-    void __fastcall OverlayMouseDown(TObject *Sender, TMouseButton Button,
-          TShiftState Shift, int X, int Y);
-    void __fastcall MaskMouseDown(TObject *Sender, TMouseButton Button,
-          TShiftState Shift, int X, int Y);
 private:	// User declarations
     TTabSheet *last_tab;
 public:		// User declarations
     TControl *sel_ptr;
     void __fastcall Update(void);
     void __fastcall Updateposition(TRect pos);
-    void __fastcall DrawAlpha(Graphics::TBitmap *ptr, int DigitWidth);
+    void __fastcall DrawAlpha(TAlpha *ptr);
     __fastcall TPropertiesForm(TComponent* Owner);
 };
 //---------------------------------------------------------------------------

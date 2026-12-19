@@ -12,22 +12,8 @@
 #include "configuration.h"
 #include "mpu4.h"
 #include "shared.h"
+#include "diag.h"
 
-Byte trackballX[4] = {
-  0x0,
-  0x40,
-  0x50,
-  0x10
-};
-
-Byte trackballY[4] = {
-  0,
-  0x20,
-  0xa0,
-  0x80
-};
-
-extern char buffer[];
 
 //---------------------------------------------------------------------------
 //   Important: Methods and properties of objects in VCL can only be
@@ -46,22 +32,22 @@ extern char buffer[];
 __fastcall TMPU4::TMPU4(String AGame, String AGamePath, TStringList *AROM_list)
 	: TSystem(AGame, AGamePath, AROM_list)
 {
+//    Priority = tpLowest;
     board_type = BARCREST_MPU4;
-    MainDebug->SetProcess(this, board_type);
-    board.parent = this;
-//    Suspended = false;
+    MainDebug->SetProcess(this, 1);
+    board.setparent(this);
+    Suspended = false;
 }
 //---------------------------------------------------------------------------
 void __fastcall TMPU4::Run()
 {
-int cycles = 0;
+int cycles;
 
   SetReels(&board.reel, 10, 0);
   CreateAutoLamp();
 
   while ( !Terminated ) {
-    cycles += 2;
-    board.execute();
+    cycles += board.execute();
     if ( cycles > Speed ) {
       Sleep(1);
       cycles = 0;
@@ -70,22 +56,9 @@ int cycles = 0;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TMPU4::Run2()
+void MPU4::setparent(TMPU4 *AParent)
 {
-int cycles = 0;
-
-  SetReels(&board.reel, 10, 0);
-  CreateAutoLamp();
-
-  while ( !Terminated ) {
-    board.execute();
-    cycles += 2;
-    if ( cycles > Speed ) {
-      for ( int i = 0; i < 1500000; i++ )
-        ;
-      cycles = 0;
-    }
-  }
+  parent = AParent;
 }
 //---------------------------------------------------------------------------
 
@@ -162,19 +135,11 @@ void __fastcall TMPU4::hard_reset(void)
   board.hoppr1.reset();
   board.hoppr2.reset();
   board.sample.reset();
-  board.acia.reset();
-  board.acia.tx_speed = 4000;
-  
+
   board.cycles = 0;
   board.current_sense = 0;
   board.charpos = 0;
   board.page = 0;
-  board.LastX = 0;
-  board.LastY = 0;
-  if (Hopper_Type == 6) {
-    board.hoppr1.coin_on_period = 1;
-    board.hoppr2.coin_on_period = 1;
-  }
 }
 
 //---------------------------------------------------------------------------
@@ -183,6 +148,9 @@ int MPU4::execute(void)
 	int cycles;
 	Byte	do_int;
 
+//    if (DebugForm->CheckBox1->Checked)
+//        do_int = 1;
+//    else
     do_int = 0;
     refresh++;
     if ( refresh == 100000 )
@@ -211,21 +179,9 @@ int MPU4::execute(void)
             fiftyHz = fiftyHz ^ 4;
             pia2.set_ca1(fiftyHz == 4);
           }
-          if ( cointimer ) {
-            cointimer--;
-            if ( cointimer == 15 ) {
-              matrix[5] &= ~coinTag;
-            }
-          }
         }
-/*        if ( parent->reeltimer ) {
-          parent->reeltimer--;
-          if ( !parent->reeltimer )
-            parent->do_reel();
-        }  */
         parent->sts = ++parent->sts % TRACE_SIZE;
-        parent->trace[parent->sts].pc = pc.w.l;
-        parent->trace[parent->sts].page = page;
+        parent->trace[parent->sts].pc = pc.w.l + page * 0x10000;
         cycles = mc6809::execute();
         parent->Total_cycles += cycles;
         parent->trace[parent->sts].a  = dd.b.h;
@@ -234,34 +190,7 @@ int MPU4::execute(void)
         parent->trace[parent->sts].y  = y.w.l;
         parent->trace[parent->sts].u  = u.w.l;
         parent->trace[parent->sts].s  = s.w.l;
-        if ( metertimer ) {
-          if ( metertimer >= cycles )
-            metertimer -= cycles;
-          else
-            metertimer = 0;
-          if ( !metertimer )
-            writemeterport();
-        }
-	    ptm.tick(cycles);
-        acia.tick(cycles);
-        if ( acia.tx_char ) {
-          acia.tx_char = false;
-          parent->WriteCharToVideo(acia.tdr);
-        }
-        if ( MPU4_TYPE == 1 ) {
-          if ( acia.status & 0x80 ) {
-            if ( !acia_int ) {
-              acia_int = true;
-            }
-            irq_state[M6809_IRQ_LINE] = M6809_ASSERT_LINE;
-            interrupt();
-          } else {
-            irq_state[M6809_IRQ_LINE] = M6809_CLEAR_LINE;
-            if ( acia_int ) {
-              acia_int = false;
-            }
-          }
-        }
+	    ptm.clock(cycles);
         if ( ptm.sr & 0x80 )
           do_int |= 1;
         if ( ((ptm.sr & 2) && do_int) && !(cc & 0x10) && Program_Type == 1 ) {
@@ -269,24 +198,18 @@ int MPU4::execute(void)
           pia2.set_cb1(serial.in);
         }
         if ( (( pia2.cra & 0x81 ) == 0x81) | (( pia2.cra & 0x68 ) == 0x48 ) )
-          do_int |= 2;
+          do_int |= 1;
         if ( (( pia2.crb & 0x81 ) == 0x81) | (( pia2.crb & 0x68 ) == 0x48 ) )
-          do_int |= 4;
+          do_int |= 1;
 //        if ( ( pia2.cra & 0xc0 ) | ( pia2.crb & 0xc0 ) )
 //          do_int |= 1;
-        if ( parent->state == MS_READ_BP )
+        if ( parent->state == 2 )
           break;
 	    if ( do_int ) {
-          if ( MPU4_TYPE == 0 )
-            irq_state[M6809_IRQ_LINE] = M6809_ASSERT_LINE;
-          else
-            irq_state[M6809_FIRQ_LINE] = M6809_ASSERT_LINE;
+          irq_state[M6809_IRQ_LINE] = M6809_ASSERT_LINE;
 		  interrupt();
-        } else {
-          irq_state[M6809_IRQ_LINE] = M6809_CLEAR_LINE;
-          irq_state[M6809_FIRQ_LINE] = M6809_CLEAR_LINE;
         }
-        if ( pc.w.l == parent->bp && page == parent->page_bp )
+        if ( pc.w.l == parent->bp )
           parent->state = MS_EXECUTE_BP;
         break;
       case MS_STEPPING:
@@ -300,7 +223,7 @@ int MPU4::execute(void)
         parent->trace[parent->sts].y  = y.w.l;
         parent->trace[parent->sts].u  = u.w.l;
         parent->trace[parent->sts].s  = s.w.l;
-	    ptm.tick(cycles);
+	    ptm.clock(cycles);
         if ( ptm.sr & 0x80 )
           do_int |= 1;
 	    if ( do_int )
@@ -332,10 +255,9 @@ int MPU4::execute(void)
 
 void __fastcall TMPU4::UpdateTrace(void)
 {
-char buffer[200];
+char buffer[80];
 int count;
 int addr;
-int page;
 Word pos;
 Byte old_page;
 char args[50];
@@ -345,9 +267,10 @@ char args[50];
   pos = sts + 1;
   for ( count = 0; count < TRACE_SIZE; count++ ) {
     addr = trace[pos].pc;
-    board.page = trace[pos].page;
-    board.dasm( addr, board.page, buffer);
-    strncat( buffer, "                                        ", 40 - strlen(buffer));
+    board.page = (addr & 0x30000) >> 16;
+    addr &= 0xFFFF;
+    board.dasm( addr, buffer);
+    strncat( buffer, "                                   ", 35 - strlen(buffer));
     sprintf( args, "   %02x %02x %04x %04x %04X %04X",
              trace[pos].a, trace[pos].b,trace[pos].x,trace[pos].y,trace[pos].u,trace[pos].s);
     strcat( buffer, args);
@@ -362,8 +285,9 @@ char args[50];
 
 Byte MPU4::read(Word addr)
 {
-Byte ret = 0;
+Byte		ret = 0;
 int chr;
+char buffer[100];
 
   if ( addr < 0x800 )
     ret = memory[addr];
@@ -372,59 +296,60 @@ int chr;
   else
 	switch ( addr & 0xfff0 ) {
         case 0x0800:
-          if ( MPU4_TYPE == 1 ) {
-            ret = acia.read(addr - 0x800);
-            if ( acia.rx_char ) {
-              parent->MPU4CharReceived();
-              acia.rx_char = false;
+          if ( Config->CharType->ItemIndex == 1 ) {
+            switch ( addr & 7 ) {
+              case 0:
+                ret = Character[charpos];
+                break;
+              default:
+                chr = memory[CharAddr];
+                chr = chr * 256 + memory[CharAddr + 1];
+                ret = memory[chr + 1 + 0x130 + page * 0x10000];
+                break;
             }
           } else {
-            if ( Config->CharType->ItemIndex == 1 )
-              ret = bwb_chr.read();
-            else {
-              switch ( addr & 3 ) {
-                case 0:  /* Character PROM */
-                  if ( CharLoaded ) {
-                    ret = Character[charpos];
-                  } else {
-                    ret = memory[x.w.l + page * 0x10000];
-                    Character[charpos] = ret;
-                  }
-//                charpos = (charpos + 1 ) % 64;
+            switch ( addr & 3 ) {
+            case 0:  /* Character PROM */
+//              if ( CharLoaded ) {
+//                ret = Character[charpos];
+//              } else {
+                ret = memory[x.w.l + page * 0x10000];
+                Character[charpos] = ret;
+//              }
+//              charpos = (charpos + 1 ) % 64;
+              break;
+            case 1:
+              ret = memory[u.w.l + page * 0x10000]; // JNE empire
+              break;
+            case 3:
+              switch ( patch ) {
+                case 0:
+                  ret = Character[64] & 0xfc;
                   break;
                 case 1:
-                  ret = memory[u.w.l + page * 0x10000]; // JNE empire
+                  ret = Character[65] & 0xfc;
                   break;
-                case 3:
-                  switch ( patch ) {
-                    case 0:
-                      ret = Character[64] & 0xfc;
-                      break;
-                    case 1:
-                      ret = Character[65] & 0xfc;
-                      break;
-                    case 4:
-                      ret = Character[66] & 0xfc;
-                      break;
-                    case 9:
-                      ret = Character[67] & 0xfc;
-                      break;
-                    case 16:
-                      ret = Character[68] & 0xfc;
-                      break;
-                    case 25:
-                      ret = Character[69] & 0xfc;
-                      break;
-                    case 36:
-                      ret = Character[70] & 0xfc;
-                      break;
-                    case 49:
-                      ret = Character[71] & 0xfc;
-                      break;
-                  }
+                case 4:
+                  ret = Character[66] & 0xfc;
                   break;
-                }
-             }
+                case 9:
+                  ret = Character[67] & 0xfc;
+                  break;
+                case 16:
+                  ret = Character[68] & 0xfc;
+                  break;
+                case 25:
+                  ret = Character[69] & 0xfc;
+                  break;
+                case 36:
+                  ret = Character[70] & 0xfc;
+                  break;
+                case 49:
+                  ret = Character[71] & 0xfc;
+                  break;
+              }
+              break;
+            }
           }
           break;
         case 0x0810:
@@ -486,15 +411,20 @@ int chr;
           break;
 		case 0x08c0:
           ret = ptm2.read(addr & 7);
+          sprintf(buffer, "Read %02x from PTM2 @ Register %02x", ret, addr & 7);
+          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
           break;
         case 0x8e0:
-          if ( Hopper_Type == 1 || Hopper_Type == 3 || Hopper_Type == 5 )
+          if ( Hopper_Type == 1 || Hopper_Type == 3 ||
+               Hopper_Type == 5 )
             ret = duart.read(addr & 15);
 //          if ( addr == 0x8ed )
 //            ret = 0x10;
           break;
 		case 0x0900:
           ret = ptm.read(addr & 7);
+//          sprintf(buffer, "Read %02x from PTM @ Register %02x", ret, addr & 7);
+//          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
           break;
         case 0x0A00:		// IC 3
           ret = pia1.read(addr & 3);
@@ -509,75 +439,21 @@ int chr;
           } else
             current_sense = 0;    */
 
-          pia2.orb_in = (/*pia2.cb2 ? */reel.optos/* : 0x78*/ ) + current_sense + fiftyHz + (serial.in << 7); //| 2;  PB3 -PB6
+          pia2.orb_in = (reel.optos /** pia2.cb2*/) + current_sense + fiftyHz + (serial.in << 7); //| 2;  PB3 -PB6
           pia2.set_cb1(serial.in); // *****
           ret = pia2.read(addr & 3);
           break;
         case 0x0C00:		// IC 5
-          if ( !MPU4_TYPE ) {
-            if ( !(Auxinvert & 2) )
-              pia3.ora_in = matrix[4];
-            else
-              pia3.ora_in = ~matrix[4];
-          } else {
-            pia3.ora_in = trackballX[trackX & 3] | trackballY[trackY & 3] | speedup1 | speedup2;
-            if ( !trackdelay ) {
-              trackdelay = 1;
-              int xmoves = 0;
-              int ymoves = 0;
-              parent->UpdateMouse();
-              if ( CursorX > LastX ) {
-                if ( CursorX - LastX > 2 )
-                  speedup1 = 8;
-                xmoves++;
-                ymoves++;
-                LastX++;
-              } else if ( CursorX < LastX ) {
-                if ( LastX - CursorX > 2 )
-                  speedup1 = 4;
-                xmoves--;
-                ymoves--;
-                LastX--;
-              } else {
-                speedup1 = 0;
-              }
-              if ( CursorY > LastY ) {
-                if ( CursorY - LastY > 2 )
-                  speedup2 = 4;
-                xmoves++;
-                ymoves--;
-                LastY++;
-              } else if ( CursorY < LastY ) {
-                if ( LastY - CursorY > 2 )
-                  speedup2 = 8;
-                xmoves--;
-                ymoves++;
-                LastY--;
-              } else {
-                speedup2 = 0;
-              }
-              if ( xmoves > 0 )
-                trackX++;
-              else if ( xmoves < 0 )
-                trackX--;
-              if ( ymoves > 0 )
-                trackY++;
-              else if ( ymoves < 0 )
-                trackY--;
-            } else
-              trackdelay--;
-          }
+          if ( !(Auxinvert & 2) )
+            pia3.ora_in = matrix[4];
+          else
+            pia3.ora_in = ~matrix[4];
           if ( Extender_Type == 2 ) {
             if ( lamp.sense && decoder.enabled )
-              pia3.ora_in = 0x40;
-            else
-              pia3.ora_in = 0;
+              pia3.ora_in |= 0x40;
           }
           if ( Hopper_Type == 4 )
             pia3.ora_in = pia3.ora_in + hoppr1.optoread(0x4);
-          else if (Hopper_Type == 6) {
-            pia3.ora_in = pia3.ora_in + hoppr1.optoread(0x08) | hoppr2.optoread(0x04);
-          }
           if ( !(Auxinvert & 1) )
             pia3.orb_in = matrix[5];
           else
@@ -585,12 +461,6 @@ int chr;
           if ( Hopper_Type == 2 )
             pia3.orb_in |= hoppr1.optoread(0x8);
           ret = pia3.read(addr & 3);
-          if ( (addr & 3) == 0 && Extender_Type == 2 && ( pia3.cra & 4) ) {
-            if ( lamp.sense && decoder.enabled )
-              ret |= 0x40;
-            else
-              ret &= ~0x40;
-          }
           break;
         case 0x0D00:		// IC 6
           ret = pia4.read(addr & 3);
@@ -658,39 +528,39 @@ const int back[8] = {
 const int back7[8] = {
   3, 1, 5, 6, 4, 2, 0, 7
 };
+char buffer[100];
 
     if ( addr < 0x800 )
-      memory[addr] = x;
-    else if ( (addr >= 0xb800 && addr < 0xc000) || ( addr >= 0x4000 && addr < 0x5fff ) )  // MPU4 video
       memory[addr] = x;
     else
 	  switch ( addr & 0xfff0 ) {
       case 0x800:
-        if ( MPU4_TYPE == 1 ) {
-          bool send = false;
-          if ( (addr - 0x800) ) {
-            send = true;
-          }
-          acia.write(addr - 0x800, x);
-        } else {
-          if (  Config->CharType->ItemIndex == 1 ) {
-            bwb_chr.write(x);
-          } else {
-          switch ( addr & 7) {
-            case 0:   /* Character prom */
-              if ( x == 0 )
-                charpos = 0;
-              else
-                charpos = (charpos + 1 ) % 64;
-              break;
-            case 2:
+        switch ( addr & 7) {
+          case 0:   /* Character prom */
+            if ( x == 0 )
+              charpos = 0;
+            else
+              charpos = (charpos + 1 ) % 64;
+            if ( Config->CharType->ItemIndex == 1 )
+              charpos = x;
+            break;
+          case 2:
+            if ( Config->CharType->ItemIndex == 1 )
+              bwbcharpos++;
+            else
               patch = x;
-              break;
-            default:
-              printf("??");
-              break;
-          }
-         }
+            break;
+          case 1:
+          case 3:
+          case 4:
+          case 5:
+          case 6:
+          case 7:
+            bwbcharpos++;
+            break;
+          default:
+            printf("??");
+            break;
         }
         break;
       case 0x810:
@@ -750,6 +620,8 @@ const int back7[8] = {
         break;
       case 0x08c0:
         ptm2.write(addr & 7, x);
+          sprintf(buffer, "Wrote %02x to PTM2 @ register %02x", x, addr & 7);
+          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
         break;
       case 0x08e0:
         if ( Hopper_Type == 1 )
@@ -757,21 +629,23 @@ const int back7[8] = {
         break;
 	  case 0x0900:			// IC2
         ptm.write(addr & 7, x);
+//          sprintf(buffer, "Wrote %02x to PTM @ register %02x", x, addr & 7);
+//          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
 		break;
 	  case 0x0A00:			// IC3
 		pia1.write(addr & 3, x);
 		if ( pia1.ora_updated && decoder.enabled ) {
           if ( MonitorActive )
             parent->do_io_selects();
-		  lamp.write( pia1.ora, decoder.column, 0, 10);
+		  lamp.write( pia1.ora, decoder.column, 0);
         }
         if ( pia1.orb_updated && decoder.enabled ) {
           if ( MonitorActive )
             parent->do_io_selects();
-          lamp.write( pia1.orb, decoder.column, 64, 10);
+          lamp.write( pia1.orb, decoder.column, 64);
         }
-//		if ( pia1.ca2_changed )
-//		  ;//	display.write_data( pia1.ca2);
+		if ( pia1.ca2_changed )
+		  ;//	display.write_data( pia1.ca2);
 		if ( pia1.cb2_changed ) {
           display.enable(pia1.cb2);
           if ( display.display_changed || display.intensity_changed )
@@ -818,15 +692,11 @@ const int back7[8] = {
             reel.state( pia3.ora & 0xf, 1);
             reel.state( (pia3.ora >> 4) & 0xf, 2);
             if ( reel.changed[1] || reel.changed[2] )
-//              if ( !parent->reeltimer )
-//                parent->reeltimer = 200;
               parent->do_reel();
           } else if ( Reel_Type == 6 ) {
             reel.state( pia3.ora & 0xf, 4);
             reel.state( (pia3.ora >> 4) & 0xf, 5);
             if ( reel.changed[4] || reel.changed[5] )
-//              if ( !parent->reeltimer )
-//                parent->reeltimer = 200;
               parent->do_reel();
           }
         }
@@ -868,17 +738,9 @@ const int back7[8] = {
           if ( LED_Type == 1 )
             seg7.write_latch(pia3.orb & 0x7, pia2.ora, decoder.column);
         }
-        if ( pia3.ca2_updated && Program_Type == 1 ) { // RS232 Send
+        if ( pia3.ca2_updated && Program_Type == 1 ) // RS232 Send
           serial.write(pia3.ca2,pia3.ca2_changed);
-//          char buf[100];
-          if (serial.RXComplete) {
-            switch (serial.data) {
-              case 0x80:
-                serial.in = 0x59;
-                break;
-            }
-          }
-        } else
+        else
           serial.in = pia3.ca2;
         if ( pia3.cb2_changed && !pia3.cb2 ) // AY-3-8913 CS
           gi.write_data(pia4.ora,!pia3.cb2,pia4.cb2,pia4.ca2);
@@ -898,15 +760,11 @@ const int back7[8] = {
             if ( pia4.orb )
 	          reel.write_y(pia4.orb);
             if ( reel.changed[0] || reel.changed[1] )
-//              if ( !parent->reeltimer )
-//                parent->reeltimer = 200;
               parent->do_reel();
           } else {
 	          reel.state(pia4.orb & 0xf, 3);
 	          reel.state((pia4.orb >> 4) & 0xf, 4);
             if ( reel.changed[3] || reel.changed[4] )
-//              if ( !parent->reeltimer )
-//                parent->reeltimer = 200;
               parent->do_reel();
           }
         }
@@ -925,8 +783,6 @@ const int back7[8] = {
             if ( pia5.ora )
 			  reel.write_x(pia5.ora);
             if ( reel.changed[2] || reel.changed[3] )
-//              if ( !parent->reeltimer )
-//                parent->reeltimer = 200;
               parent->do_reel();
             if ( MonitorActive )
               parent->do_io_reels();
@@ -934,8 +790,6 @@ const int back7[8] = {
 	          reel.state(pia5.ora & 0xf, 5);
 	          reel.state((pia5.ora >> 4) & 0xf, 6);
             if ( reel.changed[5] || reel.changed[6] )
-//              if ( !parent->reeltimer )
-//                parent->reeltimer = 200;
               parent->do_reel();
           }
         }
@@ -943,9 +797,61 @@ const int back7[8] = {
 //          if ( MonitorActive )
 //            parent->do_io_meters();
 //        }
-        if ( pia5.orb_changed || pia5.cb2_changed ) {            // Meters
-          meterport = (pia5.orb & 0x7f) | (pia5.cb2 << 7);
-          metertimer = 300;
+		if ( pia5.orb_changed || pia5.cb2_changed ) {           // Meters
+          if ( MonitorActive )
+            parent->do_io_meters();
+          if ( Hopper_Type == 1 )
+            duart.hoppermotor(pia5.orb);
+          else if ( Hopper_Type == 2 )
+            hoppr1.motordrive(pia5.orb & 0x10);
+    //      else if ( Hopper_Type == 5 )
+    //        duart.opto_drive(1, pia5.orb & 0x10, 0, 0);
+          Byte value = (pia5.orb & 0x7f) | (pia5.cb2 << 7);
+          switch ( Reel_Type ) {
+            case 0:
+              if ( Hopper_Type == 0 )
+                meter.write(value);
+              else
+                meter.write(value);
+              break;
+            case 1:
+              if ( MonitorActive )
+                IOMonitor->UpdateReel3(value, reel.pos[4], 0);
+              if ( value )
+                reel.write_5a(value);
+              break;
+            case 2:
+              if ( MonitorActive )
+                IOMonitor->UpdateReel3(value, reel.pos[4], reel.pos[5]);
+              if ( value )
+                reel.write_6(value);
+              break;
+            case 3:
+              if ( MonitorActive )
+                IOMonitor->UpdateReel3(value, 0, reel.pos[4]);
+              if ( value ) {
+                reel.state(value >> 4, 4);
+                meter.write(value & 0x0f);
+              }
+              break;
+            case 4:
+              if ( MonitorActive )
+                IOMonitor->UpdateReel3(value, 0, reel.pos[4]);
+              if ( value )
+                reel.state((value>>2)&0xf,4);
+              break;
+            case 5:
+              if ( value ) {
+                reel.state( (((value & 0x80) >> 4) + ((value & 0x20) >> 3) + ((value & 0x8) >> 2) + (value & 1)) & 0xf, 0);
+              }
+              break;
+            case 6:
+              if ( value ) {
+                reel.state( value >> 4, 4);
+              }
+          }
+          if ( reel.changed[4] || reel.changed[5] || reel.changed[0] )
+            parent->do_reel();
         }
 		break;
 	  case 0x0F00:			// IC8
@@ -958,6 +864,8 @@ const int back7[8] = {
               parent->do_lamp();
         }
 		if ( pia6.orb_changed ) {  // Triacs
+          sprintf(buffer, "Wrote %02x to Triacs", pia6.orb);
+          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
           if ( MonitorActive )
             parent->do_io_triacs();
           if ( Hopper_Type == 3 )
@@ -969,14 +877,16 @@ const int back7[8] = {
             parent->do_triac();
         }
 		if ( pia6.cb2_changed ) {
-          display.write_clock(pia6.cb2,pia1.ca2);
+			display.write_clock(pia6.cb2,pia1.ca2);
           if ( display.display_changed || display.intensity_changed )
-            parent->do_display();
-        }
+              parent->do_display();
+            }
 		break;
 	  default:
         if ( parent->errors )
           parent->state = MS_EXECUTE_BP;
+        else
+          memory[addr] = x;
 		break;
 	}
   if ( (addr & parent->write_mask) == parent->write_bp ) {
@@ -987,77 +897,6 @@ const int back7[8] = {
         parent->state = MS_WRITE_BP;
     }
   }
-}
-//---------------------------------------------------------------------------
-
-void MPU4::writemeterport()
-{
-  if ( MonitorActive )
-    parent->do_io_meters();
-  if ( Hopper_Type == 1 )
-    duart.hoppermotor(meterport);
-  else if ( Hopper_Type == 2 )
-    hoppr1.motordrive(meterport & 0x10);
-    //      else if ( Hopper_Type == 5 )
-    //        duart.opto_drive(1, pia5.orb & 0x10, 0, 0);
-//          Byte value = pia5.orb;//(pia5.orb & 0x7f) | (pia5.cb2 << 7);
-          else if ( Hopper_Type == 6) {
-            hoppr1.motordrive(pia5.orb & 0x10);
-            hoppr2.motordrive(pia5.orb & 0x20);
-/*
-            if (!hoppr1.motorread(1))
-              hoppr1.stopcoin();
-            if (!hoppr2.motorread(1))
-              hoppr2.stopcoin();
-*/
-}
-  switch ( Reel_Type ) {
-    case 0:
-      if ( Hopper_Type == 0 )
-        meter.write(meterport);
-      else
-        meter.write(meterport & 0xf);
-      break;
-    case 1:
-      if ( MonitorActive )
-        IOMonitor->UpdateReel3(meterport, reel.pos[4], 0);
-      if ( meterport )
-        reel.write_5a(meterport);
-      break;
-    case 2:
-      if ( MonitorActive )
-        IOMonitor->UpdateReel3(meterport, reel.pos[4], reel.pos[5]);
-      if ( meterport )
-        reel.write_6(meterport);
-      break;
-    case 3:
-      if ( MonitorActive )
-        IOMonitor->UpdateReel3(meterport, 0, reel.pos[4]);
-      if ( meterport & 0xf0 )
-        reel.state(meterport >> 4, 4);
-      if ( meterport )
-        meter.write(meterport & 0x0f);
-      break;
-    case 4:
-      if ( MonitorActive )
-        IOMonitor->UpdateReel3(meterport, 0, reel.pos[4]);
-      if ( meterport )
-        reel.state((meterport>>2)&0xf,4);
-      break;
-    case 5:
-      if ( meterport ) {
-        reel.state( (((meterport & 0x80) >> 4) + ((meterport & 0x20) >> 3) + ((meterport & 0x8) >> 2) + (meterport & 1)) & 0xf, 0);
-      }
-      break;
-    case 6:
-      if ( meterport ) {
-        reel.state( meterport >> 4, 4);
-      }
-  }
-  if ( reel.changed[4] || reel.changed[5] || reel.changed[0] )
-//    if ( !parent->reeltimer )
-//      parent->reeltimer = 200;
-    parent->do_reel();
 }
 //---------------------------------------------------------------------------
 
@@ -1127,16 +966,6 @@ int __fastcall TMPU4::getmemory(int address)
   return board.memory[address];
 }
 //---------------------------------------------------------------------------
-int __fastcall TMPU4::getstack(void)
-{
-  return board.s.w.l;
-}
-//---------------------------------------------------------------------------
-int __fastcall TMPU4::getstacktop(void)
-{
-  return 0x7ff;
-}
-//---------------------------------------------------------------------------
 void __fastcall TMPU4::setmemory(int address, Byte value)
 {
   if ( address > 0x800 )
@@ -1149,7 +978,7 @@ void __fastcall TMPU4::setmemory(int address, Byte value)
 int __fastcall TMPU4::dasm(int pc, char *buffer)
 {
 
-  return board.dasm(pc,board.page,buffer);
+  return board.dasm(pc,buffer);
 
 }
 //---------------------------------------------------------------------------

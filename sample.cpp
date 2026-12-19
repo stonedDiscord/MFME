@@ -4,6 +4,7 @@
 
 #include <stdio.h>
 #include "sample.h"
+#include "diag.h"
 #include "system.h"
 #include "mmsystem.h"
 #include "dsound.h"
@@ -98,7 +99,6 @@ int playing[10];
     LPDIRECTSOUNDBUFFER         tune[200];
     LPDIRECTSOUNDBUFFER         soundbuff;
     LPDIRECTSOUNDBUFFER         soundbuff2;
-    LPDIRECTSOUNDBUFFER         soundbuff3;
 //    LPDIRECTSOUNDBUFFER         sample1;
 //    LPDIRECTSOUNDBUFFER         sample2;
     DSBPOSITIONNOTIFY           rgdsbpn[2];
@@ -110,8 +110,7 @@ int playing[10];
         LPDIRECTSOUND lpDirectSound,
         LPDIRECTSOUNDBUFFER *lplpDsb,
         DWORD freq,
-        DWORD length,
-        bool notify = false);
+        DWORD length);
     bool AppWriteDataToBuffer(
         LPDIRECTSOUNDBUFFER lpDsb,  // the DirectSound buffer
         DWORD dwOffset,             // our own write cursor
@@ -120,10 +119,12 @@ int playing[10];
     UPD7759voice ADPCMStatFlag;
     Byte lookup[8][256];
     TMemoryStream *tunes[200];
-    int ymz_rates[200];
-    int ymz_lookup[200];
-    int ymz_number;
     int rates[200];
+    int mpu5_lookup[200];
+    int mpu5_number;
+    int s4_rates[200];
+    int s4_lookup[200];
+    int s4_number;
     int ymz_curr_reg;
     unsigned int ymz_addr;
     TMemoryStream *sound; // Contains the whole ROM
@@ -131,7 +132,6 @@ int playing[10];
     unsigned char ymz_status;
     struct YMZVoice ymzvoices[8];
     int ymz_keyon_enable;
-    Byte  ymz_irqmask;
 
 //#define LOG_SOUND
 #ifdef LOG_SOUND
@@ -198,7 +198,6 @@ int loop;
     for ( loop = 0; loop < 10; loop++ )
       playing[loop] = 0;
     Stereo = false;
-    muted = false;
 }
 //---------------------------------------------------------------------------
 __fastcall Sample::~Sample(void)
@@ -238,21 +237,28 @@ DSBUFFERDESC dsbdesc;
         return FALSE;
 
  // Set primary buffer format
-
+ 
     if ( SetSampleRate(SampleRate) == false )
       return FALSE;
 
-//    lpdsbPrimary->SetVolume(0); // Too damn loud !
+    lpdsbPrimary->SetVolume(0);
     
     AppCreateBasicBuffer( lpds, &soundbuff, 64000, BUFFLEN1);
     soundbuff->Play(0,0,DSBPLAY_LOOPING);
     AppCreateBasicBuffer( lpds, &soundbuff2, 64000, BUFFLEN1);
     soundbuff2->Play(0,0,DSBPLAY_LOOPING);
-    AppCreateBasicBuffer( lpds, &soundbuff3, 64000, BUFFLEN1);
-    soundbuff3->Play(0,0,DSBPLAY_LOOPING);
+//    AppCreateBasicBuffer( lpds, &sample1,16000, BUFFLEN2);
+//    sample1->Play(0,0,DSBPLAY_LOOPING);
+//    AppCreateBasicBuffer( lpds, &sample2,16000, BUFFLEN2);
+//    sample2->Play(0,0,DSBPLAY_LOOPING);
+//    play1 = play2 = NULL;
+//    notify = func;
     m_writePos = 0;
     m_writePos2 = 0;
-    m_writePos3 = 0;
+//    s1_writePos = 0;
+//    s2_writePos = 0;
+//    changed1 = false;
+//    changed2 = false;
       new Twomdone(false);   // For M1a remove ***********
 #ifdef LOG_SOUND
     stream = fopen("sound.txt", "w+");
@@ -285,8 +291,7 @@ int rate;
       sound->Position = count * 4;
       sound->Read( bp, 3);
       address = (bp[0] << 16) + (bp[1] << 8) + bp[2];
-//      rate = (16 - ((bp[0] & 0xc0) >> 4)) * 1000;
-      rate = Rate;
+      rate = (16 - ((bp[0] & 0xc0) >> 4)) * 1000;
       address &= 0x1fffff;
       Size = 0;
       Reallength = 0;
@@ -326,7 +331,7 @@ int rate;
         Length[count] = Size;
         ptr->Position = 0;
 //        samples[count] = ptr;
-        if ( AppCreateBasicBuffer( lpds, &tune[count],rate ? rate : Rate, Size, true) )
+        if ( AppCreateBasicBuffer( lpds, &tune[count],rate ? rate : Rate, Size) )
             AppWriteDataToBuffer( tune[count], 0, (unsigned char *)ptr->Memory, Size);
         rates[count] = rate ? rate : Rate;
       } else
@@ -334,10 +339,6 @@ int rate;
       tunes[count] = ptr;
 //      rates[count] = Rate;
 //      delete ptr;
-    }
-    if ( muted ) {
-      muted = !muted;
-      Mute();
     }
   }
 }
@@ -462,8 +463,7 @@ bool AppCreateBasicBuffer(
         LPDIRECTSOUND lpDirectSound,
         LPDIRECTSOUNDBUFFER *lplpDsb,
         DWORD freq,
-        DWORD length,
-        bool notify)
+        DWORD length)
 {
     WAVEFORMATEX wfx;
     DSBUFFERDESC dsbdesc;
@@ -480,13 +480,8 @@ bool AppCreateBasicBuffer(
     memset(&dsbdesc, 0, sizeof(DSBUFFERDESC)); // Zero it out. 
     dsbdesc.dwSize = sizeof(DSBUFFERDESC); 
     // Need default controls (pan, volume, frequency).
-    dsbdesc.dwFlags =  DSBCAPS_CTRLFREQUENCY | DSBCAPS_CTRLPAN | DSBCAPS_CTRLVOLUME;
-    if ( notify ) {
-        dsbdesc.dwFlags |= DSBCAPS_CTRLPOSITIONNOTIFY;
-        dsbdesc.dwFlags |= DSBCAPS_LOCSOFTWARE;
-    } else {
-        dsbdesc.dwFlags |= DSBCAPS_GETCURRENTPOSITION2;
-    }
+    dsbdesc.dwFlags = DSBCAPS_CTRLPOSITIONNOTIFY | DSBCAPS_GETCURRENTPOSITION2 |
+      DSBCAPS_CTRLFREQUENCY | DSBCAPS_LOCSOFTWARE | DSBCAPS_CTRLPAN | DSBCAPS_CTRLVOLUME;
     // 3-second buffer.
     dsbdesc.dwBufferBytes = length;
     dsbdesc.lpwfxFormat = &wfx;
@@ -548,7 +543,7 @@ bool AppWriteDataToBuffer(
             return TRUE; 
         } 
     }
-    // Lock, Unlock, or Restore failed.
+    // Lock, Unlock, or Restore failed. 
     return FALSE; 
 }
 //---------------------------------------------------------------------------
@@ -645,37 +640,141 @@ HRESULT hRes;
   if (m_writePos2 >= BUFFLEN1) m_writePos2 -= BUFFLEN1;
 }
 //---------------------------------------------------------------------------
-void __fastcall Sample::UpdateSoundBuff3(void (__closure *func)(short *,int, unsigned int), unsigned int cycles)
+void __fastcall Sample::UpdateSample1(void)
 {
-DWORD	playPos,unusedWriteCursor;
+/*DWORD	playPos,WriteCursor;
 DWORD	writeLen;
 LPVOID	p1,p2;
 DWORD	l1,l2;
 HRESULT hRes;
+int len, len2;
 
-  hRes = soundbuff3->GetCurrentPosition(&playPos,&unusedWriteCursor);
+  hRes = sample1->GetCurrentPosition(&playPos,&WriteCursor);
   if (hRes != DS_OK) playPos = 0;
 
-  if (m_writePos3 < playPos)
-    writeLen = playPos - m_writePos3;
-  else
-    writeLen = BUFFLEN1 - (m_writePos3 - playPos);
+//  if (changed1) {
+//    changed1 = false;
+//    s1_writePos = WriteCursor;
+//  }
 
-  while (DS_OK != soundbuff3->Lock(m_writePos3,writeLen,&p1,&l1,&p2,&l2,0))
+  if (s1_writePos < playPos)
+    writeLen = playPos - s1_writePos;
+  else
+    writeLen = BUFFLEN2 - (s1_writePos - playPos);
+
+  while (DS_OK != sample1->Lock(s1_writePos,writeLen,&p1,&l1,&p2,&l2,0))
   {
-    soundbuff3->Restore();
-    soundbuff3->Play(0, 0, DSBPLAY_LOOPING);
+    sample1->Restore();
+    sample1->Play(0, 0, DSBPLAY_LOOPING);
   }
 
-  if ((p1) && (l1>0))
-    func((short *)p1,l1/2, cycles);
-  if ((p2) && (l2>0))
-    func((short *)p2,l2/2, cycles);
+  if ( play1 ) {
+    if ((p1) && (l1>0)) {
+      len = l1;
+      len2 = l1;
+      if ( len > length1 )
+        len = length1;
+      memcpy( p1, play1, len);
+      play1 += len;
+      length1 -= len;
+      if ( len2 > len )
+        memset( ((char *)p1) + len, 0, len2 - len );
+    }
+    if ((p2) && (l2>0)) {
+      len = l2;
+      len2 = l2;
+      if ( len > length1 )
+        len = length1;
+      memcpy( p2, play1, len);
+      play1 += len;
+      length1 -= len;
+      if ( len2 > len )
+        memset( ((char *)p2) + len, 0, len2 - len );
+    }
+  } else {
+    if ((p1) && (l1>0))
+      memset(p1, 0, l1);
+    if ((p2) && (l2>0))
+      memset(p2 ,0, l2);
+  }
 
-  soundbuff3->Unlock(p1,l1,p2,l2);
-  m_writePos3 += writeLen;
+  sample1->Unlock(p1,l1,p2,l2);
+  s1_writePos += writeLen;
 
-  if (m_writePos3 >= BUFFLEN1) m_writePos3 -= BUFFLEN1;
+  if (s1_writePos >= BUFFLEN2) s1_writePos -= BUFFLEN2;
+  if ( length1 == 0 ) {
+    play1 = NULL;
+    notify(0);
+  } */
+}
+//---------------------------------------------------------------------------
+void __fastcall Sample::UpdateSample2(void)
+{
+/*DWORD	playPos,WriteCursor;
+DWORD	writeLen;
+LPVOID	p1,p2;
+DWORD	l1,l2;
+HRESULT hRes;
+int len, len2;
+
+  hRes = sample2->GetCurrentPosition(&playPos,&WriteCursor);
+  
+  if (hRes != DS_OK) playPos = 0;
+
+//  if (changed2) {
+//    changed2 = false;
+//    s2_writePos = WriteCursor;
+//  }
+
+  if (s2_writePos < playPos)
+    writeLen = playPos - s2_writePos;
+  else
+    writeLen = BUFFLEN2 - (s2_writePos - playPos);
+
+  while (DS_OK != sample2->Lock(s2_writePos,writeLen,&p1,&l1,&p2,&l2,0))
+  {
+    sample2->Restore();
+    sample2->Play(0, 0, DSBPLAY_LOOPING);
+  }
+
+  if ( play2 ) {
+    if ((p1) && (l1>0)) {
+      len = l1;
+      len2 = l1;
+      if ( len > length2 )
+        len = length2;
+      memcpy( p1, play2, len);
+      play2 += len;
+      length2 -= len;
+      if ( len2 > len )
+        memset( (char *)p1 + len, 0, len2 - len );
+    }
+    if ((p2) && (l2>0)) {
+      len = l2;
+      len2 = l2;
+      if ( len > length2 )
+        len = length2;
+      memcpy( p2, play2, len);
+      play2 += len;
+      length2 -= len;
+      if ( len2 > len )
+        memset( (char *)p2 + len, 0, len2 - len );
+    }
+  } else {
+    if ((p1) && (l1>0))
+      memset(p1, 0, l1);
+    if ((p2) && (l2>0))
+      memset(p2 ,0, l2);
+  }
+
+  sample2->Unlock(p1,l1,p2,l2);
+  s2_writePos += writeLen;
+
+  if (s2_writePos >= BUFFLEN2) s2_writePos -= BUFFLEN2;
+  if ( length2 == 0 ) {
+    play2 = NULL;
+    notify(1);
+  } */
 }
 //---------------------------------------------------------------------------
 void __fastcall Sample::ClearBuffer(void)
@@ -722,10 +821,56 @@ int i;
 //  Stop();
   DeleteTunes();
 
+  /*  sample1->Stop();
+
+  while (DS_OK != sample1->Lock(0,BUFFLEN2,&p1,&l1,&p2,&l2,0))
+  {
+    sample1->Restore();
+  }
+
+  if ((p1) && (l1>0))
+    memset(p1, 0, l1);
+  if ((p2) && (l2>0))
+    memset(p2 ,0, l2);
+
+  sample1->Unlock(p1,l1,p2,l2);
+
+  sample1->Play(0,0,DSBPLAY_LOOPING);
+
+  sample2->Stop();
+
+  while (DS_OK != sample2->Lock(0,BUFFLEN2,&p1,&l1,&p2,&l2,0))
+  {
+    sample2->Restore();
+  }
+
+  if ((p1) && (l1>0))
+    memset(p1, 0, l1);
+  if ((p2) && (l2>0))
+    memset(p2 ,0, l2);
+
+  sample2->Unlock(p1,l1,p2,l2);
+
+  sample2->Play(0,0,DSBPLAY_LOOPING);
+*/
 }
 //---------------------------------------------------------------------------
 void __fastcall Sample::Stop(void)
 {
+/*int count;
+
+  play1 = NULL;
+  play2 = NULL;
+
+  for ( count = 0; count < 120; count++ ) {
+    if ( samples[count] ) {
+      delete samples[count];
+      samples[count] = NULL;
+    }
+    Length[count] = 0;
+  } */
+  sprintf(buffer, "stopping sound");
+  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
   if ( playing[0] )
     tune[playing[0]]->Stop();
   if ( playing[1] )
@@ -735,6 +880,8 @@ void __fastcall Sample::Stop(void)
 void __fastcall Sample::PlaySample(int nbr)
 {
   if ( tune[nbr] ) {
+  sprintf(buffer, "playing sound %02x", nbr);
+  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
     tune[nbr]->SetCurrentPosition(0);
     tune[nbr]->Play(0, 0, 0);
   }
@@ -766,14 +913,20 @@ DWORD tickcount;
 
   fprintf(stream,"%08d Play sample %d Chan %d\r\n", tickcount, nbr, Channel);
 #endif
+  sprintf(buffer, "Play sound nbr= %02x, chan= %d", nbr, Channel);
+  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
   if ( nbr == 0 ) {
     if ( playing[0] ) {
+  sprintf(buffer, "stopping sound 0");
+  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       tune[playing[0]]->Stop();
       playing[0] = 0;
       }
     if ( Fruit )
       Fruit->samplefinished(0);
     if ( playing[1] ) {
+  sprintf(buffer, "stopping sound 1");
+  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       tune[playing[1]]->Stop();
       playing[1] = 0 ;
       }
@@ -781,6 +934,8 @@ DWORD tickcount;
       Fruit->samplefinished(1);
   } else {
     if ( playing[Channel] ) {
+  sprintf(buffer, "stopping sound bychan %d", Channel);
+  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       tune[playing[Channel]]->Stop();
       playing[Channel] = 0 ;
     }
@@ -815,6 +970,8 @@ DWORD tickcount;
       tune[nbr]->SetCurrentPosition(0);
       tune[nbr]->Play(0, 0, 0);
       playing[Channel] = nbr;
+  sprintf(buffer, "playing chan %d", Channel);
+  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
     }
 }
 //---------------------------------------------------------------------------
@@ -855,9 +1012,6 @@ int page;
 int nbrsamples = 1;
 int zeros;
 int myrate;
-int repeat = 0;
-int repeat_offset;
-bool valid_header;
 
   if ( SoundList->Count ) {
     file_ptr = new TMemoryStream();
@@ -870,15 +1024,12 @@ bool valid_header;
     delete file_ptr;
     for ( pages = 0; pages < 4; pages++ ) { // Scan pages
       page = pages * 0x20000;
-      if ( page >= Sound->Size )
-        break;
       Sound->Position = page;
       Sound->Read( &samples, 1);
       Sound->Read( &header, 4);
       if ((header != 0x5569A55A) || (samples == 0))
         return;
       for ( count = 0; count <= samples; count++ ) {
-        repeat = 0;
         myrate = rate;
         Sound->Position = page + 5 + count * 2;
         Sound->Read( bp, 2);
@@ -895,62 +1046,18 @@ bool valid_header;
         Sound->Position = page + address;
         Size = 0;
         ADPCMStatFlag.signal==0;
-        ADPCMStatFlag.step=0; // 15 ?
+        ADPCMStatFlag.step=15;
         ADPCMStatFlag.last=0;
         ptr = new TMemoryStream();
         Sound->Read( &value, 1); // Start Byte
-        valid_header = false;
         do {
-          if ( repeat ) {
-            repeat--;
-            Sound->Position = repeat_offset;
-          }
           Sound->Read( &value, 1);
           zeros = 0;
-          switch ( value & 0xc0 ) {
-            case 0: // Silence
-              if ( ( value & 0x3f ) == 0 && valid_header )
-                Sound->Position = endaddr;
-              else {
-                // Generate value & 0x3f's worth of silence
-                valid_header = true;
-                int silence_length = ( value & 0x3f ) * 20;
-                ADPCMStatFlag.signal==0;
-                ADPCMStatFlag.step=0; // 15 ?
-                ADPCMStatFlag.last=0;
-                for ( int i = 0; i < silence_length; i++ ) {
-                  NECDecode(0, &ADPCMStatFlag);
-                  NECDecode(0, &ADPCMStatFlag);
-                  sample = ADPCMStatFlag.signal;
-                  ptr->Write(&sample, 2);
-                  Size += 2;
-                }
-              }
-              nibbles = 0;
-              break;
-            case 0x40:  // 256 Nibbles
-              if (myrate == 0)
-                myrate = 160000 / ((value & 0x3f) + 1);
-              nibbles = 256;
-              valid_header = true;
-              break;
-            case 0x80: // n Nibbles
-              if (myrate == 0)
-                myrate = 160000 / ((value & 0x3f) + 1);
-              Sound->Read( &value, 1);
-              nibbles = value + 1;
-              valid_header = true;
-              break;
-            case 0xc0: // Repeat Loop
-              repeat = (value & 0x7) + 1;
-              repeat_offset = Sound->Position;
-              valid_header = true;
-              break;
-          }
-/*          while ( (value & 0xc0) == 0 && zeros < 2 ) {
+          while ( (value & 0xc0) == 0 && zeros < 2 ) {
             Sound->Read( &value, 1);
             zeros++;
           }
+
           if ( (value & 0xc0) == 0xc0 || zeros == 2 )
             break;
           if ( value & 0x80 ) {
@@ -963,7 +1070,7 @@ bool valid_header;
               myrate = 160000 / ((value & 0x1f) + 1);
             nibbles = 256;
           } else
-            nibbles = 0;   */
+            nibbles = 0;
           if ( nibbles ) {
             nibblecount = 0;
             while ( nibblecount < nibbles ) {
@@ -983,7 +1090,7 @@ bool valid_header;
         if ( Size > 0 ) {
           Length[nbrsamples] = Size;
           ptr->Position = 0;
-          if ( AppCreateBasicBuffer( lpds, &tune[nbrsamples], myrate, Size, true) )
+          if ( AppCreateBasicBuffer( lpds, &tune[nbrsamples], myrate, Size) )
             AppWriteDataToBuffer( tune[nbrsamples], 0, (unsigned char *)ptr->Memory, Size);
         } else
           Length[nbrsamples] = 0;
@@ -994,10 +1101,6 @@ bool valid_header;
         nbrsamples++;
 //        delete ptr;
       }
-    }
-    if ( muted ) {
-      muted = !muted;
-      Mute();
     }
   }
 }
@@ -1046,12 +1149,11 @@ int __fastcall Sample::Playing(int nbr)
 {
 unsigned long status;
 
-  if ( tune[nbr] && tune[nbr]->GetStatus(&status) == DS_OK ) {
+  if ( tune[nbr]->GetStatus(&status) == DS_OK )
     if ( status & DSBSTATUS_BUFFERLOST )
       printf("Buffer %d lost\r\n", nbr);
     if ( status & DSBSTATUS_PLAYING )
       return 1;
-  }
   return 0;
 }
 //---------------------------------------------------------------------------
@@ -1074,6 +1176,122 @@ int length;
   ptr->SaveToFile(Filename);
   delete ptr;
 }
+//---------------------------------------------------------------------------
+void __fastcall Sample::LoadMPU5Sound(unsigned char *ptr, int length)
+{
+TMemoryStream *tune_ptr;
+int count, sample_length;
+unsigned char *ptr2;
+int loop;
+short sample;
+unsigned char *start = ptr;
+struct adpcm_status stat;
+int number, rate;
+
+  number = 0;
+  mpu5_number = 0;
+  for ( count = 0; count < length; count++ ) {
+    if ( !memcmp( ptr, "SAMP", 4) &&
+         ((ptr[4] == 0x01 && ptr[5] == 0x00) || (ptr[4] == 0x00 && ptr[5] == 0x01)) )  {
+      ptr2 = ptr;
+      ptr2+=6;
+//      blocks[Number] = ptr2 - Memory;
+      sample_length = (ptr2[0] << 24) + (ptr2[1] << 16) + (ptr2[2]<<8) + ptr2[3];
+      ptr2+=4;
+      rate = (ptr2[0] << 8) + ptr2[1];
+      ptr2+=6;
+      mpu5_lookup[number] = ptr2 - start;
+      tune_ptr = new TMemoryStream();
+      tune_ptr->SetSize(sample_length*2);
+      adpcm_init( &stat);
+      for ( loop = 0; loop < sample_length/2; loop++ ) {
+        sample = 8 * adpcm_decode( (*ptr2 >> 4) & 0xF, &stat);
+        tune_ptr->Write( &sample, 2);
+        sample = 8 * adpcm_decode( *ptr2 & 0xF, &stat);
+        tune_ptr->Write( &sample, 2);
+        ptr2++;
+        ptr++;
+      }
+      Length[number] = sample_length*2;
+      tune_ptr->Position = 0;
+      if ( AppCreateBasicBuffer( lpds, &tune[number],rate, sample_length*2) )
+        AppWriteDataToBuffer( tune[number], 0, (unsigned char *)tune_ptr->Memory, sample_length*2);
+      tunes[number] = tune_ptr;
+      rates[number] = rate;
+      RealLength[number] = sample_length*2;
+      number++;
+    }
+    ptr++;
+  }
+  mpu5_number = number;
+}
+//---------------------------------------------------------------------------
+
+void __fastcall Sample::PlayMPU5sample(int address, int channel)
+{
+  HRESULT hr;
+  channel--;
+  if ( channel < 6 ) {
+    for ( int i = 0; i < mpu5_number; i++ )
+      if ( address == mpu5_lookup[i] ) {
+        if ( buf_tune[channel] )
+          buf_tune[channel]->Release();
+        hr = IDirectSound_DuplicateSoundBuffer( lpds, tune[i], &buf_tune[channel]);
+        if (hr != DS_OK) {
+          sprintf(buffer, "Failed to duplicate buffer %ld", hr);
+          DataWindow->AddMessage((AnsiString)buffer, 0xa0);
+        }
+        buf_tune[channel]->Play(0, 0, 0);
+        playing[channel] = i;
+        return;
+      }
+//    printf("Not found 0x%x\r\n", address);
+  } //else
+//    printf("Channel = %d\r\n", channel);
+}
+
+//---------------------------------------------------------------------------
+
+void __fastcall Sample::StopMPU5sample(int channel)
+{
+  channel--;
+  if ( channel < 6 ) {
+    if ( playing[channel] ) {
+      if ( buf_tune[channel] ) {
+        buf_tune[channel]->Stop();
+      }
+      playing[channel] = 0;
+    }
+  } //else
+//    printf("Channel = %d\r\n", channel);
+}
+//---------------------------------------------------------------------------
+
+void __fastcall Sample::StopAllMPU5sample(void)
+{
+  for ( int i = 1; i < 6; i++ )
+    StopMPU5sample(i);
+}
+
+//---------------------------------------------------------------------------
+
+int __fastcall Sample::StatusMPU5(void)
+{
+int result = 0;
+unsigned long PlayCursor = 0;
+
+  for ( int i = 0; i < 5; i++ ) {
+    if ( buf_tune[i] != NULL && playing[i] ) {
+      buf_tune[i]->GetStatus(&PlayCursor);
+      if ( PlayCursor & DSBSTATUS_PLAYING )
+        result |= ( 1 << i );
+      else
+        playing[i] = 0;
+    }
+  }
+  return result;
+}
+
 //---------------------------------------------------------------------------
 
 void __fastcall Sample::DeleteTunes(void)
@@ -1134,18 +1352,6 @@ void __fastcall Sample::Read24(TMemoryStream *tms, unsigned int *vtr)
    }
 }
 
-void __fastcall Sample::Read16(TMemoryStream *tms, unsigned short *vtr)
-{
-   unsigned char sc, lp;
-
-   *vtr=0;
-   for (lp=0; lp<2; lp++)
-   {
-      tms->Read(&sc, 1);
-      *vtr=*vtr+(sc << (8*(1-lp)));
-   }
-}
-
 void __fastcall Sample::ymz280b_initadpcm(void)
 {
 	int nib;
@@ -1185,7 +1391,7 @@ short __fastcall Sample::ymz280b_decode(struct YMZ280BVoice *voice, unsigned cha
 	return signal;
 }
 
-void __fastcall Sample::LoadYMZSound(TStringList *SoundList, int volume)
+void __fastcall Sample::LoadScorp4Sound(TStringList *SoundList, int volume)
 {
 TMemoryStream *file_ptr, *ptr;
 int count;
@@ -1194,7 +1400,6 @@ struct YMZ280BVoice YMZVoice;
 int nbrsamples = 1;
 unsigned char data;
 short vsampl1, vsampl2;
-unsigned short wdata;
 
   if ( SoundList->Count ) {
     file_ptr = new TMemoryStream();
@@ -1207,28 +1412,18 @@ unsigned short wdata;
     delete file_ptr;
 
     sound->Position = 0;
-    for (count=0; count<250; count++) {
-        Read16(sound, &wdata);
-        ymz_rates[nbrsamples] = (((wdata & 0xff00) >> 8) / 6) * 1000;
+    Read32(sound, &buffptr);
+    sound->Position=(buffptr+53);
+    for (count=0; count<128; count++) {
+        Read24(sound, &buffptr);
+        s4_lookup[nbrsamples] = buffptr; // Found start address
+        Read32(sound, &buffptr);
+        Read32(sound, &buffptr);
         sound->Read(&data, 1);
-        buffptr = (data << 16);
-        sound->Read(&data, 1);
-        sampptr = (data << 16);
-        sound->Read(&data, 1);
-        buffptr |= (data << 8);
-        sound->Read(&data, 1);
-        sampptr |= (data << 8);
-        sound->Read(&data, 1);
-        buffptr |= data;
-        sound->Read(&data, 1);
-        sampptr |= data;
-
-        if ((sampptr == 0) || (buffptr == 0))
-          break;
-
-        ymz_lookup[nbrsamples] = buffptr; // Found start address
-        Length[nbrsamples] = sampptr - ymz_lookup[nbrsamples];
-        sound->Position = sound->Position + 8;
+        Read24(sound, &buffptr);
+        Length[nbrsamples] = buffptr - s4_lookup[nbrsamples];
+        Read24(sound, &buffptr);
+        s4_rates[nbrsamples] = ((buffptr & 0xff00) >> 8) * 1000; // 1000
 
         // Set up the next sample buffer
         ptr = new TMemoryStream();
@@ -1239,7 +1434,7 @@ unsigned short wdata;
         YMZVoice.step = 0x7f;
         keeppos = sound->Position;
 
-        sound->Position = ymz_lookup[nbrsamples];
+        sound->Position = s4_lookup[nbrsamples];
 
         for (sampptr = 0; sampptr < Length[nbrsamples]; sampptr++) {
             sound->Read(&data, 1);
@@ -1251,7 +1446,7 @@ unsigned short wdata;
 
         Length[nbrsamples] *= 2;
         ptr->Position = 0;
-        if ( AppCreateBasicBuffer( lpds, &tune[nbrsamples], ymz_rates[nbrsamples], Length[nbrsamples] * 2, true) )
+        if ( AppCreateBasicBuffer( lpds, &tune[nbrsamples], s4_rates[nbrsamples], Length[nbrsamples] * 2) )
           AppWriteDataToBuffer( tune[nbrsamples], 0, (unsigned char *)ptr->Memory, Length[nbrsamples] * 2);
         tunes[nbrsamples] = ptr;
         RealLength[nbrsamples] = Length[nbrsamples];
@@ -1260,13 +1455,12 @@ unsigned short wdata;
         sound->Position=keeppos;
 
         // Last Sample?
-        //if (buffptr & 0xff)
-        //    break;
+        if (buffptr & 0xff)
+            break;
 
         nbrsamples++;
     }
   }
-  nbrsamples = nbrsamples;
 }
 
 void __fastcall Sample::ymz280b_reset(void)
@@ -1285,6 +1479,8 @@ void __fastcall Sample::ymz280b_reset(void)
 void __fastcall Sample::ymz280b_writereg(int regnum)
 {
   ymz_curr_reg = regnum;
+//          sprintf(buffer, "Reg %x", regnum);
+//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
 }
 
 void __fastcall Sample::ymz_start(int channum)
@@ -1293,26 +1489,33 @@ void __fastcall Sample::ymz_start(int channum)
   HRESULT hr;
 
   for (loop = 0; loop < 200; loop++) {
-    if ( ymzvoices[channum].start && ((ymzvoices[channum].start/2) == ymz_lookup[loop])) {
+    if ( ymzvoices[channum].start && ((ymzvoices[channum].start/2) == s4_lookup[loop])) {
       ymzvoices[channum].tunenum = loop;
       if ( buf_tune[channum] )
         buf_tune[channum]->Release();
       hr = IDirectSound_DuplicateSoundBuffer( lpds, tune[loop], &buf_tune[channum]);
+      if (hr != DS_OK) {
+        sprintf(buffer, "Failed to duplicate buffer %ld", hr);
+        DataWindow->AddMessage((AnsiString)buffer, 0xa0);
+      }
       //buf_tune[channum] = tune[loop];
       if ( Stereo )
         hr = buf_tune[channum]->SetPan((ymzvoices[channum].pan - 8) * 1200);
       else
         hr = buf_tune[channum]->SetPan(0);
-      if ( !muted )
-        hr = buf_tune[channum]->SetVolume((255 - ymzvoices[channum].vol) * -2);
-      else
-        hr = buf_tune[channum]->SetVolume(DSBVOLUME_MIN);
+      hr = buf_tune[channum]->SetVolume((255 - ymzvoices[channum].vol) * -2);
+      if (hr != DS_OK) {
+        sprintf(buffer, "Failed to set pan %ld", hr);
+        DataWindow->AddMessage((AnsiString)buffer, 0xa0);
+      }
       buf_tune[channum]->Stop();
       buf_tune[channum]->SetCurrentPosition(0);
       if (ymzvoices[channum].looping)
         buf_tune[channum]->Play(0, 0, DSBPLAY_LOOPING);
       else
         buf_tune[channum]->Play(0, 0, 0);
+//      sprintf(buffer, "start tune %d chan %d pan %d", loop, channum, ymzvoices[channum].pan);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xa0);
       break;
     }
   }
@@ -1320,6 +1523,8 @@ void __fastcall Sample::ymz_start(int channum)
 
 void __fastcall Sample::ymz_stop(int channum)
 {
+//  sprintf(buffer, "stopping chan %d", channum);
+//  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
   ymzvoices[channum].playing = 0;
   if (buf_tune[channum] != NULL)
     buf_tune[channum]->Stop();
@@ -1330,6 +1535,8 @@ void __fastcall Sample::ymz280b_writedata(unsigned char data)
   struct YMZVoice *thisvoice;
   int i;
 
+//  sprintf(buffer, "Data %x", data);
+//  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
 	/* lower registers follow a pattern */
   if (ymz_curr_reg < 0x80) {
     thisvoice = &ymzvoices[(ymz_curr_reg >> 2) & 7];
@@ -1345,6 +1552,8 @@ void __fastcall Sample::ymz280b_writedata(unsigned char data)
           if (!thisvoice->keyon && (data & 0x80) && ymz_keyon_enable) {
             thisvoice->playing = 1;
             ymz_start((ymz_curr_reg >> 2) & 7);
+//                    sprintf(buffer, "Kicked off sample %d", (ymz_curr_reg >> 2)&7);
+//                    DataWindow->AddMessage((AnsiString)buffer, 0xb0);
 					//thisvoice->position = thisvoice->start;
 					//thisvoice->signal = thisvoice->loop_signal = 0;
 					//thisvoice->step = thisvoice->loop_step = 0x7f;
@@ -1353,19 +1562,18 @@ void __fastcall Sample::ymz280b_writedata(unsigned char data)
           if (thisvoice->keyon && !(data & 0x80) && !thisvoice->looping) {
             thisvoice->playing = 0;
             ymz_stop((ymz_curr_reg >> 2) & 7);
+//                    sprintf(buffer, "Terminated sample %d", (ymz_curr_reg >> 2)&7);
+//                    DataWindow->AddMessage((AnsiString)buffer, 0xb0);
 //					chip->status_register &= ~(1 << ((chip->current_register >> 2) & 7));
-//					chip->status_register |= (1 << ((chip->current_register >> 2) & 7));
           }
           thisvoice->keyon = (data & 0x80) >> 7;
           break;
         case 0x02:		/* total level */
           thisvoice->vol = data;
           if (buf_tune[(ymz_curr_reg >> 2) & 7] != NULL)
-            if ( !muted )
-              buf_tune[(ymz_curr_reg >> 2) & 7]->SetVolume((255 - thisvoice->vol) * -2);
-            else
-              buf_tune[(ymz_curr_reg >> 2) & 7]->SetVolume(DSBVOLUME_MIN);
-
+            buf_tune[(ymz_curr_reg >> 2) & 7]->SetVolume((255 - thisvoice->vol) * -2);
+//                sprintf(buffer, "sample level %d", data);
+//                DataWindow->AddMessage((AnsiString)buffer, 0xb0);
           break;
         case 0x03:		/* pan */
           thisvoice->pan = data & 0x0f;
@@ -1414,24 +1622,31 @@ void __fastcall Sample::ymz280b_writedata(unsigned char data)
     switch (ymz_curr_reg) {
       case 0x84:		/* rom address high */
         ymz_addr = (ymz_addr & 0x00ffff) | (data << 16);
+//        sprintf(buffer, "Reg 0x84 data %x", data);
+//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
         break;
       case 0x85:		/* rom address middle */
         ymz_addr = (ymz_addr & 0xff00ff) | (data << 8);
+//        sprintf(buffer, "Reg 0x85 data %x", data);
+//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
         break;
       case 0x86:		/* rom address low */
         ymz_addr = (ymz_addr & 0xffff00) | data;
-        break;
-      case 0xfe:   // IRQ Mask
-        ymz_irqmask = data;
+//        sprintf(buffer, "Reg 0x86 data %x", data);
+//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
         break;
       case 0xff:		/* IRQ enable, test, etc */
         if (ymz_keyon_enable && !(data & 0x80)) {
+//                    sprintf(buffer, "Stopped all samples");
+//                    DataWindow->AddMessage((AnsiString)buffer, 0xb0);
           for (i = 0; i < 8; i++) {
             ymzvoices[i].playing = 0;
             ymz_stop(i);
           }
         }
         if (!ymz_keyon_enable && (data & 0x80)) {
+//                    sprintf(buffer, "Kicked off all samples");
+//                    DataWindow->AddMessage((AnsiString)buffer, 0xa0);
           for (i = 0; i < 8; i++) {
           if (ymzvoices[i].keyon && ymzvoices[i].looping) {
             ymzvoices[i].playing = 1;
@@ -1458,6 +1673,8 @@ int __fastcall Sample::ymz280b_readstatus(void)
          if (!(PlayCursor & DSBSTATUS_PLAYING)) {
           ymz_status |= (1 << loop);
           ymzvoices[loop].playing = 0;
+//          sprintf(buffer, "tune stopped chan %d", loop);
+//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
          }
      }
   }
@@ -1467,29 +1684,12 @@ int __fastcall Sample::ymz280b_readstatus(void)
   return dat;
 }
 
-int __fastcall Sample::ymz280b_checkirq(void)
-{
-  int loop;
-  unsigned long PlayCursor;
-  unsigned char dat;
-
-  dat = 0;
-  for (loop = 0; loop < 8; loop ++) {
-     if ((buf_tune[loop] != NULL) && (ymzvoices[loop].playing)) {
-         buf_tune[loop]->GetStatus(&PlayCursor);
-         if (!(PlayCursor & DSBSTATUS_PLAYING)) {
-          dat |= (1 << loop);
-         }
-     }
-  }
-
-  return dat & ymz_irqmask;
-}
-
 int __fastcall Sample::ymz280b_readdata(void)
 {
   unsigned char dat = 0;
 
+//          sprintf(buffer, "Sound read @ %x", ymz_addr);
+//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
   if ( sound ) {
     sound->Position = ymz_addr;
     sound->Read(&dat, 1);
@@ -1507,28 +1707,4 @@ void __fastcall Sample::SetStereo(int Astereo)
 {
   Stereo = Astereo;
 }
-
-bool __fastcall Sample::Mute()
-{
-int volume;
-
-  if ( !muted )
-    volume = DSBVOLUME_MIN;
-  else
-    volume = 0;
-  soundbuff->SetVolume(volume);
-  soundbuff2->SetVolume(volume);
-  for ( int i = 0; i < 200; i++ ) {
-    if ( tune[i] )
-      tune[i]->SetVolume(volume);
-  }
-  for ( int i = 0; i < 8; i++ ) {
-    if ( buf_tune[i] )
-      buf_tune[i]->SetVolume(volume);
-  }
-  muted = !muted;
-
-  return muted;
-}
-
 

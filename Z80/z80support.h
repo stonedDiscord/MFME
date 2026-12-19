@@ -12,18 +12,18 @@ public:
 	int tconst[4];              /* time constant */
 	int down[4];                /* down counter (clock mode only) */
 	int int_state[4];           /* interrupt status (for daisy chain) */
-        int prescaler[4];
-        int __fastcall      interrupt_check();
+  int prescaler[4];
+  int __fastcall      interrupt_check();
 
 public:
-  void __fastcall reset ();
-  void __fastcall w (int offset, int data);
-  int __fastcall r (int offset);
+  void __fastcall     reset ();
+  void __fastcall     w (int offset, int data);
+  int __fastcall      r (int offset);
   void __fastcall     tick(unsigned int cycles);
 
 /* Z80 DaisyChain control */
-  int __fastcall interrupt();
-  void __fastcall reti();
+  int __fastcall      interrupt();
+  void __fastcall     reti();
 };
 
 /*--------------------------------------------------------------------*/

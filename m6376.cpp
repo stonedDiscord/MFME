@@ -12,12 +12,15 @@
 #include "sample.h"
 #include "shared.h"
 
-//#define LOG_SOUND
+#define LOG_SOUND
 #ifdef LOG_SOUND
     FILE             *stream;
 #endif
 msm6376::msm6376()
 {
+#ifdef LOG_SOUND
+    stream = fopen("sound.txt", "w+");
+#endif
 	reset();
 }
 
@@ -30,14 +33,14 @@ msm6376::~msm6376()
 
 void msm6376::reset()
 {
+#ifdef LOG_SOUND
+    fprintf( stream, "Restting OKI\n");
+#endif
 	nar = 1;
     busy = 1;
     st = 1;
     latch = 0;
     playing[0] = playing[1] = -1;
-#ifdef LOG_SOUND
-    stream = fopen("sound.txt", "w+");
-#endif
 }
 
 void msm6376::update(void)
@@ -102,12 +105,6 @@ void msm6376::write_latch(Byte val)
 
 void msm6376::write_control(Byte val)
 {
-#ifdef LOG_SOUND
-DWORD tickcount;
-
-  tickcount = GetTickCount();
-
-#endif
   st_changed = false;
   ch2_changed = false;
   clk_changed = false;
@@ -116,20 +113,10 @@ DWORD tickcount;
   if ( (lastval & 0x1 ) != ( val & 0x1 ) ) {
     st = val & 1;
     st_changed = true;
-#ifdef LOG_SOUND
-    fprintf( stream, "%08d ST  %d Latch %d Nar %d Busy %d\n", tickcount, st, latch, nar, busy);
-    if ( st == 1 && ch2 == 1 )
-      fprintf( stream, "\n");
-#endif
   }
   if ( (lastval & 0x2 ) != ( val & 0x2 ) ) {
     ch2 = (val & 2) >> 1;
     ch2_changed = true;
-#ifdef LOG_SOUND
-    fprintf( stream, "%08d CH2 %d Latch %d Nar %d Busy %d\n", tickcount, ch2, latch, nar, busy);
-    if ( ch2 == 1 )
-      fprintf( stream, "\n");
-#endif
   }
   if ( (lastval & 0x20 ) != ( val & 0x20 ) ) {
     clk = (val & 0x20) >> 5;
@@ -142,6 +129,9 @@ DWORD tickcount;
 
 
   if ( clk_changed && !clk ) {
+#ifdef LOG_SOUND
+    fprintf( stream, "Vol Change Detect Dir=%01x\n", dir);
+#endif
     if ( dir ) {
       if ( volume < 32 )
         volume++;
@@ -153,6 +143,9 @@ DWORD tickcount;
 
   if ( ch2 && !ch2_changed && st_changed ) {
     if ( !st ) {
+#ifdef LOG_SOUND
+    fprintf( stream, "Latch 1 assigned = %02x\n", latch);
+#endif
       latch1 = latch;
       if ( HasSampledSound ) {
         if ( Sound->Details(latch1) ) {
@@ -173,6 +166,9 @@ DWORD tickcount;
 //            nar = 0;
 //            ((TMPU4 *)Fruit)->board.pia7.set_cb1(nar);
 //            pause = 100;
+#ifdef LOG_SOUND
+    fprintf( stream, "Latch 1 Playing = %02x\n", latch1);
+#endif
             tune = latch1;
             playing[channel] = tune;
             Fruit->do_wave();
@@ -197,9 +193,16 @@ DWORD tickcount;
 
   if ( !ch2 && st_changed ) {
     if ( !st ) {
-      if ( !pulses )
+      if ( !pulses ) {
+#ifdef LOG_SOUND
+    fprintf( stream, "Latch 2 assigned = %02x\n", latch);
+#endif
         latch2 = latch;
+      }
     } else {
+#ifdef LOG_SOUND
+    fprintf( stream, "Atten Detected = %02x\n", pulses);
+#endif
       pulses++;
       atten++;
       if ( pulses == 1 )
@@ -220,6 +223,9 @@ DWORD tickcount;
         }
         if ( playing[channel] == -1 || latch2 == 0 || Sound_Type != 3 ) {
 //          ((TMPU4 *)Fruit)->board.pia7.set_ca1(busy);
+#ifdef LOG_SOUND
+    fprintf( stream, "Playing Latch2 (atten= %02x) = %02x\n", atten, latch2);
+#endif
           playing[channel] = tune;
           Fruit->do_wave();
         } else {

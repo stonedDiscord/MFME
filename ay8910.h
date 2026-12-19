@@ -56,11 +56,13 @@ protected:
     int memory[1];
 // Initialisation functions
 
+protected:
+	void			 por(void);
+
 // Read and write functions
 public:
-    Byte    muted;
     int     porta, portb, porta_in, portb_in;
-    Byte    porta_changed, portb_changed;
+    bool    porta_changed, portb_changed;
     void    write_data(Byte d, Byte cs, Byte bdir, Byte bc1);
     void    _AYWriteReg(int r, int v);
     void    AYWriteReg(int r, int v);
@@ -72,11 +74,9 @@ public:
     void    AY8910_set_volume(int channel,int volume);
     void    build_mixer_table(void);
     void    AY8910_reset(void);
-    void    mute(Byte muted);
     void    set_RC_filter(int channel,int r1,int r2,int r3,int C);
     void    apply_RC_filter(int channel,short *buf,int len,int sample_rate);
 //    FILE    *fp;
-	void	reset(void);
     void __fastcall SaveToStream(Byte *&ptr);
     void __fastcall LoadFromStream(Byte *&ptr);
 

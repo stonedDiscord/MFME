@@ -56,15 +56,13 @@ private:
     Byte ipcr, opcr;
     Byte csra, csrb;
     Byte cra, crb;
-    Byte opr;
+    Byte acr, opr;
+    Byte ctur, ctlr;
     int prescaler;
-    bool toggle;
     int clk;
     bool RxA, RxB, TxA, TxB;
 
 public:
-    Byte acr;
-    Byte ctur, ctlr;
     Byte isr, imr, ivr;
     Byte ip, op;
     uint8 tba, tbb;

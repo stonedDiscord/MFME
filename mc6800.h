@@ -77,6 +77,8 @@ protected:
 // Processor registers
 public:
 
+typedef struct
+{
 	PAIR	ppc;			/* Previous program counter */
 	PAIR	pc; 			/* Program counter */
 	PAIR	s;				/* Stack pointer */
@@ -106,22 +108,23 @@ public:
 	UINT16	input_capture;	/* input capture        */
 
 	PAIR	timer_over;
+} m6800_Regs;
+    m6800_Regs m6800;
 
 private:
 
 
     void fetch_effective_address(void);
     void interrupt(void);
+    UINT32 RM16(UINT32);
+    void WM16(UINT32, PAIR *);
+    void check_timer_event(void);
     void trap( void );
 
 protected:
 	virtual int		execute(void);
-    void check_timer_event(void);
-    UINT32 RM16(UINT32);
-    void WM16(UINT32, PAIR *);
 
 public:
-	virtual    void	       reset(void);		// CPU reset
     int m6800_subtype;
 
                         mc6800();
@@ -376,66 +379,11 @@ void cpx_ix(void);
     unsigned m6800_get_reg(int regnum);
     void ENTER_INTERRUPT(UINT16 irq_vector);
 
-    virtual UINT8       read2(UINT16);
-    virtual void        write2(UINT16,UINT8);
-
+	void	   reset(void);		// CPU reset
     virtual    UINT8       read(UINT16) = 0;
     virtual    void        write(UINT16,UINT8) = 0;
 //    Byte        fetch();
 
 };
 
-class mc6803 : public mc6800
-{
-public:
-    UINT8          p1ddr;
-    UINT8          p2ddr;
-    UINT8          port1;
-    UINT8          port2;
-    UINT8          p3ddr;
-    UINT8          p4ddr;
-    UINT8          port3;
-    UINT8          port4;
-    UINT8          tcsr1;
-    UINT8          frch;
-    UINT8          frcl;
-    UINT8          ocr1h;
-    UINT8          ocr1l;
-    UINT8          icrh;
-    UINT8          icrl;
-    UINT8          tcsr2;
-    UINT8          rmcr;
-    UINT8          trcsr1;
-    UINT8          rdr;
-    UINT8          tdr;
-    UINT8          rp5cr;
-    UINT8          port5;
-    UINT8          p6ddr;
-    UINT8          port6;
-    UINT8          port7;
-    UINT8          ocr2h;
-    UINT8          ocr2l;
-    UINT8          tcsr3;
-    UINT8          tconr;
-    UINT8          t2cnt;
-    UINT8          trcsr2;
-    UINT8          tstreg;
-    UINT8          p5ddr;
-    UINT8          p6csr;
-    UINT8          ram[256];
-    int            TxDelay;
-    UINT8          tmpfrch;
-    UINT8          tdsr;
-	virtual void   reset(void);		// CPU reset
-    UINT8          read2(UINT16);
-    void           write2(UINT16,UINT8);
-    virtual void   writeport(UINT8, UINT8, UINT8);
-    virtual UINT8  readport(UINT8);
-    virtual void   writeinternal(UINT8, UINT8);
-    virtual UINT8  readinternal(UINT8,UINT8);
-    void           doserial(int clocks);
-
-protected:
-	virtual int		execute(void);
-};
 #endif // __mc6800_h__

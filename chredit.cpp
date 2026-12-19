@@ -17,24 +17,13 @@ __fastcall TChrEditor::TChrEditor(TComponent* Owner)
 {
 }
 //---------------------------------------------------------------------------
-
 void __fastcall TChrEditor::FormShow(TObject *Sender)
 {
-char buffer[6];
-TEdit *box[10] = {
-  bwb0, bwb1, bwb2, bwb3, bwb4, bwb5, bwb6, bwb7, bwb8, bwb9
-};
-
   index= 0;
   Refresh();
   BoxClick(NULL);
-  for ( int i = 0; i < 10; i++ ) {
-    sprintf( buffer, "%02X", Character[i]);
-    box[i]->Text = AnsiString(buffer);
-  }
 }
 //---------------------------------------------------------------------------
-
 void __fastcall TChrEditor::BoxClick(TObject *Sender)
 {
 String item;
@@ -52,7 +41,7 @@ int i;
   update = false;
 }
 //---------------------------------------------------------------------------
-void __fastcall TChrEditor::BoxChange(TObject *Sender)
+void __fastcall TChrEditor::PatchChange(TObject *Sender)
 {
 int value;
 int number;
@@ -66,7 +55,6 @@ int number;
   }
 }
 //---------------------------------------------------------------------------
-
 void __fastcall TChrEditor::PatchDblClick(TObject *Sender)
 {
 int number, value;
@@ -82,7 +70,6 @@ int number, value;
   }
 }
 //---------------------------------------------------------------------------
-
 void __fastcall TChrEditor::Refresh(void)
 {
 char buffer[80];
@@ -99,23 +86,11 @@ unsigned char *ptr = Character;
   }
   Box->ItemIndex = index;
 }
-//---------------------------------------------------------------------------
-
 void __fastcall TChrEditor::FormClose(TObject *Sender,
       TCloseAction &Action)
 {
   Release();
   ChrEditor = NULL;    
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TChrEditor::BWBChange(TObject *Sender)
-{
-int value, number;
-
-  number = ((TEdit *)Sender)->Tag;
-  value = StrToHex(((TEdit *)Sender)->Text.c_str());
-  Character[number] = value;
 }
 //---------------------------------------------------------------------------
 

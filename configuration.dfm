@@ -1,9 +1,9 @@
 object Config: TConfig
-  Left = 613
-  Top = 194
+  Left = 533
+  Top = 263
   BorderStyle = bsDialog
-  Caption = 'Game Configuration'
-  ClientHeight = 566
+  Caption = 'Configuration'
+  ClientHeight = 571
   ClientWidth = 568
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
@@ -20,22 +20,21 @@ object Config: TConfig
   TextHeight = 13
   object Panel1: TPanel
     Left = 0
-    Top = 450
+    Top = 454
     Width = 568
-    Height = 116
-    Align = alBottom
+    Height = 119
     TabOrder = 0
     object Reset: TSpeedButton
-      Left = 80
-      Top = 82
-      Width = 49
+      Left = 108
+      Top = 88
+      Width = 65
       Height = 25
       Caption = 'Reset'
       OnClick = ResetClick
     end
     object Ramclear: TSpeedButton
-      Left = 8
-      Top = 82
+      Left = 24
+      Top = 88
       Width = 65
       Height = 25
       Caption = 'RAM Clear'
@@ -44,38 +43,12 @@ object Config: TConfig
     object GroupBox3: TGroupBox
       Left = 8
       Top = 4
-      Width = 121
+      Width = 89
       Height = 73
       Caption = 'Speed'
       TabOrder = 0
-      object Label48: TLabel
-        Left = 6
-        Top = 20
-        Width = 32
-        Height = 15
-        Caption = 'CPU1'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label49: TLabel
-        Left = 6
-        Top = 44
-        Width = 32
-        Height = 15
-        Caption = 'CPU2'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
       object TDelay: TEdit
-        Left = 48
+        Left = 8
         Top = 16
         Width = 65
         Height = 23
@@ -90,7 +63,7 @@ object Config: TConfig
         OnChange = TDelayChange
       end
       object Delay2: TEdit
-        Left = 48
+        Left = 8
         Top = 40
         Width = 65
         Height = 23
@@ -106,56 +79,17 @@ object Config: TConfig
       end
     end
     object GroupBox4: TGroupBox
-      Left = 136
+      Left = 104
       Top = 4
-      Width = 233
-      Height = 109
-      Caption = 'Game Details'
+      Width = 193
+      Height = 73
+      Caption = 'Game Name and Version'
       TabOrder = 1
-      object Label45: TLabel
-        Left = 6
-        Top = 20
-        Width = 56
-        Height = 15
-        Caption = 'Caption'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label46: TLabel
-        Left = 6
-        Top = 50
-        Width = 32
-        Height = 15
-        Caption = 'Name'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label47: TLabel
-        Left = 6
-        Top = 80
-        Width = 56
-        Height = 15
-        Caption = 'Version'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
       object TGameName: TEdit
         Tag = 1
-        Left = 72
+        Left = 8
         Top = 16
-        Width = 153
+        Width = 169
         Height = 23
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
@@ -168,8 +102,8 @@ object Config: TConfig
         OnChange = TGameNameChange
       end
       object TGameVersion: TEdit
-        Left = 72
-        Top = 75
+        Left = 8
+        Top = 43
         Width = 65
         Height = 23
         Font.Charset = ANSI_CHARSET
@@ -183,33 +117,17 @@ object Config: TConfig
         OnChange = TGameVersionChange
         OnKeyPress = TGameVersionKeyPress
       end
-      object ShortName: TEdit
-        Tag = 1
-        Left = 72
-        Top = 45
-        Width = 153
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        MaxLength = 100
-        ParentFont = False
-        TabOrder = 2
-        OnChange = ShortNameChange
-      end
     end
     object GroupBox7: TGroupBox
-      Left = 378
-      Top = 4
-      Width = 177
-      Height = 109
+      Left = 368
+      Top = 8
+      Width = 193
+      Height = 105
       Caption = 'Statistics'
       TabOrder = 2
       object Label31: TLabel
         Left = 6
-        Top = 24
+        Top = 16
         Width = 64
         Height = 15
         Caption = 'Total In'
@@ -222,7 +140,7 @@ object Config: TConfig
       end
       object Label32: TLabel
         Left = 7
-        Top = 50
+        Top = 42
         Width = 72
         Height = 15
         Caption = 'Total Out'
@@ -235,7 +153,7 @@ object Config: TConfig
       end
       object Label33: TLabel
         Left = 7
-        Top = 78
+        Top = 70
         Width = 80
         Height = 15
         Caption = 'Percentage'
@@ -248,7 +166,7 @@ object Config: TConfig
       end
       object TPercentage: TEdit
         Left = 96
-        Top = 76
+        Top = 68
         Width = 25
         Height = 23
         Enabled = False
@@ -264,7 +182,7 @@ object Config: TConfig
       end
       object InMeter: TEdit
         Left = 96
-        Top = 20
+        Top = 12
         Width = 73
         Height = 23
         Enabled = False
@@ -281,7 +199,7 @@ object Config: TConfig
       end
       object OutMeter: TEdit
         Left = 96
-        Top = 48
+        Top = 40
         Width = 73
         Height = 23
         Enabled = False
@@ -297,825 +215,36 @@ object Config: TConfig
         OnChange = MeterChange
       end
     end
+    object ConvertReel: TCheckBox
+      Left = 192
+      Top = 90
+      Width = 89
+      Height = 17
+      Caption = 'Convert Reel'
+      TabOrder = 3
+    end
   end
   object Select: TTabControl
     Left = 0
     Top = 0
     Width = 569
-    Height = 449
+    Height = 452
     TabOrder = 1
     Tabs.Strings = (
       'MPU3'
       'MPU4'
+      'MPU5'
       'IMPACT'
       'M1A/B'
       'MPS2'
       'SYS1'
-      'SCORPION I'
       'SCORPION II'
-      'SYS80'
-      'SYS5'
+      'SCORPION IV'
       'SPACE'
-      'PROCONN')
+      'PROCONN'
+      'SYS80')
     TabIndex = 0
     OnChange = SelectChange
-    object DIPSwitch3: TGroupBox
-      Left = 264
-      Top = 224
-      Width = 177
-      Height = 89
-      Caption = 'DIP Switch 3'
-      TabOrder = 24
-      Visible = False
-      object Label41: TLabel
-        Left = 131
-        Top = 66
-        Width = 8
-        Height = 15
-        Caption = '4'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label42: TLabel
-        Left = 99
-        Top = 66
-        Width = 8
-        Height = 15
-        Caption = '3'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label43: TLabel
-        Left = 67
-        Top = 66
-        Width = 8
-        Height = 15
-        Caption = '2'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label44: TLabel
-        Left = 35
-        Top = 66
-        Width = 8
-        Height = 15
-        Caption = '1'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Dip33: TzcLightOnOff
-        Tag = 1
-        Left = 24
-        Top = 22
-        Width = 28
-        Height = 43
-        ParentColor = False
-        TabOrder = 0
-        OnClick = Dip3Click
-      end
-      object Dip32: TzcLightOnOff
-        Tag = 2
-        Left = 56
-        Top = 22
-        Width = 28
-        Height = 43
-        ParentColor = False
-        TabOrder = 1
-        OnClick = Dip3Click
-      end
-      object Dip31: TzcLightOnOff
-        Tag = 4
-        Left = 88
-        Top = 22
-        Width = 28
-        Height = 43
-        ParentColor = False
-        TabOrder = 2
-        OnClick = Dip3Click
-      end
-      object Dip30: TzcLightOnOff
-        Tag = 8
-        Left = 120
-        Top = 22
-        Width = 28
-        Height = 43
-        ParentColor = False
-        TabOrder = 3
-        OnClick = Dip3Click
-      end
-    end
-    object IOMapping: TGroupBox
-      Left = 208
-      Top = 232
-      Width = 201
-      Height = 185
-      Caption = 'IO Mappings'
-      TabOrder = 25
-      object Label37: TLabel
-        Left = 8
-        Top = 30
-        Width = 32
-        Height = 15
-        Caption = 'Port'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label38: TLabel
-        Left = 104
-        Top = 30
-        Width = 40
-        Height = 15
-        Caption = 'Value'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object ResetAll: TSpeedButton
-        Left = 128
-        Top = 64
-        Width = 17
-        Height = 17
-        OnClick = ResetAllClick
-      end
-      object Label39: TLabel
-        Left = 152
-        Top = 66
-        Width = 28
-        Height = 13
-        Caption = 'Reset'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'MS Sans Serif'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Port: TEdit
-        Left = 48
-        Top = 28
-        Width = 33
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        MaxLength = 3
-        ParentFont = False
-        TabOrder = 0
-        Text = '16'
-        OnChange = PortChange
-      end
-      object UpDown2: TUpDown
-        Left = 81
-        Top = 28
-        Width = 16
-        Height = 23
-        Associate = Port
-        Min = 16
-        Max = 511
-        Position = 16
-        TabOrder = 1
-        Thousands = False
-        Wrap = False
-      end
-      object lamp: TRadioButton
-        Left = 8
-        Top = 80
-        Width = 57
-        Height = 17
-        Caption = 'Lamp'
-        Checked = True
-        TabOrder = 2
-        TabStop = True
-        OnClick = TypeClick
-      end
-      object meter: TRadioButton
-        Tag = 2
-        Left = 8
-        Top = 96
-        Width = 57
-        Height = 17
-        Caption = 'Meter'
-        TabOrder = 3
-        OnClick = TypeClick
-      end
-      object triac: TRadioButton
-        Tag = 3
-        Left = 8
-        Top = 112
-        Width = 57
-        Height = 17
-        Caption = 'Triac'
-        TabOrder = 4
-        OnClick = TypeClick
-      end
-      object ledseg: TRadioButton
-        Tag = 4
-        Left = 8
-        Top = 128
-        Width = 81
-        Height = 17
-        Caption = 'LED Seg'
-        TabOrder = 5
-        OnClick = TypeClick
-      end
-      object ledsegdigit: TRadioButton
-        Tag = 6
-        Left = 80
-        Top = 128
-        Width = 97
-        Height = 17
-        Caption = 'LED (Seg) Digit'
-        TabOrder = 6
-        OnClick = TypeClick
-      end
-      object Value: TEdit
-        Left = 152
-        Top = 28
-        Width = 33
-        Height = 23
-        Enabled = False
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        MaxLength = 2
-        ParentFont = False
-        TabOrder = 7
-        Text = '0'
-        OnChange = ValueChange
-      end
-      object unused: TRadioButton
-        Tag = 1
-        Left = 8
-        Top = 64
-        Width = 73
-        Height = 17
-        Caption = 'Un-Used'
-        TabOrder = 8
-        OnClick = TypeClick
-      end
-      object ledbcd: TRadioButton
-        Tag = 5
-        Left = 8
-        Top = 144
-        Width = 73
-        Height = 17
-        Caption = 'LED BCD'
-        TabOrder = 9
-        OnClick = TypeClick
-      end
-      object ledbcddigit: TRadioButton
-        Tag = 7
-        Left = 80
-        Top = 144
-        Width = 105
-        Height = 17
-        Caption = 'LED (BCD) Digit'
-        TabOrder = 10
-        OnClick = TypeClick
-      end
-    end
-    object Meters: TGroupBox
-      Left = 136
-      Top = 304
-      Width = 305
-      Height = 113
-      Caption = 'Meters'
-      TabOrder = 12
-      Visible = False
-      object Label9: TLabel
-        Left = 92
-        Top = 38
-        Width = 8
-        Height = 15
-        Caption = '*'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label10: TLabel
-        Left = 244
-        Top = 38
-        Width = 8
-        Height = 15
-        Caption = '*'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label11: TLabel
-        Left = 244
-        Top = 62
-        Width = 8
-        Height = 15
-        Caption = '*'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label12: TLabel
-        Left = 92
-        Top = 62
-        Width = 8
-        Height = 15
-        Caption = '*'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label6: TLabel
-        Left = 70
-        Top = 16
-        Width = 16
-        Height = 15
-        Caption = 'In'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label13: TLabel
-        Left = 222
-        Top = 16
-        Width = 24
-        Height = 15
-        Caption = 'Out'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label7: TLabel
-        Left = 92
-        Top = 86
-        Width = 8
-        Height = 15
-        Caption = '*'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label8: TLabel
-        Left = 244
-        Top = 86
-        Width = 8
-        Height = 15
-        Caption = '*'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object CashInSource: TComboBox
-        Left = 8
-        Top = 36
-        Width = 81
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ItemHeight = 15
-        ParentFont = False
-        TabOrder = 0
-        OnChange = TotalInChange
-        Items.Strings = (
-          'Meter 1'
-          'Meter 2'
-          'Meter 3'
-          'Meter 4'
-          'Meter 5'
-          'Meter 6'
-          'Meter 7'
-          'Meter 8'
-          'Meter 9'
-          'Meter 10'
-          'Triac 1'
-          'Triac 2'
-          'Triac 3'
-          'Triac 4'
-          'Triac 5'
-          'Triac 6'
-          'Triac 7'
-          'Triac 8'
-          'Triac 9'
-          'Triac 10'
-          'Sec 1'
-          'Sec 2'
-          'Sec 3'
-          'Sec 4'
-          'Sec 5'
-          'Sec 6'
-          'Sec 7'
-          'Sec 8'
-          'Sec 9'
-          'Sec 10')
-      end
-      object CashInMult: TComboBox
-        Left = 104
-        Top = 36
-        Width = 41
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ItemHeight = 15
-        ParentFont = False
-        TabOrder = 1
-        OnChange = TotalInChange
-        Items.Strings = (
-          '1'
-          '2'
-          '4'
-          '5'
-          '10')
-      end
-      object CashOutMult: TComboBox
-        Left = 256
-        Top = 36
-        Width = 41
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ItemHeight = 15
-        ParentFont = False
-        TabOrder = 2
-        OnChange = TotalOutChange
-        Items.Strings = (
-          '1'
-          '2'
-          '4'
-          '5'
-          '10')
-      end
-      object CashOutSource: TComboBox
-        Left = 160
-        Top = 36
-        Width = 81
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ItemHeight = 15
-        ParentFont = False
-        TabOrder = 3
-        OnChange = TotalOutChange
-        Items.Strings = (
-          'Meter 1'
-          'Meter 2'
-          'Meter 3'
-          'Meter 4'
-          'Meter 5'
-          'Meter 6'
-          'Meter 7'
-          'Meter 8'
-          'Meter 9'
-          'Meter 10'
-          'Triac 1'
-          'Triac 2'
-          'Triac 3'
-          'Triac 4'
-          'Triac 5'
-          'Triac 6'
-          'Triac 7'
-          'Triac 8'
-          'Triac 9'
-          'Triac 10'
-          'Sec 1'
-          'Sec 2'
-          'Sec 3'
-          'Sec 4'
-          'Sec 5'
-          'Sec 6'
-          'Sec 7'
-          'Sec 8'
-          'Sec 9'
-          'Sec 10')
-      end
-      object TokenInSource: TComboBox
-        Left = 8
-        Top = 60
-        Width = 81
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ItemHeight = 15
-        ParentFont = False
-        TabOrder = 4
-        OnChange = TotalInChange
-        Items.Strings = (
-          'Meter 1'
-          'Meter 2'
-          'Meter 3'
-          'Meter 4'
-          'Meter 5'
-          'Meter 6'
-          'Meter 7'
-          'Meter 8'
-          'Meter 9'
-          'Meter 10'
-          'Triac 1'
-          'Triac 2'
-          'Triac 3'
-          'Triac 4'
-          'Triac 5'
-          'Triac 6'
-          'Triac 7'
-          'Triac 8'
-          'Triac 9'
-          'Triac 10'
-          'Sec 1'
-          'Sec 2'
-          'Sec 3'
-          'Sec 4'
-          'Sec 5'
-          'Sec 6'
-          'Sec 7'
-          'Sec 8'
-          'Sec 9'
-          'Sec 10')
-      end
-      object TokenInMult: TComboBox
-        Left = 104
-        Top = 60
-        Width = 41
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ItemHeight = 15
-        ParentFont = False
-        TabOrder = 5
-        OnChange = TotalInChange
-        Items.Strings = (
-          '1'
-          '2'
-          '4'
-          '5'
-          '10')
-      end
-      object TokenOutMult: TComboBox
-        Left = 256
-        Top = 60
-        Width = 41
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ItemHeight = 15
-        ParentFont = False
-        TabOrder = 6
-        OnChange = TotalOutChange
-        Items.Strings = (
-          '1'
-          '2'
-          '4'
-          '5'
-          '10')
-      end
-      object TokenOutSource: TComboBox
-        Left = 160
-        Top = 60
-        Width = 81
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ItemHeight = 15
-        ParentFont = False
-        TabOrder = 7
-        OnChange = TotalOutChange
-        Items.Strings = (
-          'Meter 1'
-          'Meter 2'
-          'Meter 3'
-          'Meter 4'
-          'Meter 5'
-          'Meter 6'
-          'Meter 7'
-          'Meter 8'
-          'Meter 9'
-          'Meter 10'
-          'Triac 1'
-          'Triac 2'
-          'Triac 3'
-          'Triac 4'
-          'Triac 5'
-          'Triac 6'
-          'Triac 7'
-          'Triac 8'
-          'Triac 9'
-          'Triac 10'
-          'Sec 1'
-          'Sec 2'
-          'Sec 3'
-          'Sec 4'
-          'Sec 5'
-          'Sec 6'
-          'Sec 7'
-          'Sec 8'
-          'Sec 9'
-          'Sec 10')
-      end
-      object CashInSource2: TComboBox
-        Left = 8
-        Top = 84
-        Width = 81
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ItemHeight = 15
-        ParentFont = False
-        TabOrder = 8
-        OnChange = TotalInChange
-        Items.Strings = (
-          'Meter 1'
-          'Meter 2'
-          'Meter 3'
-          'Meter 4'
-          'Meter 5'
-          'Meter 6'
-          'Meter 7'
-          'Meter 8'
-          'Meter 9'
-          'Meter 10'
-          'Triac 1'
-          'Triac 2'
-          'Triac 3'
-          'Triac 4'
-          'Triac 5'
-          'Triac 6'
-          'Triac 7'
-          'Triac 8'
-          'Triac 9'
-          'Triac 10'
-          'Sec 1'
-          'Sec 2'
-          'Sec 3'
-          'Sec 4'
-          'Sec 5'
-          'Sec 6'
-          'Sec 7'
-          'Sec 8'
-          'Sec 9'
-          'Sec 10')
-      end
-      object CashInMult2: TComboBox
-        Left = 104
-        Top = 84
-        Width = 41
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ItemHeight = 15
-        ParentFont = False
-        TabOrder = 9
-        OnChange = TotalInChange
-        Items.Strings = (
-          '1'
-          '2'
-          '4'
-          '5'
-          '10')
-      end
-      object CashOutSource2: TComboBox
-        Left = 160
-        Top = 84
-        Width = 81
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ItemHeight = 15
-        ParentFont = False
-        TabOrder = 10
-        OnChange = TotalOutChange
-        Items.Strings = (
-          'Meter 1'
-          'Meter 2'
-          'Meter 3'
-          'Meter 4'
-          'Meter 5'
-          'Meter 6'
-          'Meter 7'
-          'Meter 8'
-          'Meter 9'
-          'Meter 10'
-          'Triac 1'
-          'Triac 2'
-          'Triac 3'
-          'Triac 4'
-          'Triac 5'
-          'Triac 6'
-          'Triac 7'
-          'Triac 8'
-          'Triac 9'
-          'Triac 10'
-          'Sec 1'
-          'Sec 2'
-          'Sec 3'
-          'Sec 4'
-          'Sec 5'
-          'Sec 6'
-          'Sec 7'
-          'Sec 8'
-          'Sec 9'
-          'Sec 10')
-      end
-      object CashOutMult2: TComboBox
-        Left = 256
-        Top = 84
-        Width = 41
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ItemHeight = 15
-        ParentFont = False
-        TabOrder = 11
-        OnChange = TotalOutChange
-        Items.Strings = (
-          '1'
-          '2'
-          '4'
-          '5'
-          '10')
-      end
-    end
     object DIPSwitch1: TGroupBox
       Left = 264
       Top = 32
@@ -1927,7 +1056,7 @@ object Config: TConfig
       Width = 89
       Height = 73
       Caption = 'Hoppers'
-      TabOrder = 28
+      TabOrder = 22
       Visible = False
       object THopper1: TCheckBox
         Left = 10
@@ -2036,6 +1165,35 @@ object Config: TConfig
         OnClick = TwoLinesClick
       end
     end
+    object J2: TRadioGroup
+      Left = 416
+      Top = 32
+      Width = 65
+      Height = 57
+      Caption = 'J2'
+      ItemIndex = 0
+      Items.Strings = (
+        'IRQ3'
+        'IRQ5')
+      TabOrder = 23
+      Visible = False
+      OnClick = J2Click
+    end
+    object THopperMPU5: TRadioGroup
+      Left = 320
+      Top = 32
+      Width = 89
+      Height = 73
+      Caption = 'Hopper Type'
+      ItemIndex = 0
+      Items.Strings = (
+        'Compact'
+        'Universal'
+        'Empire Twin')
+      TabOrder = 24
+      Visible = False
+      OnClick = THopperMPU5Click
+    end
     object TSECFitted: TRadioGroup
       Left = 184
       Top = 304
@@ -2079,8 +1237,8 @@ object Config: TConfig
       Left = 328
       Top = 32
       Width = 97
-      Height = 121
-      Caption = 'Switches'
+      Height = 89
+      Caption = 'Door Switches'
       TabOrder = 19
       Visible = False
       object Label16: TLabel
@@ -2099,22 +1257,9 @@ object Config: TConfig
       object Label34: TLabel
         Left = 38
         Top = 58
-        Width = 32
+        Width = 56
         Height = 15
-        Caption = 'Cash'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-      end
-      object Label40: TLabel
-        Left = 38
-        Top = 90
-        Width = 48
-        Height = 15
-        Caption = 'Refill'
+        Caption = 'Cashbox'
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -11
@@ -2152,33 +1297,17 @@ object Config: TConfig
         TabOrder = 1
         OnChange = SwitchChange
       end
-      object Refill: TEdit
-        Left = 8
-        Top = 86
-        Width = 25
-        Height = 23
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        MaxLength = 2
-        ParentFont = False
-        TabOrder = 2
-        OnChange = SwitchChange
-      end
     end
     object Aux: TRadioGroup
       Left = 96
       Top = 344
       Width = 81
-      Height = 65
+      Height = 57
       Caption = 'Display Port'
       ItemIndex = 0
       Items.Strings = (
         'Displays'
-        'Meters'
-        'bwb')
+        'Meters')
       TabOrder = 20
       Visible = False
       OnClick = AuxClick
@@ -2193,7 +1322,7 @@ object Config: TConfig
       Items.Strings = (
         'Stereo'
         'Mono')
-      TabOrder = 22
+      TabOrder = 25
       Visible = False
       OnClick = ChannelsClick
     end
@@ -2203,14 +1332,14 @@ object Config: TConfig
       Width = 81
       Height = 57
       Caption = 'Rotary Switch'
-      TabOrder = 23
+      TabOrder = 26
       Visible = False
       object UpDown1: TUpDown
         Left = 41
         Top = 24
         Width = 16
         Height = 23
-        Associate = RotarySW
+        Associate = Rotary
         Min = 0
         Max = 15
         Position = 0
@@ -2218,7 +1347,7 @@ object Config: TConfig
         Wrap = False
         OnClick = UpDown1Click
       end
-      object RotarySW: TEdit
+      object Rotary: TEdit
         Left = 16
         Top = 24
         Width = 25
@@ -2235,33 +1364,802 @@ object Config: TConfig
         Text = '0'
       end
     end
-    object sys5sound: TRadioGroup
-      Left = 480
-      Top = 384
-      Width = 81
-      Height = 57
-      Caption = 'Sound Type'
-      ItemIndex = 0
-      Items.Strings = (
-        'Std'
-        'Yamaha')
-      TabOrder = 26
-      Visible = False
-      OnClick = sys5soundClick
-    end
-    object MPU4Type: TRadioGroup
+    object DIPSwitch3: TGroupBox
       Left = 264
-      Top = 384
-      Width = 73
-      Height = 57
-      Caption = 'Type'
-      ItemIndex = 0
-      Items.Strings = (
-        'AWP'
-        'SWP')
+      Top = 224
+      Width = 177
+      Height = 89
+      Caption = 'DIP Switch 3'
       TabOrder = 27
       Visible = False
-      OnClick = MPU4TypeClick
+      object Label41: TLabel
+        Left = 131
+        Top = 66
+        Width = 8
+        Height = 15
+        Caption = '4'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label42: TLabel
+        Left = 99
+        Top = 66
+        Width = 8
+        Height = 15
+        Caption = '3'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label43: TLabel
+        Left = 67
+        Top = 66
+        Width = 8
+        Height = 15
+        Caption = '2'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label44: TLabel
+        Left = 35
+        Top = 66
+        Width = 8
+        Height = 15
+        Caption = '1'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Dip33: TzcLightOnOff
+        Tag = 1
+        Left = 24
+        Top = 22
+        Width = 28
+        Height = 43
+        ParentColor = False
+        TabOrder = 0
+        OnClick = Dip3Click
+      end
+      object Dip32: TzcLightOnOff
+        Tag = 2
+        Left = 56
+        Top = 22
+        Width = 28
+        Height = 43
+        ParentColor = False
+        TabOrder = 1
+        OnClick = Dip3Click
+      end
+      object Dip31: TzcLightOnOff
+        Tag = 4
+        Left = 88
+        Top = 22
+        Width = 28
+        Height = 43
+        ParentColor = False
+        TabOrder = 2
+        OnClick = Dip3Click
+      end
+      object Dip30: TzcLightOnOff
+        Tag = 8
+        Left = 120
+        Top = 22
+        Width = 28
+        Height = 43
+        ParentColor = False
+        TabOrder = 3
+        OnClick = Dip3Click
+      end
+    end
+    object Meters: TGroupBox
+      Left = 136
+      Top = 304
+      Width = 305
+      Height = 113
+      Caption = 'Meters'
+      TabOrder = 12
+      Visible = False
+      object Label9: TLabel
+        Left = 92
+        Top = 38
+        Width = 8
+        Height = 15
+        Caption = '*'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label10: TLabel
+        Left = 244
+        Top = 38
+        Width = 8
+        Height = 15
+        Caption = '*'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label11: TLabel
+        Left = 244
+        Top = 62
+        Width = 8
+        Height = 15
+        Caption = '*'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label12: TLabel
+        Left = 92
+        Top = 62
+        Width = 8
+        Height = 15
+        Caption = '*'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label6: TLabel
+        Left = 70
+        Top = 16
+        Width = 16
+        Height = 15
+        Caption = 'In'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label13: TLabel
+        Left = 222
+        Top = 16
+        Width = 24
+        Height = 15
+        Caption = 'Out'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label7: TLabel
+        Left = 92
+        Top = 86
+        Width = 8
+        Height = 15
+        Caption = '*'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label8: TLabel
+        Left = 244
+        Top = 86
+        Width = 8
+        Height = 15
+        Caption = '*'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object CashInSource: TComboBox
+        Left = 8
+        Top = 36
+        Width = 81
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ItemHeight = 15
+        ParentFont = False
+        TabOrder = 0
+        OnChange = TotalInChange
+        Items.Strings = (
+          'Meter 1'
+          'Meter 2'
+          'Meter 3'
+          'Meter 4'
+          'Meter 5'
+          'Meter 6'
+          'Meter 7'
+          'Meter 8'
+          'Meter 9'
+          'Meter 10'
+          'Triac 1'
+          'Triac 2'
+          'Triac 3'
+          'Triac 4'
+          'Triac 5'
+          'Triac 6'
+          'Triac 7'
+          'Triac 8'
+          'Triac 9'
+          'Triac 10'
+          'Sec 1'
+          'Sec 2'
+          'Sec 3'
+          'Sec 4'
+          'Sec 5'
+          'Sec 6'
+          'Sec 7'
+          'Sec 8'
+          'Sec 9'
+          'Sec 10')
+      end
+      object CashInMult: TComboBox
+        Left = 104
+        Top = 36
+        Width = 41
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ItemHeight = 15
+        ParentFont = False
+        TabOrder = 1
+        OnChange = TotalInChange
+        Items.Strings = (
+          '1'
+          '2'
+          '4'
+          '5'
+          '10')
+      end
+      object CashOutMult: TComboBox
+        Left = 256
+        Top = 36
+        Width = 41
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ItemHeight = 15
+        ParentFont = False
+        TabOrder = 2
+        OnChange = TotalOutChange
+        Items.Strings = (
+          '1'
+          '2'
+          '4'
+          '5'
+          '10')
+      end
+      object CashOutSource: TComboBox
+        Left = 160
+        Top = 36
+        Width = 81
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ItemHeight = 15
+        ParentFont = False
+        TabOrder = 3
+        OnChange = TotalOutChange
+        Items.Strings = (
+          'Meter 1'
+          'Meter 2'
+          'Meter 3'
+          'Meter 4'
+          'Meter 5'
+          'Meter 6'
+          'Meter 7'
+          'Meter 8'
+          'Meter 9'
+          'Meter 10'
+          'Triac 1'
+          'Triac 2'
+          'Triac 3'
+          'Triac 4'
+          'Triac 5'
+          'Triac 6'
+          'Triac 7'
+          'Triac 8'
+          'Triac 9'
+          'Triac 10'
+          'Sec 1'
+          'Sec 2'
+          'Sec 3'
+          'Sec 4'
+          'Sec 5'
+          'Sec 6'
+          'Sec 7'
+          'Sec 8'
+          'Sec 9'
+          'Sec 10')
+      end
+      object TokenInSource: TComboBox
+        Left = 8
+        Top = 60
+        Width = 81
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ItemHeight = 15
+        ParentFont = False
+        TabOrder = 4
+        OnChange = TotalInChange
+        Items.Strings = (
+          'Meter 1'
+          'Meter 2'
+          'Meter 3'
+          'Meter 4'
+          'Meter 5'
+          'Meter 6'
+          'Meter 7'
+          'Meter 8'
+          'Meter 9'
+          'Meter 10'
+          'Triac 1'
+          'Triac 2'
+          'Triac 3'
+          'Triac 4'
+          'Triac 5'
+          'Triac 6'
+          'Triac 7'
+          'Triac 8'
+          'Triac 9'
+          'Triac 10'
+          'Sec 1'
+          'Sec 2'
+          'Sec 3'
+          'Sec 4'
+          'Sec 5'
+          'Sec 6'
+          'Sec 7'
+          'Sec 8'
+          'Sec 9'
+          'Sec 10')
+      end
+      object TokenInMult: TComboBox
+        Left = 104
+        Top = 60
+        Width = 41
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ItemHeight = 15
+        ParentFont = False
+        TabOrder = 5
+        OnChange = TotalInChange
+        Items.Strings = (
+          '1'
+          '2'
+          '4'
+          '5'
+          '10')
+      end
+      object TokenOutMult: TComboBox
+        Left = 256
+        Top = 60
+        Width = 41
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ItemHeight = 15
+        ParentFont = False
+        TabOrder = 6
+        OnChange = TotalOutChange
+        Items.Strings = (
+          '1'
+          '2'
+          '4'
+          '5'
+          '10')
+      end
+      object TokenOutSource: TComboBox
+        Left = 160
+        Top = 60
+        Width = 81
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ItemHeight = 15
+        ParentFont = False
+        TabOrder = 7
+        OnChange = TotalOutChange
+        Items.Strings = (
+          'Meter 1'
+          'Meter 2'
+          'Meter 3'
+          'Meter 4'
+          'Meter 5'
+          'Meter 6'
+          'Meter 7'
+          'Meter 8'
+          'Meter 9'
+          'Meter 10'
+          'Triac 1'
+          'Triac 2'
+          'Triac 3'
+          'Triac 4'
+          'Triac 5'
+          'Triac 6'
+          'Triac 7'
+          'Triac 8'
+          'Triac 9'
+          'Triac 10'
+          'Sec 1'
+          'Sec 2'
+          'Sec 3'
+          'Sec 4'
+          'Sec 5'
+          'Sec 6'
+          'Sec 7'
+          'Sec 8'
+          'Sec 9'
+          'Sec 10')
+      end
+      object CashInSource2: TComboBox
+        Left = 8
+        Top = 84
+        Width = 81
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ItemHeight = 15
+        ParentFont = False
+        TabOrder = 8
+        OnChange = TotalInChange
+        Items.Strings = (
+          'Meter 1'
+          'Meter 2'
+          'Meter 3'
+          'Meter 4'
+          'Meter 5'
+          'Meter 6'
+          'Meter 7'
+          'Meter 8'
+          'Meter 9'
+          'Meter 10'
+          'Triac 1'
+          'Triac 2'
+          'Triac 3'
+          'Triac 4'
+          'Triac 5'
+          'Triac 6'
+          'Triac 7'
+          'Triac 8'
+          'Triac 9'
+          'Triac 10'
+          'Sec 1'
+          'Sec 2'
+          'Sec 3'
+          'Sec 4'
+          'Sec 5'
+          'Sec 6'
+          'Sec 7'
+          'Sec 8'
+          'Sec 9'
+          'Sec 10')
+      end
+      object CashInMult2: TComboBox
+        Left = 104
+        Top = 84
+        Width = 41
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ItemHeight = 15
+        ParentFont = False
+        TabOrder = 9
+        OnChange = TotalInChange
+        Items.Strings = (
+          '1'
+          '2'
+          '4'
+          '5'
+          '10')
+      end
+      object CashOutSource2: TComboBox
+        Left = 160
+        Top = 84
+        Width = 81
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ItemHeight = 15
+        ParentFont = False
+        TabOrder = 10
+        OnChange = TotalOutChange
+        Items.Strings = (
+          'Meter 1'
+          'Meter 2'
+          'Meter 3'
+          'Meter 4'
+          'Meter 5'
+          'Meter 6'
+          'Meter 7'
+          'Meter 8'
+          'Meter 9'
+          'Meter 10'
+          'Triac 1'
+          'Triac 2'
+          'Triac 3'
+          'Triac 4'
+          'Triac 5'
+          'Triac 6'
+          'Triac 7'
+          'Triac 8'
+          'Triac 9'
+          'Triac 10'
+          'Sec 1'
+          'Sec 2'
+          'Sec 3'
+          'Sec 4'
+          'Sec 5'
+          'Sec 6'
+          'Sec 7'
+          'Sec 8'
+          'Sec 9'
+          'Sec 10')
+      end
+      object CashOutMult2: TComboBox
+        Left = 256
+        Top = 84
+        Width = 41
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ItemHeight = 15
+        ParentFont = False
+        TabOrder = 11
+        OnChange = TotalOutChange
+        Items.Strings = (
+          '1'
+          '2'
+          '4'
+          '5'
+          '10')
+      end
+    end
+    object IOMapping: TGroupBox
+      Left = 208
+      Top = 232
+      Width = 201
+      Height = 185
+      Caption = 'IO Mappings'
+      TabOrder = 28
+      object Label37: TLabel
+        Left = 8
+        Top = 30
+        Width = 32
+        Height = 15
+        Caption = 'Port'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Label38: TLabel
+        Left = 104
+        Top = 30
+        Width = 40
+        Height = 15
+        Caption = 'Value'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ParentFont = False
+      end
+      object ResetAll: TSpeedButton
+        Left = 128
+        Top = 64
+        Width = 17
+        Height = 17
+        OnClick = ResetAllClick
+      end
+      object Label39: TLabel
+        Left = 152
+        Top = 66
+        Width = 28
+        Height = 13
+        Caption = 'Reset'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'MS Sans Serif'
+        Font.Style = []
+        ParentFont = False
+      end
+      object Port: TEdit
+        Left = 48
+        Top = 28
+        Width = 33
+        Height = 23
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 3
+        ParentFont = False
+        TabOrder = 0
+        Text = '16'
+        OnChange = PortChange
+      end
+      object UpDown2: TUpDown
+        Left = 81
+        Top = 28
+        Width = 16
+        Height = 23
+        Associate = Port
+        Min = 16
+        Max = 511
+        Position = 16
+        TabOrder = 1
+        Thousands = False
+        Wrap = False
+      end
+      object lamp: TRadioButton
+        Left = 8
+        Top = 80
+        Width = 57
+        Height = 17
+        Caption = 'Lamp'
+        Checked = True
+        TabOrder = 2
+        TabStop = True
+        OnClick = TypeClick
+      end
+      object meter: TRadioButton
+        Tag = 2
+        Left = 8
+        Top = 96
+        Width = 57
+        Height = 17
+        Caption = 'Meter'
+        TabOrder = 3
+        OnClick = TypeClick
+      end
+      object triac: TRadioButton
+        Tag = 3
+        Left = 8
+        Top = 112
+        Width = 57
+        Height = 17
+        Caption = 'Triac'
+        TabOrder = 4
+        OnClick = TypeClick
+      end
+      object ledseg: TRadioButton
+        Tag = 4
+        Left = 8
+        Top = 128
+        Width = 81
+        Height = 17
+        Caption = 'LED Seg'
+        TabOrder = 5
+        OnClick = TypeClick
+      end
+      object ledsegdigit: TRadioButton
+        Tag = 6
+        Left = 80
+        Top = 128
+        Width = 97
+        Height = 17
+        Caption = 'LED (Seg) Digit'
+        TabOrder = 6
+        OnClick = TypeClick
+      end
+      object Value: TEdit
+        Left = 152
+        Top = 28
+        Width = 33
+        Height = 23
+        Enabled = False
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 2
+        ParentFont = False
+        TabOrder = 7
+        Text = '0'
+        OnChange = ValueChange
+      end
+      object unused: TRadioButton
+        Tag = 1
+        Left = 8
+        Top = 64
+        Width = 73
+        Height = 17
+        Caption = 'Un-Used'
+        TabOrder = 8
+        OnClick = TypeClick
+      end
+      object ledbcd: TRadioButton
+        Tag = 5
+        Left = 8
+        Top = 144
+        Width = 73
+        Height = 17
+        Caption = 'LED BCD'
+        TabOrder = 9
+        OnClick = TypeClick
+      end
+      object ledbcddigit: TRadioButton
+        Tag = 7
+        Left = 80
+        Top = 144
+        Width = 105
+        Height = 17
+        Caption = 'LED (BCD) Digit'
+        TabOrder = 10
+        OnClick = TypeClick
+      end
     end
   end
 end

@@ -7,10 +7,13 @@
 #include "typedefs.h"
 #include "ay8910.h"
 
-//#define LOG_SOUND
+#define LOG_SOUND
 
 #ifdef LOG_SOUND
+#include <stdio.h>
+
 int last;
+FILE *fp;
 #endif
 
 ay8910::ay8910()
@@ -22,7 +25,7 @@ ay8910::ay8910()
 #ifdef LOG_SOUND
     fp = fopen("sound.txt", "w+");
 #endif
-	reset();
+	por();
 }
 
 ay8910::~ay8910()
@@ -32,23 +35,22 @@ ay8910::~ay8910()
 #endif
 }
 
-void ay8910::reset()
+void ay8910::por()
 {
   address = 0;
-  muted = 0;
 //  changed = 0;
   AY8910_reset();
 #ifdef LOG_SOUND
-  last = GetTickCount();
+//  last = GetTickCount();
 #endif
 }
 
 void ay8910::write_data(Byte d, Byte cs, Byte bdir, Byte bc1)
 {
 #ifdef LOG_SOUND
-DWORD tickcount, diff;
+//DWORD tickcount, diff;
 
-  tickcount = GetTickCount();
+//  tickcount = GetTickCount();
 #endif
 //  changed = FALSE;
   porta_changed = portb_changed = false;
@@ -57,10 +59,10 @@ DWORD tickcount, diff;
     address = d & 0xf;
   else if ( bdir && cs ) {
 #ifdef LOG_SOUND
-      diff = tickcount - last;
-      if ( diff )
-        fprintf( fp, "\n");
-      fprintf( fp, "%08ld ", diff);
+//      diff = tickcount - last;
+//      if ( diff )
+//        fprintf( fp, "\n");
+//      fprintf( fp, "%08ld ", diff);
       switch ( address ) {
       case 0:
         fprintf( fp, "Chan A Fine   %02x\n", d);
@@ -111,7 +113,7 @@ DWORD tickcount, diff;
         fprintf( fp, "I/O B         %02x\n", d);
         break;
       }
-      last = tickcount;
+//      last = tickcount;
 #endif
       AYWriteReg(address, d);
 //      reg = address;
@@ -126,10 +128,12 @@ void ay8910::_AYWriteReg(int r, int v)
 	switch( r )
 	{
       case AY_PORTA:
-        porta_changed = Regs[r] ^ v;
+        if ( Regs[r] != v )
+          porta_changed = true;
         break;
       case AY_PORTB:
-        portb_changed = Regs[r] ^ v;
+        if ( Regs[r] != v )
+          portb_changed = true;
         break;
     }
 
@@ -581,10 +585,7 @@ void ay8910::Update(short *ptr, int len, unsigned int clks)
         out_a = ((vola * VolA) / STEP);
         out_b = ((volb * VolB) / STEP);
         out_c = ((volc * VolC) / STEP);
-        if ( muted )
-          *buff_ptr1++ = 0;
-        else
-	      *buff_ptr1++ = (out_a/3) + (out_b/3) + (out_c/3);
+		*buff_ptr1++ = (out_a/3) + (out_b/3) + (out_c/3);
 
 		length--;
 	}
@@ -691,11 +692,6 @@ void ay8910::apply_RC_filter(int channel,short *buf,int len,int sample_rate)
 		buf[i] = buf[i] + (buf[i-1] - buf[i]) * K / 0x10000;
 
 	memory[channel] = buf[len-1];
-}
-
-void ay8910::mute(Byte Amuted)
-{
-  muted = Amuted;
 }
 
 void __fastcall ay8910::SaveToStream(Byte *&ptr)

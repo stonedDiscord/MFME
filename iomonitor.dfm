@@ -27,6 +27,7 @@ object IOMonitor: TIOMonitor
     Tabs.Strings = (
       'MPU3'
       'MPU4'
+      'MPU5'
       'IMPACT'
       'M1A')
     TabIndex = 0

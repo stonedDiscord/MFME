@@ -14,13 +14,10 @@
 #include "easycompression.hpp"
 
 #include "shared.h"
-#include "scan.h"
-#include "notes.h"
-#include "managernotes.h"
-#include "prefs.h"
 #include "interface.h"
 #include "debug.h"
 #include "secmeter.h"
+#include "diag.h"
 #include "iomonitor.h"
 #include "reeleditor.h"
 #include "property.h"
@@ -29,21 +26,22 @@
 #include "chredit.h"
 #include "mpu3.h"
 #include "mpu4.h"
+#include "mpu5.h"
 #include "impact.h"
-#include "scorpion1.h"
 #include "scorpion2.h"
 #include "dotmatrix.h"
+#include "scorpion4.h"
 #include "sys80.h"
 #include "m1a.h"
 #include "mps2.h"
 #include "ace1.h"
 #include "sys80.h"
 #include "space.h"
+#include "ecoinsnd.h"
+#include "electrocoin.h"
 #include "proconn.h"
-#include "sys5.h"
 #include "samples.h"
 #include "snap.h"
-#include "mpu4video.h"
 
 //---------------------------------------------------------------------------
 #pragma link "Lamps"
@@ -65,54 +63,25 @@
 TForm1 *Form1;
 TSystem *Fruit;
 TSystem *Display;
-TSystem *Video;
 Sample *Sound;
 #define UNLOCKED
-
-int __fastcall NumericSort(TStringList *List, int index1, int index2)
-{
-char *ptr1 = List->Strings[index1].c_str();
-char *ptr2 = List->Strings[index2].c_str();
-int nbr1, nbr2;
-
-  ptr1 += List->Strings[index1].Length() - 1;
-  ptr2 += List->Strings[index2].Length() - 1;
-  
-  while ( *ptr1 >= '0' && *ptr1 <= '9' )
-    ptr1--;
-  ptr1++;
-
-  while ( *ptr2 >= '0' && *ptr2 <= '9' )
-    ptr2--;
-  ptr2++;
-
-  nbr1 = AnsiString(ptr1).ToIntDef(0);
-  nbr2 = AnsiString(ptr2).ToIntDef(0);
-
-  if ( nbr1 > nbr2 )
-    return 1;
-  else if ( nbr1 < nbr2 )
-    return -1;
-  else
-    return 0;
-}
 
 const char *arch_types[] = {
   "Unknown",
   "MPU3",
   "MPU4",
+  "MPU5",
   "IMPACT",
+  "SCORPION4",
   "M1AB",
   "MPS2",
   "ACE1",
   "SCORPION2",
   "DOTMATRIX",
   "SYSTEM80",
-  "SYS5",
-  "MPU4VIDEO",
-  "SCORPION1",
-  "PROCONN",
-  "spACE"
+  "spACE",
+  "ECOINSND",
+  "ELECTROCOIN"
 };
 
 static int coinmasks[] = { 0x08, 0x0c, 0x0b, 0x0e, 0x0d, 0x1a, 0x1f,
@@ -120,7 +89,7 @@ static int coinmasks[] = { 0x08, 0x0c, 0x0b, 0x0e, 0x0d, 0x1a, 0x1f,
                            0x58, 0xf8,
                            0x1, 0x2, 0x4, 0x8, 0x10, 0x20, 0x40, 0x80};
 
-char buffer[30000];
+//char buffer[30000];
 
 void LayoutChanged(void)
 {
@@ -130,33 +99,9 @@ void UpdateMeters(void)
 {
   Form1->UpdateMeters();
 }
-//---------------------------------------------------------------------------
-int __stdcall CustomSortProc(long Item1, long Item2, long ParamSort)
+void LoadMPU5Sound(int length)
 {
-int ret;
-
-  switch ( ParamSort ) {
-    case 0:
-      ret = lstrcmp(((TListItem *)Item1)->Caption.c_str(),
-                     ((TListItem *)Item2)->Caption.c_str());
-      break;
-    case 1:
-    case 2:
-    case 7:
-      ret = lstrcmp(((TListItem *)Item1)->SubItems->Strings[ParamSort-1].c_str(),
-                     ((TListItem *)Item2)->SubItems->Strings[ParamSort-1].c_str());
-      break;
-    default:
-      if ( atof(((TListItem *)Item1)->SubItems->Strings[ParamSort-1].c_str()) >=
-           atof(((TListItem *)Item2)->SubItems->Strings[ParamSort-1].c_str()) )
-        ret = -1;
-      else
-        ret = 1;
-      break;
-  }
-  ret = ret * Form1->sortstat[ParamSort];
-
-  return ret;
+  Form1->LoadMPU5Sound(length);
 }
 //---------------------------------------------------------------------------
 __fastcall TForm1::TForm1(TComponent* Owner)
@@ -188,21 +133,16 @@ bool result;
   RegisterClass(__classid(TBandReel));
   RegisterClass(__classid(TFancyReel));
   RegisterClass(__classid(TDotmatrix));
-  RegisterClass(__classid(TVideo));
-  RegisterClass(__classid(TACELED));
-  RegisterClass(__classid(TPROCONLED));
-  RegisterClass(__classid(TBFMAlpha));
+  RegisterClass(__classid(TDotAlpha));
+  RegisterClass(__classid(TBFMLED));
   ResName = "";
   GameName[0] = 0;
-  RealName[0] = 0;
   CharLoaded = false;
   MonitorActive = false;
   SampleFreq = 16000;
-  db_fp = NULL;
   PathName = ExtractFilePath(Application->ExeName);
   ROMList = new TStringList();
   DOTROMList = new TStringList();
-  VIDROMList = new TStringList();
   GetVolumeInformation("c:\\", NULL, 0, &sn, &a, &b, NULL, 0);
   layoutsn = sn;
   SoundList = new TStringList();
@@ -221,7 +161,6 @@ bool result;
       Application->MessageBox(buffer, "Warning", MB_OK | MB_ICONWARNING);
     }
   }
-  group.ptr = NULL;
   ReleaseGroup();
   VTP = RegFile->ReadInteger("MFME","VTP",0);
   ScanDir = RegFile->ReadString("MFME","BrowseDir", PathName);
@@ -231,16 +170,16 @@ bool result;
   }
   UpdateHistory();
   RegFile->RootKey = HKEY_LOCAL_MACHINE;
-  result = RegFile->OpenKey("Software\\Microsoft\\Windows NT",false);
+  result = RegFile->OpenKey("Software\\Microsoft\\Windows",false);
   if ( !result )
-    result = RegFile->OpenKey("Software\\Microsoft\\Windows",false);
+    result = RegFile->OpenKey("Software\\Microsoft\\Windows NT",false);
   if ( !result ) {
     Application->MessageBox("Registry read failed", "Error", MB_OK | MB_ICONWARNING);
   } else {
-    ID = RegFile->ReadString("CurrentVersion","ProductName", PathName);
-    Organisation = RegFile->ReadString("CurrentVersion","RegisteredOrganisation", PathName);
+    ID = RegFile->ReadString("CurrentVersion","ProductID", PathName);
     User = RegFile->ReadString("CurrentVersion","RegisteredOwner", PathName);
   }
+  RootDir->Text = ScanDir;
   CurrGamePath = ScanDir;
   SetCurrentDirectory(ScanDir.c_str());
   ForceCurrentDirectory = true;
@@ -249,11 +188,8 @@ bool result;
   RegFile->Free();
   for ( loop = 0; loop < 8; loop++ )
     sortstat[loop] = 1;
-  DoorSwitch = 255;
-  CashSwitch = 255;
-  RefillSwitch = 255;
-  spacing = 1;
-  Throttle = 0;
+  DoorSwitch = 0;
+  CashSwitch = 0;
   done = true;
   MainPanel = new TCanvasPanel(this);
   MainPanel->Parent = this;
@@ -263,27 +199,11 @@ bool result;
   MainPanel->OnMouseUp = MainPanelMouseUp;
   MainPanel->OnDragOver = MainPanelDragOver;
   MainPanel->OnDragDrop = MainPanelDragDrop;
-//  MainPanel->FullRepaint = false;
   MainPanel->SendToBack();
   MainCanvas = new TCanvas();
   MainDebug = new TDebugForm(this);
   MatrixDebug = new TDebugForm(this);
-  VideoDebug = new TDebugForm(this);
   Screen->Cursor = crDefault;
-  OpenMouse();
-  reeldrag = false;
-  Thumbnail = new TImage32(Panel1);
-  Thumbnail->Parent = Panel1;
-  Thumbnail->BitmapAlign = baCenter;
-  Thumbnail->Bitmap->StretchFilter = sfLinear2;
-  Thumbnail->ScaleMode = smResize;
-  Thumbnail->SetBounds( 16, 24, 274, 235);
-  filters = new TStringList;
-  filters->Sorted = true;
-  filters->Duplicates = dupIgnore;
-  games = new TList;
-  CopyType = 0;
-//  LoadGameDB();
 }
 //---------------------------------------------------------------------------
 void __fastcall TForm1::CheckBoxClick(TObject *Sender)
@@ -307,8 +227,8 @@ int count;
     return;
   }
 
-  OpenDialog1->Filter = "MPU3 ROM images (*.hex *.bin *.p*)|*.hex;*.bin;*.p*| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("bin");
+  OpenDialog1->Filter = "MPU3 ROM images (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
+  OpenDialog1->DefaultExt = AnsiString("hex");
   OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
   OpenDialog1->FileName = "";
 
@@ -322,7 +242,6 @@ int count;
       Sound->SetSampleRate(64000);
       Fruit = new TMPU3(Game, CurrGamePath, ROMList);
       Fruit->OnTerminate = FruitTerminated;
-      Fruit->Suspended = false;
     }
   }
 }
@@ -336,8 +255,8 @@ int count;
     return;
   }
 
-  OpenDialog1->Filter = "MPU4 ROM images (*.hex *.bin *.p*)|*.hex;*.bin;*.p*| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("bin");
+  OpenDialog1->Filter = "MPU4 ROM images (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
+  OpenDialog1->DefaultExt = AnsiString("hex");
   OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
   OpenDialog1->FileName = "";
 
@@ -351,7 +270,6 @@ int count;
       Sound->SetSampleRate(16000);
       Fruit = new TMPU4(Game, CurrGamePath, ROMList);
       Fruit->OnTerminate = FruitTerminated;
-      Fruit->Suspended = false;
     }
   }
 }
@@ -370,7 +288,6 @@ int TX,TY;
     tp = MainPanel->ScreenToClient(((TControl *)Sender)->ClientToScreen(P));
     TX = tp.x;
     TY = tp.y;
-
     if ( Button == mbLeft ) {
       if ( Shift.Contains(ssShift) ) {
         if ( IsInGroup(Sender) )
@@ -462,34 +379,14 @@ int TX,TY;
             Apply2->Caption = "Apply All";
             break;
         }
-        if ( PropertiesForm->Visible && Sender != PropertiesForm->sel_ptr ) {
-            menu_ptr = (TControl *)Sender;
-            PropertiesForm->Update();
-        }
         PropertiesMenu->Popup(tp.x + TX, tp.y + TY);
       }
     }
-  }
-  if ( !EditMode || GeneralConfig->ActiveInEdit->Checked ) {
-    if ( Button == mbLeft ) {
+  } else
+    if ( Button == mbLeft )
       if ( Sender->ClassNameIs("TzcShapeBitColBtn") ||
            (Sender->ClassNameIs("TLamp2") && (((TControl *)Sender)->Tag & (_ButtonMask | _CoinMask))) )
         MatrixChange( Sender, true);
-      if ( Sender->ClassNameIs("TVideo") )
-        MatrixChange( Sender, true);
-      if ( GeneralConfig->Draggablereels->Checked && !EditMode ) {
-        if ( Sender->ClassNameIs("TFancyReel") ) {
-          reelpos = ((TFancyReel *)Sender)->Position;
-          reeldrag = true;
-          reeldragX = Y;
-        } else if ( Sender->ClassNameIs("TReel") ) {
-          reelpos = ((TReel *)Sender)->Position;
-          reeldrag = true;
-          reeldragX = Y;
-        }
-      }
-    }
-  }
 }
 //---------------------------------------------------------------------------
 
@@ -536,25 +433,11 @@ struct Points *pptr;
 //      }
       FMove = false;
     }
-  }
-  if ( !EditMode || GeneralConfig->ActiveInEdit->Checked ) {
-    if ( Button == mbLeft ) {
+  } else
+    if ( Button == mbLeft )
       if ( Sender->ClassNameIs("TzcShapeBitColBtn") ||
            (Sender->ClassNameIs("TLamp2") && (((TControl *)Sender)->Tag & (_ButtonMask | _CoinMask))) )
         MatrixChange( Sender, false);
-      if ( Sender->ClassNameIs("TVideo") )
-        MatrixChange( Sender, false);
-      if ( reeldrag ) {
-        if ( Sender->ClassNameIs("TFancyReel") ) {
-          ((TFancyReel *)Sender)->Position = reelpos;
-          reeldrag = false;
-        } else if ( Sender->ClassNameIs("TReel") ) {
-          ((TReel *)Sender)->Position = reelpos;
-          reeldrag = false;
-        }
-      }
-    }
-  }
 }
 
 //---------------------------------------------------------------------------
@@ -573,13 +456,11 @@ int new_edge;
 int Xshift, Yshift;
 TControl *ptr = (TControl *)Sender;
 int new_top, new_left;
-int reelY = Y;
 
   P = Mouse->CursorPos;
   tp = MainPanel->ScreenToClient(P);
   X = tp.x;
   Y = tp.y;
-
   if (  Shift.Contains(ssLeft) ) {
     if ( !FResizing ) {
       if ( FMove ) {
@@ -690,47 +571,23 @@ int reelY = Y;
   } else {
     FResize = 0;
     pptr = group.ptr;
-    if ( EditMode ) {
-      if ( pptr != NULL ) {
-        if ( pptr->next_ptr == NULL && pptr->Resizable ) {
-          if ( IsInGroup(Sender) ) {
-            if ( X - pptr->TheRect.Left < 5 )
-              FResize |= 1;
-            else if ( pptr->TheRect.Right - X < 5 )
-              FResize |= 2;
-            if ( Y - pptr->TheRect.Top < 5 )
-              FResize |= 4;
-            else if ( pptr->TheRect.Bottom - Y < 5 )
-              FResize |= 8;
-          }
+    if ( EditMode && pptr != NULL )
+      if ( pptr->next_ptr == NULL && pptr->Resizable ) {
+        if ( IsInGroup(Sender) ) {
+          if ( X - pptr->TheRect.Left < 5 )
+            FResize |= 1;
+          else if ( pptr->TheRect.Right - X < 5 )
+            FResize |= 2;
+          if ( Y - pptr->TheRect.Top < 5 )
+            FResize |= 4;
+          else if ( pptr->TheRect.Bottom - Y < 5 )
+            FResize |= 8;
         }
-      } else {
-//        if ( PropertiesForm->Visible && ptr != menu_ptr ) {
-//          menu_ptr = ptr;
-//          PropertiesForm->Update();
-//        }
       }
-    }
     if ( FResize )
       Screen->Cursor = Resize_cursors[FResize];
-    else if ( Sender->ClassNameIs("TVideo") ) {
-      Screen->Cursor = crNone;
-    } else
+    else
       Screen->Cursor = crDefault;
-  }
-  if ( reeldrag ) {
-    int diff = (reeldragX - reelY) / 2;
-    if ( Sender->ClassNameIs("TFancyReel") ) {
-      diff = diff % ((TFancyReel *)Sender)->TotalSteps;
-      if ( ((TFancyReel *)Sender)->Reversed )
-        diff = -diff;
-      ((TFancyReel *)Sender)->Position = reelpos + diff;
-    } else if ( Sender->ClassNameIs("TReel") ) {
-      diff = diff % ((TReel *)Sender)->TotalSteps;
-      if ( ((TReel *)Sender)->Reversed )
-        diff = -diff;
-      ((TReel *)Sender)->Position = reelpos + diff;
-    }
   }
 }
 
@@ -747,8 +604,6 @@ void __fastcall TForm1::SaveGameClick(TObject *Sender)
     Fruit->Suspend();
   if ( Display )
     Display->Suspend();
-  if ( Video )
-    Video->Suspend();
 
   if ( SaveDialog1->Execute() ) {
     Game = ExtractFileName(SaveDialog1->FileName);
@@ -769,8 +624,6 @@ void __fastcall TForm1::SaveGameClick(TObject *Sender)
     Fruit->Resume();
   if ( Display )
     Display->Resume();
-  if ( Video )
-    Video->Resume();
 
 }
 //---------------------------------------------------------------------------
@@ -795,23 +648,62 @@ Char buffer[9];
       BinToStr(DIP3, buffer);
       fprintf( fp, "DIP 3 %s\n", buffer);
     }
-    if ( Speed )
-      fprintf( fp, "Delay %d\n", Speed);
-    if ( Speed2 )
+    fprintf( fp, "Delay %d\n", Speed);
+    if ( Arch == BFM_SCORPION2 )
       fprintf( fp, "DMDelay %d\n", Speed2);
-    if ( Throttle )
-      fprintf( fp, "Throttle %d\r\n", Throttle);
     if ( Arch == BARCREST_MPU4 ) {
+      if ( !DatFormat ) {
+        fprintf( fp, "Hopper %d\n", Hopper_Type);
+        fprintf( fp, "Extender %d\n", Extender_Type);
+        fprintf( fp, "DataType %d\n", Program_Type);
+        fprintf( fp, "Reel %d\n", Reel_Type);
+        fprintf( fp, "AudioType %d\n", Sound_Type);
+      }
       fprintf( fp, "Volume %d\n", Volume_Type);
     }
-    if ( Arch == BARCREST_MPU4 || Arch == JPM_IMPACT || Arch == MAYGAY_M1A ||
-         Arch == BFM_SCORPION1 || Arch == BFM_SCORPION2 ) {
+    if ( !DatFormat ) {
+      fprintf( fp, "LED %d\n", LED_Type);
+      if ( MeterSense != -1 )
+        fprintf( fp, "MeterSense %d\n", MeterSense);
+      if ( TriacSense != -1 )
+        fprintf( fp, "TriacSense %d\n", TriacSense);
+      fprintf( fp, "CharAddr %d\n", CharAddr);
+    }
+    if ( Arch == BARCREST_MPU4 || Arch == BARCREST_MPU5 ||
+         Arch == JPM_IMPACT || Arch == BFM_SCORPION4 ||
+         Arch == MAYGAY_M1A ) {
       if ( Stake )
         fprintf( fp, "Stake %d\n", Stake - 1);
       if ( Jackpot )
         fprintf( fp, "Jackpot %d\n", Jackpot - 1);
       if ( Percent )
         fprintf( fp, "Percentage %d\n", Percent - 1);
+    }
+    if ( !DatFormat ) {
+      fprintf( fp, "InMeter %d %d %d %d %d %d %d %d\n", TotalInMeterMult[0], TotalInMeterMult[1],
+                                                      TotalInMeterMult[2], TotalInMeterMult[3],
+                                                      TotalInMeterMult[4], TotalInMeterMult[5],
+                                                      TotalInMeterMult[6], TotalInMeterMult[7]);
+      fprintf( fp, "OutMeter %d %d %d %d %d %d %d %d\n", TotalOutMeterMult[0], TotalOutMeterMult[1],
+                                                      TotalOutMeterMult[2], TotalOutMeterMult[3],
+                                                      TotalOutMeterMult[4], TotalOutMeterMult[5],
+                                                      TotalOutMeterMult[6], TotalOutMeterMult[7]);
+      fprintf( fp, "InTriac %d %d %d %d %d %d %d %d\n", TotalInTriacMult[0], TotalInTriacMult[1],
+                                                      TotalInTriacMult[2], TotalInTriacMult[3],
+                                                      TotalInTriacMult[4], TotalInTriacMult[5],
+                                                      TotalInTriacMult[6], TotalInTriacMult[7]);
+      fprintf( fp, "OutTriac %d %d %d %d %d %d %d %d\n", TotalOutTriacMult[0], TotalOutTriacMult[1],
+                                                      TotalOutTriacMult[2], TotalOutTriacMult[3],
+                                                      TotalOutTriacMult[4], TotalOutTriacMult[5],
+                                                      TotalOutTriacMult[6], TotalOutTriacMult[7]);
+      fprintf( fp, "InSEC %d %d %d %d %d %d %d %d\n", TotalInSECMult[0], TotalInSECMult[1],
+                                                      TotalInSECMult[2], TotalInSECMult[3],
+                                                      TotalInSECMult[4], TotalInSECMult[5],
+                                                      TotalInSECMult[6], TotalInSECMult[7]);
+      fprintf( fp, "OutSEC %d %d %d %d %d %d %d %d\n", TotalOutSECMult[0], TotalOutSECMult[1],
+                                                      TotalOutSECMult[2], TotalOutSECMult[3],
+                                                      TotalOutSECMult[4], TotalOutSECMult[5],
+                                                      TotalOutSECMult[6], TotalOutSECMult[7]);
     }
     fprintf( fp, "SetPercent %d\n", Percentage);
     fprintf( fp, "TotalIn %d\n", TotalIn);
@@ -821,6 +713,14 @@ Char buffer[9];
         fprintf( fp, "SEC%d \"%s\" %d\n", i+1, SEC_Strings[i], SEC_Counters[i]);
     }
     fprintf( fp, "Played %d\n", TimesPlayed);
+    if ( !DatFormat ) {
+      if ( Config->TGameName->Text != "" )
+        fprintf( fp, "Game %s\n", Config->TGameName->Text.c_str());
+      if ( Config->TGameVersion->Text != "" )
+        fprintf( fp, "Version %s\n", Config->TGameVersion->Text.c_str());
+      if ( CharName != "" )
+        fprintf( fp, "Character %s\n", CharName.c_str());
+    }
     if ( ResName != "" ) {
         fprintf( fp, "Layout %s\n", ResName.c_str());
     }
@@ -829,8 +729,6 @@ Char buffer[9];
         fprintf( fp, "Sound %s\n", ExtractFileName(SoundList->Strings[count]).c_str());
     for ( count = 0; count < DOTROMList->Count; count++ )
       fprintf( fp, "DOTROM %s\n", ExtractFileName(DOTROMList->Strings[count].c_str()));
-    for ( count = 0; count < VIDROMList->Count; count++ )
-      fprintf( fp, "VIDROM %s\n", ExtractFileName(VIDROMList->Strings[count].c_str()));
     for ( count = 0; count < ROMList->Count; count++ )
       fprintf( fp, "ROM %s\n", ExtractFileName(ROMList->Strings[count].c_str()));
     if ( RAMname != "" )
@@ -856,14 +754,12 @@ int tag;
     RemoveLamp( _LampFromTag(tag), Item);
   } else if ( type == "TAlpha" ) {
     display[tag] = NULL;
+  } else if ( type == "TDotAlpha" ) {
+    dotalpha = NULL;
   } else if ( type == "TDotmatrix" ) {
     dotmatrix = NULL;
-  } else if ( type == "TACELED" ) {
-    aceled = NULL;
-  } else if ( type == "TBFMAlpha" ) {
-    bfmalpha = NULL;
-  } else if ( type == "TPROCONLED" ) {
-    proconnled = NULL;
+  } else if ( type == "TBFMLED" ) {
+    bfmled = NULL;
   } else if ( type == "TReel" ) {
     nbr = _ReelFromTag(tag);
     if ( ((TReel *)Item)->CustomLamps ) {
@@ -884,19 +780,11 @@ int tag;
       RemoveLamp( ((TBandReel *)Item)->GetLampNumber(i), Item);
     Reels[nbr] = NULL;
     ReelType[nbr] = RT_NONE;
-  } else if ( type == "TDiscReel" ) {
-    nbr = _ReelFromTag(tag);
-    for ( int i = 0; i < 24; i++ ) {
-      if ( ((TDiscReel *)Item)->GetLamp(i) < NBR_LAMPS )
-        RemoveLamp( ((TDiscReel *)Item)->GetLamp(i), Item);
-    }
-    Reels[nbr] = NULL;
-    ReelType[nbr] = RT_NONE;
   } else if ( type == "TSevenSegment" ) {
     TSevenSegment *ptr = (TSevenSegment *)Item;
     if ( ptr->Programmable ) {
       for ( int i = 0; i < 16; i++ ) {
-        if ( ptr->GetMasks(i) < 256 && ptr->GetMasks(i) > 0 )
+        if ( ptr->GetMasks(i) < NBR_LAMPS )
           RemoveLamp( ptr->GetMasks(i), ptr);
       }
     }
@@ -925,9 +813,7 @@ int tag;
         led_display[X].led[Y] = NULL;
       }
     }
-  } else if ( type == "TVideo" )
-    screen = NULL;
-
+  }
   if ( Item == menu_ptr && PropertiesForm->Visible )
     PropertiesForm->Hide();
   if ( IsInGroup(Item) )
@@ -1085,7 +971,6 @@ int i;
       new_ptr->Parent = MainPanel;
       LayoutChanged();
       display[i] = new_ptr;
-      delete ptr;
       break;
     }
   }
@@ -1160,16 +1045,15 @@ int left, top;
 int Tag;
 int nbr;
 
+  LayoutChanged();
   Tag = ptr->Tag;
   top = ptr->Top;
   left = ptr->Left;
   if ( ptr->ClassNameIs("TzcShapeBitColBtn") ) {
-    LayoutChanged();
     caption = ((TzcShapeBitColBtn *)ptr)->Caption;
     DeleteItem(ptr);
     return CreateCheckBox(_ButtonFromTag(Tag),left,top,caption);
   } else if ( ptr->ClassNameIs("TCheckBox") ) {
-    LayoutChanged();
     nbr = _ButtonFromTag(Tag);
     caption = ((TCheckBox *)ptr)->Caption;
     return CreateBitmapButton(nbr,left,top,caption);
@@ -1606,7 +1490,8 @@ struct stat statbuf;
         read( fd, Character, 72);
       }
       close(fd);
-      LayoutChanged();
+      if ( DatFormat )
+        LayoutChanged();
     }
   }
 }
@@ -1684,7 +1569,7 @@ void __fastcall TForm1::MainPanelDragOver(TObject *Sender, TObject *Source,
 
 void __fastcall TForm1::LoadLayoutClick(TObject *Sender)
 {
-  OpenDialog1->Filter = "MFME Layout (*.dat )|*.dat";
+  OpenDialog1->Filter = "MFME Layout (*.dat *.res)|*.dat;*.res";
   OpenDialog1->DefaultExt = AnsiString("dat");
   OpenDialog1->Options << ofFileMustExist;
   OpenDialog1->FileName = "";
@@ -1724,8 +1609,6 @@ bool dosave = true;
       Fruit->Suspend();
     if ( Display )
       Display->Suspend();
-    if ( Video )
-      Video->Suspend();
     if ( prompt || ResName == "" ) {
       SaveDialog1->Filter = "MFME Layout (*.dat)|*.dat";
       SaveDialog1->DefaultExt = String("dat");
@@ -1741,7 +1624,7 @@ bool dosave = true;
     if ( dosave ) {
       ptr = new TMemoryStream();
       ptr->SetSize(7000000);
-      for ( number = 0; number <= 45; number++ ) {
+      for ( number = 0; number < 38; number++ ) {
         ptr->Write(&number, 4);
         switch ( number ) {
           case 0:  // sn or Auth sn !
@@ -1894,8 +1777,7 @@ bool dosave = true;
           case 28:  // Hopper Type
             length = 4;
             ptr->Write(&length,4);
-            length = 0;
-            ptr->Write(&length,4);
+            ptr->Write(&HopperMPU5, 4);
             break;
           case 29:  // SampleFreq
             length = 4;
@@ -1942,65 +1824,12 @@ bool dosave = true;
           case 36:  // Rotary Switch
             length = 4;
             ptr->Write(&length,4);
-            ptr->Write(&Rotary, 4);
+            ptr->Write(&RotaryMPS2, 4);
             break;
           case 37:  // sys80 io map
             length = sizeof(sys80io);
             ptr->Write(&length,4);
             ptr->Write(&sys80io, length);
-            break;
-          case 38:  // SYS5 snd
-            length = 4;
-            ptr->Write(&length,4);
-            ptr->Write(&SYS5_SND, 4);
-            break;
-          case 39:  // Reel5 jumpers
-            length = 8;
-            ptr->Write(&length,4);
-            length = 0;
-            ptr->Write(&length,4);
-            ptr->Write(&length,4);
-//            ptr->Write(&jump_lo, 4);
-//            ptr->Write(&jump_hi, 4);
-            break;
-          case 40:  // MPU4 Type
-            length = 4;
-            ptr->Write(&length,4);
-            ptr->Write(&MPU4_TYPE, 4);
-            break;
-          case 41:  // Notes
-            {
-              length = LayoutNotes->Notes->GetTextLen();
-              length++;
-              char * buff = new char[length];
-              LayoutNotes->Notes->GetTextBuf(buff,length);
-              ptr->Write(&length,4);
-              ptr->Write(buff, length);
-              delete buff;
-            }
-            break;
-          case 42: // Notes window size
-            length = 8;
-            ptr->Write(&length,4);
-            length = LayoutNotes->Height;
-            ptr->Write(&length, 4);
-            length = LayoutNotes->Width;
-            ptr->Write(&length, 4);
-            break;
-          case 43:  // Refill Switch
-            length = 4;
-            ptr->Write(&length,4);
-            ptr->Write(&RefillSwitch, 4);
-            break;
-          case 44:  // name
-            length = 101;
-            ptr->Write(&length,4);
-            ptr->Write(RealName,101);
-            break;
-          case 45:  // Org
-            length = Organisation.Length();
-            ptr->Write(&length,4);
-            ptr->Write(Organisation.c_str(), length);
             break;
         }
       }
@@ -2014,16 +1843,14 @@ bool dosave = true;
       save_ptr->LoadFromStream(ptr);
       delete save_ptr;
       delete ptr;
-      Editing = "";
-      UpdateCaption();
+      if ( Layout_Changed )
+        Caption = Caption.SubString(1,Caption.Length() - 9);
       Layout_Changed = false;
     }
     if ( Fruit )
       Fruit->Resume();
     if ( Display )
       Display->Resume();
-    if ( Video )
-      Video->Resume();
   }
 }
 
@@ -2116,7 +1943,6 @@ String type;
   CopyType = 16;
   type = menu_ptr->ClassName();
   if ( type == "TLamp2" ||
-       type == "TSevenSegment" ||
        type == "TzcShapeBitColBtn" ) {
     ;
   } else {
@@ -2146,11 +1972,8 @@ int lamp;
       lamp2_ptr->Vectors = ((TLamp2 *)source_ptr)->Vectors;
       lamp2_ptr->StartingAngle = ((TLamp2 *)source_ptr)->StartingAngle;
     }
-    if ( CopyType & 16 ) {
-      lamp2_ptr->BackColor = ((TLamp2 *)source_ptr)->BackColor;
+    if ( CopyType & 16 )
       lamp2_ptr->Colour1 = ((TLamp2 *)source_ptr)->Colour1;
-      lamp2_ptr->Colour2 = ((TLamp2 *)source_ptr)->Colour2;
-    }
   } else if ( ptr->ClassNameIs("TzcShapeBitColBtn") ) {
     TzcShapeBitColBtn *button_ptr = (TzcShapeBitColBtn *)ptr;
     if ( CopyType & 1 ) {
@@ -2210,17 +2033,15 @@ int lamp;
     }
   } else if ( ptr->ClassNameIs("TSevenSegment") ) {
     TSevenSegment *led_ptr = (TSevenSegment *)ptr;
-    if ( CopyType & 16 ) {
+    if ( CopyType == 31 ) {
       led_ptr->OnColor = ((TSevenSegment *)source_ptr)->OnColor;
-      led_ptr->OffColor = ((TSevenSegment *)source_ptr)->OffColor;
-      led_ptr->Color = ((TSevenSegment *)source_ptr)->Color;
+      led_ptr->Thickness = ((TSevenSegment *)source_ptr)->Thickness;
+      led_ptr->HorzSpace = ((TSevenSegment *)source_ptr)->HorzSpace;
+      led_ptr->VertSpace = ((TSevenSegment *)source_ptr)->VertSpace;
     }
     if ( CopyType & 4 ) {
       led_ptr->Width = ((TSevenSegment *)source_ptr)->Width;
       led_ptr->Height = ((TSevenSegment *)source_ptr)->Height;
-      led_ptr->Thickness = ((TSevenSegment *)source_ptr)->Thickness;
-      led_ptr->HorzSpace = ((TSevenSegment *)source_ptr)->HorzSpace;
-      led_ptr->VertSpace = ((TSevenSegment *)source_ptr)->VertSpace;
     }
   } else if ( ptr->ClassNameIs("TLabel") ) {
     TLabel *label_ptr = (TLabel *)ptr;
@@ -2243,8 +2064,8 @@ void __fastcall TForm1::LoadSoundClick(TObject *Sender)
 {
 int count;
 
-  OpenDialog1->Filter = "MPU4 Sound images (*.hex *.bin *.p*)|*.hex;*.bin;*.p*| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("bin");
+  OpenDialog1->Filter = "MPU4 Sound (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
+  OpenDialog1->DefaultExt = AnsiString("hex");
   OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
   OpenDialog1->FileName = "";
 
@@ -2266,8 +2087,8 @@ void __fastcall TForm1::LoadJPMSoundClick(TObject *Sender)
 {
 int count;
 
-  OpenDialog1->Filter = "IMPACT Sound images (*.hex *.bin *.p*)|*.hex;*.bin;*.p*| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("bin");
+  OpenDialog1->Filter = "IMPACT Sound (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
+  OpenDialog1->DefaultExt = AnsiString("hex");
   OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
   OpenDialog1->FileName = "";
 
@@ -2316,7 +2137,7 @@ TzLed *led_ptr;
 
 
 
-void __fastcall TForm1::ExtractBitmapClick(TLamp2 *ptr, int which)
+void __fastcall TForm1::ExtractBitmapClick(TLamp2 *ptr, bool both)
 {
 Graphics::TBitmap *bmp;
 TRect src_rect, dst_rect;
@@ -2329,17 +2150,10 @@ TRect src_rect, dst_rect;
     bmp->Width = ptr->Width;
     bmp->Canvas->CopyRect(
     Rect(0,0,ptr->Width,ptr->Height), MainPanel->Background->Canvas, src_rect);
-    switch ( which ) {
-      case 0:
-        ptr->OffImage->Assign(bmp);
-        break;
-      case 1:
-        ptr->OnImage1->Assign(bmp);
-        break;
-      case 2:
-        ptr->OnImage2->Assign(bmp);
-        break;
-    }
+    if ( both )
+      ptr->OnImage1->Assign(bmp);
+    else
+      ptr->OffImage->Assign(bmp);
     delete bmp;
   }
 }
@@ -2354,19 +2168,22 @@ int count;
         ((TLamp2 *)MainPanel->Controls[count])->OutlineStyle = psSolid;
       else if ( (((TLamp2 *)MainPanel->Controls[count])->Tag & _NoOutLineMask) )
         ((TLamp2 *)MainPanel->Controls[count])->OutlineStyle = psClear;
-    } else if ( MainPanel->Controls[count]->ClassNameIs("TzcShapeBitColBtn") ) {
+    }
+    if ( MainPanel->Controls[count]->ClassNameIs("TzcShapeBitColBtn") ) {
       if ( value )
         ((TzcShapeBitColBtn *)MainPanel->Controls[count])->Enabled = true;
       else if ( ((TzcShapeBitColBtn *)MainPanel->Controls[count])->Tag & _LockMask ) {
         if ( ((TzcShapeBitColBtn *)MainPanel->Controls[count])->OnColor == clBtnFace )
           ((TzcShapeBitColBtn *)MainPanel->Controls[count])->Enabled = false;
       }
-    } else if ( MainPanel->Controls[count]->ClassNameIs("TCheckBox") ) {
+    }
+    if ( MainPanel->Controls[count]->ClassNameIs("TCheckBox") ) {
       if ( value )
         ((TCheckBox *)MainPanel->Controls[count])->Visible = true;
       else
         ((TCheckBox *)MainPanel->Controls[count])->Visible = false;
-    } else if ( MainPanel->Controls[count]->ClassNameIs("TLabel") ) {
+    }
+    if ( MainPanel->Controls[count]->ClassNameIs("TLabel") ) {
       if ( value )
         ((TLabel *)MainPanel->Controls[count])->Visible = true;
 //      else
@@ -2403,7 +2220,6 @@ int total = 0;
 String Total;
 String Filename;
 int number;
-int which = ((TMenuItem *)Sender)->Tag;
 
   if ( NotLocked() && EditMode ) {
     if ( Application->MessageBox("Export Lamps, Are you sure ?",
@@ -2412,34 +2228,13 @@ int which = ((TMenuItem *)Sender)->Tag;
         ptr = MainPanel->Controls[count];
         if ( ptr->ClassNameIs("TLamp2") ) {
           file = IntToStr(ptr->Left) + "_" + IntToStr(ptr->Top) + "_" +
-                 IntToStr(_LampTag(ptr->Tag)) + "_";
-          switch ( which ) {
-            case 0:
-              file = file + "off";
-              break;
-            case 1:
-              file = file + "on1";
-              break;
-            case 2:
-              file = file + "on2";
-              break;
-          }
+                 IntToStr(_LampTag(ptr->Tag));
           number = 1;
           do {
             Filename = CurrGamePath + "\\" + file + "_" + IntToStr(number);
             number++;
           } while ( FileExists(Filename+".bmp") );
-          switch ( which ) {
-            case 0:
-              ((TLamp2 *)ptr)->OffImage->SaveToFile(Filename+".bmp");
-              break;
-            case 1:
-              ((TLamp2 *)ptr)->OnImage1->SaveToFile(Filename+".bmp");
-              break;
-            case 2:
-              ((TLamp2 *)ptr)->OnImage2->SaveToFile(Filename+".bmp");
-              break;
-          }
+          ((TLamp2 *)ptr)->OnImage1->SaveToFile(Filename+".bmp");
           total++;
         }
       }
@@ -2459,7 +2254,6 @@ String name;
 int x,y,nbr,inst;
 TLamp2 *ptr;
 Graphics::TBitmap *bgrnd_ptr;
-char type[10];
 
   if ( NotLocked() && EditMode ) {
     OpenPictureDialog1->Filter = "Lamp Images (*.bmp)|*.bmp";
@@ -2480,17 +2274,15 @@ char type[10];
           MainPanel->Background = bgrnd_ptr;
           delete bgrnd_ptr;
         } else {
-          sscanf(name.c_str(), "%d_%d_%d_%s_%d.", &x, &y, &nbr, type, &inst);
+          sscanf(name.c_str(), "%d_%d_%d_%d.", &x, &y, &nbr, &inst);
           ClearLamp(nbr);
           ptr = CreateNewLamp(nbr,nbr,x,y);
-          if ( ptr ) {
-            ptr->Tag |= _NoOutLineMask;
-            ptr->SurfaceType = stBrushImage;
-            ptr->Trans = true;
-            ptr->OutlineStyle = psClear;
-            ptr->OnImage1->LoadFromFile(bmp_file);
-            ptr->SetBounds( x, y, ptr->OnImage1->Width, ptr->OnImage1->Height);
-          }
+          ptr->Tag |= _NoOutLineMask;
+          ptr->SurfaceType = stBrushImage;
+          ptr->Trans = true;
+          ptr->OutlineStyle = psClear;
+          ptr->OnImage1->LoadFromFile(bmp_file);
+          ptr->SetBounds( x, y, ptr->OnImage1->Width, ptr->OnImage1->Height);
         }
 //        ptr->Trans = trans == 0 ? false : true;
       }
@@ -2508,6 +2300,14 @@ bool swapped = true;
 struct Points tmp;
 bool resize_tmp;
 TControl *comp_ptr;
+int spacing;
+
+    if ( Spacing2->Checked )
+      spacing = 2;
+    else if ( Spacing3->Checked )
+      spacing = 3;
+    else
+      spacing = 4;
 
     while ( swapped ) {
       swapped = false;
@@ -2565,8 +2365,7 @@ TControl *comp_ptr;
 
 void __fastcall TForm1::SpacingClick(TObject *Sender)
 {
-  ((TMenuItem *)Sender)->Checked = true;
-  spacing = ((TMenuItem *)Sender)->Tag;
+  ((TMenuItem *)Sender)->Checked = true;  
 }
 //---------------------------------------------------------------------------
 
@@ -2733,7 +2532,6 @@ String type;
   source_ptr = menu_ptr;
   type = String(menu_ptr->ClassName());
   if ( type == "TReel" ||
-       type == "TLamp2" ||
        type == "TSevenSegment" ||
        type == "TzcShapeBitColBtn" ||
        type == "TCheckBox" ) {
@@ -2857,6 +2655,7 @@ TLamp2 *new_ptr = NULL;
     new_ptr = new TLamp2(MainPanel);
     new_ptr->SetBounds( left, top, 17, 17);
     new_ptr->Shape = gstRectangle;
+    new_ptr->Visible = TRUE;
     new_ptr->Parent = MainPanel;
     new_ptr->OnMouseDown = ShapeMouseDown;
     new_ptr->OnMouseMove = ShapeMouseMove;
@@ -2877,7 +2676,6 @@ TLamp2 *new_ptr = NULL;
     new_ptr->Hint = IntToStr(hint);
     InsertLamp(nbr, new_ptr, clYellow, 1);
     new_ptr->Tag |= _LampMask;
-    new_ptr->Visible = true;
   }
   return new_ptr;
 }
@@ -2919,6 +2717,7 @@ struct lamp *ptr, *next_ptr;
     Sound->ClearBuffer();
   EditMode = false;
   LampMode = false;
+  DatFormat = true;
   EnableConfig(true);
   MeterPanel->Color = clBtnFace;
   layoutsn = sn;
@@ -2929,9 +2728,8 @@ struct lamp *ptr, *next_ptr;
   for ( X = 0; X < 3; X++ )
     display[X] = NULL;
   dotmatrix = NULL;
-  aceled = NULL;
-  bfmalpha = NULL;
-  proconnled = NULL;
+  dotalpha = NULL;
+  bfmled = NULL;
   for ( X = 0; X < NBR_LAMPS; X++ ) {
     ptr = Lamps[X];
     while ( ptr ) {
@@ -2957,7 +2755,7 @@ struct lamp *ptr, *next_ptr;
   MainPanel->Color = clBtnFace;
   MainPanel->Background = NULL;
   Speed = 5000;
-  Speed2 = 0;
+  Speed2 = 5000;
   Config->ResetSettings();
   BackDoor->Checked = false;
   CashDoor->Checked = false;
@@ -2987,12 +2785,9 @@ struct lamp *ptr, *next_ptr;
   STkey = 0;
   JPkey = 0;
   SampleFreq = 16000;
-  DoorSwitch = 255;
-  CashSwitch = 255;
-  RefillSwitch = 255;
+  DoorSwitch = 0;
+  CashSwitch = 0;
   MPU3_AUX = 0;
-  SYS5_SND = 0;
-  MPU4_TYPE = 0;
   Stereo = 1;
   for ( count = 0; count < 512; count++ ) {
     sys80io[count].type = S80_LAMP;
@@ -3026,10 +2821,7 @@ struct lamp *ptr, *next_ptr;
   TotalOutMeterMult[1] = 1;
 
   reelview = false;
-  if ( GeneralConfig->LongTermMeters->Checked )
-    longterm = true;
-  else
-    longterm = false;
+  longterm = false;
   profitloss = false;
   STotalIn = 0;
   STotalOut = 0;
@@ -3039,24 +2831,21 @@ struct lamp *ptr, *next_ptr;
 
   ROMname = "";
   DOTROMname = "";
-  VIDROMname = "";
   RAMname = "";
   CharLoaded = false;
   ResName = "";
-  strcpy(GameName, "MFME");
-  UpdateCaption();
+  Caption = "MFME";
+  GameName[0] = 0;
 
   SoundList->Clear();
 
   ROMList->Clear();
   DOTROMList->Clear();
-  VIDROMList->Clear();
   Status->Brush->Color = clBtnFace;
   
   Layout_Changed = false;
   Manager->Visible = false;
   loading = false;
-  LayoutNotes->Notes->Clear();
 }
 //---------------------------------------------------------------------------
 
@@ -3163,16 +2952,10 @@ int ButX, ButY, row;
 
   if ( coin ) {
     if ( Arch == BARCREST_MPU4 ) {
+      row = 5;
       ButY = coinmasks[button];
-      if ( state ) {
-        if ( !cointimer ) {
-          matrix[5] |= ButY;
-          cointimer = 60;
-          coinTag = ButY;
-        }
-      }
-      return;
     } else if ( Arch == JPM_IMPACT ) {
+//      row = 9;
       ButY = coinmasks[button];
       if ( state ) {
         if ( !cointimer ) {
@@ -3182,28 +2965,32 @@ int ButX, ButY, row;
         }
       }
       return;
+    } else if ( Arch == BARCREST_MPU5 ) {
+      row = 10;
+      ButY = coinmasks[button];
+      if ( state ) {
+        if ( !cointimer ) {
+          matrix[10] |= ButY;
+          cointimer = 9;
+          coinTag = ButY;
+        }
+      } else if ( !cointimer || Fruit == NULL ) {
+        matrix[10] &= ~ButY;
+        cointimer = 0;
+      }
+      return;
     } else if ( Arch == BFM_SCORPION2 && Fruit != NULL ) {
       if ( state )
         ((TSCORPION2 *)Fruit)->board.coin |= coinmasks[button];
       else
         ((TSCORPION2 *)Fruit)->board.coin &= ~coinmasks[button];
       return;
-    } else if ( Arch == JPM_SYS5 ) {
+    } else if ( Arch == BFM_SCORPION4 && Fruit != NULL ) {
       ButY = coinmasks[button];
       if ( state ) {
         if ( !cointimer ) {
-          matrix[7] |= ButY;
-          cointimer = 60;
-          coinTag = ButY;
-        }
-      }
-      return;
-    } else if ( Arch == MAYGAY_M1A ) {
-      ButY = coinmasks[button];
-      if ( state ) {
-        if ( !cointimer ) {
-          matrix[0] |= ButY;
-          cointimer = 60;
+          ((TSCORPION4 *)Fruit)->board.coin |= ButY;
+          cointimer = 40;
           coinTag = ButY;
         }
       }
@@ -3211,10 +2998,10 @@ int ButX, ButY, row;
     } else {
       return;
     }
-/*    if ( state )
+    if ( state )
       matrix[row] |= ButY;
     else
-      matrix[row] &= ~ButY;   */
+      matrix[row] &= ~ButY;
   } else {
     ButX = (button & 0x78) >> 3;
     ButY = button & 0x7;
@@ -3245,11 +3032,8 @@ void __fastcall TForm1::HaltFruit(Byte state)
   }
   if ( Display != NULL )
     Display->Terminate();
-  if ( Video != NULL )
-    Video->Terminate();
   if ( Fruit != NULL ) {
     SaveGameFile(CurrGamePath + Game);
-    UpdateGameData();
     Fruit->Terminate();
   } else
     FruitTerminated(NULL);
@@ -3259,15 +3043,12 @@ void __fastcall TForm1::HaltFruit(Byte state)
 void __fastcall TForm1::FormClose(TObject *Sender, TCloseAction &Action)
 {
   State = 0;
-  if ( Display )
-    Display->Terminate();
-  if ( Video )
-    Video->Terminate();
   if ( Fruit != NULL ) {
     if ( ExitGameBox(false) == IDOK ) {
       SaveGameFile(CurrGamePath + Game);
-      UpdateGameData();
       Fruit->Terminate();
+      if ( Display )
+        Display->Terminate();
     }
     Action = caNone;
   } else {
@@ -3290,17 +3071,16 @@ void __fastcall TForm1::FruitTerminated(TObject *Sender)
       DoNewLayout();
       break;
     case 3:
+      DoNewLayout();
       LoadAGame();
       break;
     case 4:
+      DoNewLayout();
       Manager->Visible = false;
-      MeterPanel->Visible = true;
-      GameManager1->Visible = true;
-      ExitManager->Visible = false;
-      Menu = MainMenu1;
       Load(ListView1->Selected->SubItems->Strings[7]);
       break;
     case 5:
+      DoNewLayout();
       Load(history[historynbr]);
       break;
   }
@@ -3310,11 +3090,6 @@ void __fastcall TForm1::FruitTerminated(TObject *Sender)
 void __fastcall TForm1::DisplayTerminated(TObject *Sender)
 {
   Display = NULL;
-}
-//---------------------------------------------------------------------------
-void __fastcall TForm1::VideoTerminated(TObject *Sender)
-{
-  Video = NULL;
 }
 //---------------------------------------------------------------------------
 
@@ -3338,7 +3113,7 @@ int j;
 String key;
 char buffer[300];
 int number, length;
-String LoadedID, LoadedUser, LoadedOrganisation;
+String LoadedID, LoadedUser;
 TImage *ReelSymbols[NBR_REELS][NBR_STOPS];
 bool invalid = false;
 bool first = true;
@@ -3350,6 +3125,7 @@ int stops[4] = { 12, 12, 16, 24 };
       return false;
     MainPanel->Visible = false;
     if ( ExtractFileExt(Filename).LowerCase() == ".dat" ) {
+      DatFormat = true;
       res_ptr = new TECLFileStream(Filename, fmOpenRead, "", eclNone);
       read_ptr = new TMemoryStream();
       read_ptr->SetSize(res_ptr->Size);
@@ -3422,7 +3198,7 @@ int stops[4] = { 12, 12, 16, 24 };
             break;
           case 12:
             read_ptr->Read(GameName,101);
-            UpdateCaption();
+            Caption = AnsiString(GameName);
             Config->TGameName->Text = AnsiString(GameName);
             break;
           case 13:
@@ -3497,7 +3273,8 @@ int stops[4] = { 12, 12, 16, 24 };
             Config->TwoLines->Checked = ReelLamp2 == 0 ? false : true;
             break;
           case 28:
-            read_ptr->Read(&Tag, 4);
+            read_ptr->Read(&HopperMPU5, 4);
+            Config->THopperMPU5->ItemIndex = HopperMPU5;
             break;
           case 29:
             read_ptr->Read(&SampleFreq, 4);
@@ -3509,17 +3286,11 @@ int stops[4] = { 12, 12, 16, 24 };
             break;
           case 31:
             read_ptr->Read(&DoorSwitch, 4);
-            if ( DoorSwitch < 255 )
-              Config->Door->Text = IntToStr(DoorSwitch);
-            else
-              Config->Door->Text = "";
+            Config->Door->Text = IntToStr(DoorSwitch);
             break;
           case 32:
             read_ptr->Read(&CashSwitch, 4);
-            if ( CashSwitch < 255 )
-              Config->CashBox->Text = IntToStr(CashSwitch);
-            else
-              Config->CashBox->Text = "";
+            Config->CashBox->Text = IntToStr(CashSwitch);
             break;
           case 33:
             read_ptr->Read(&MPU3_AUX, 4);
@@ -3541,56 +3312,12 @@ int stops[4] = { 12, 12, 16, 24 };
             Config->Channels->ItemIndex = Stereo ? 0 : 1;
             break;
           case 36:
-            read_ptr->Read(&Rotary, 4);
-            Config->UpDown1->Position = Rotary;
+            read_ptr->Read(&RotaryMPS2, 4);
+            Config->UpDown1->Position = RotaryMPS2;
             break;
           case 37:
             read_ptr->Read(&sys80io, sizeof(sys80io));
             Config->PortChange(NULL);
-            break;
-          case 38:
-            read_ptr->Read(&SYS5_SND, 4);
-            Config->sys5sound->ItemIndex = SYS5_SND;
-            break;
-          case 39:
-            read_ptr->Read(&Tag, 4);
-            read_ptr->Read(&Tag, 4);
-//            read_ptr->Read(&jump_lo, 4);
-//            read_ptr->Read(&jump_hi, 4);
-            break;
-          case 40:
-            read_ptr->Read(&MPU4_TYPE, 4);
-            Config->MPU4Type->ItemIndex = MPU4_TYPE;
-            break;
-          case 41:
-            {
-              char * buff = new char[length];
-              read_ptr->Read(buff, length);
-              LayoutNotes->Notes->SetTextBuf(buff);
-              delete buff;
-            }
-            break;
-          case 42:
-            read_ptr->Read(&Tag, 4);
-            LayoutNotes->Height = Tag;
-            read_ptr->Read(&Tag, 4);
-            LayoutNotes->Width = Tag;
-            break;
-          case 43:
-            read_ptr->Read(&RefillSwitch, 4);
-            if ( RefillSwitch < 255 )
-              Config->Refill->Text = IntToStr(RefillSwitch);
-            else
-              Config->Refill->Text = "";
-            break;
-          case 44:
-            read_ptr->Read(RealName,101);
-            Config->ShortName->Text = AnsiString(RealName);
-            break;
-          case 45:
-            read_ptr->Read(buffer, length);
-            buffer[length] = 0;
-            LoadedOrganisation = AnsiString(buffer);
             break;
           case 0xffffffff:
             break;
@@ -3677,8 +3404,7 @@ int stops[4] = { 12, 12, 16, 24 };
         }
         if ( Tag & _ButtonMask )
           ptr2->Cursor = crHandPoint;
-        ptr2->Hint = IntToStr(_LampFromTag(Tag));
-        if ( _ShortcutFromTag(Tag) && (ptr->Tag & (_CoinMask + _ButtonMask)) ) {
+        if ( _ShortcutFromTag(Tag) ) {
           shortcuts[_ShortcutFromTag(Tag)] = ptr;
         }
       } else if ( type == "TCheckBox" ) {
@@ -3743,12 +3469,11 @@ int stops[4] = { 12, 12, 16, 24 };
         }
       } else if ( type == "TReel" ) {
         TReel *reel_ptr = (TReel *)ptr;
-        if ( GeneralConfig->ConvertReel->Checked && reel_ptr->Horizontal == false ) {
+        if ( Config->ConvertReel->Checked && reel_ptr->Horizontal == false ) {
           TFancyReel *new_ptr = new TFancyReel(MainPanel);
           new_ptr->Parent = MainPanel;
           new_ptr->SetBounds( reel_ptr->Left, reel_ptr->Top, reel_ptr->Width, reel_ptr->Height);
           new_ptr->Inverted    = reel_ptr->Inverted;
-          new_ptr->Toggle      = reel_ptr->Toggle;
           new_ptr->Reversed    = reel_ptr->Reversed;
           new_ptr->Offset      = reel_ptr->Offset;
           new_ptr->Stops       = reel_ptr->Stops;
@@ -3777,18 +3502,14 @@ int stops[4] = { 12, 12, 16, 24 };
           }
           Graphics::TBitmap *symbols = new Graphics::TBitmap();
           symbols->Width = 80;
-          symbols->Height = new_ptr->Stops * 56;
+          symbols->Height = new_ptr->Stops * 50;
           for ( int i = 0; i < new_ptr->Stops; i++ ) {
             Graphics::TBitmap *ptr = reel_ptr->GetBitmap(i);
-            TRect rect = Rect( 0, 56*i, 80, 56+56*i);
+            TRect rect = Rect( 0, 50*i, 80, 50+50*i);
             symbols->Canvas->StretchDraw(rect, ptr);
           }
           new_ptr->SetBand(symbols);
-          new_ptr->SetOverlay(reel_ptr->GetBackground());
-          if ( reel_ptr->RHeight > (reel_ptr->Height * 2) )
-            new_ptr->RHeight = 60;  // 1 View
-          else
-            new_ptr->RHeight = 190;  // 3 View
+          new_ptr->RHeight     = reel_ptr->RHeight;
           delete symbols;
           delete reel_ptr;
           count--;
@@ -3851,24 +3572,18 @@ int stops[4] = { 12, 12, 16, 24 };
         alpha->Display     = "                ";
         alpha->Intensity   = 0;
         display[alpha->Tag] = alpha;
-      } else if ( type == "TACELED" ) {
-        TACELED *alpha = (TACELED *)ptr;
+      } else if ( type == "TDotAlpha" ) {
+        TDotAlpha *alpha = (TDotAlpha *)ptr;
         alpha->OnMouseDown = TImageMouseDown;
         alpha->OnMouseUp   = TImageMouseUp;
         alpha->OnMouseMove = TImageMouseMove;
-        aceled = alpha;
-      } else if ( type == "TPROCONLED" ) {
-        TPROCONLED *alpha = (TPROCONLED *)ptr;
+        dotalpha = alpha;
+      } else if ( type == "TBFMLED" ) {
+        TBFMLED *alpha = (TBFMLED *)ptr;
         alpha->OnMouseDown = TImageMouseDown;
         alpha->OnMouseUp   = TImageMouseUp;
         alpha->OnMouseMove = TImageMouseMove;
-        proconnled = alpha;
-      } else if ( type == "TBFMAlpha" ) {
-        TBFMAlpha *alpha = (TBFMAlpha *)ptr;
-        alpha->OnMouseDown = TImageMouseDown;
-        alpha->OnMouseUp   = TImageMouseUp;
-        alpha->OnMouseMove = TImageMouseMove;
-        bfmalpha = alpha;
+        bfmled = alpha;
       } else if ( type == "TSevenSegment" ) {
         TSevenSegment *led = (TSevenSegment *)ptr;
         led->OnMouseDown = ShapeMouseDown;
@@ -3878,12 +3593,8 @@ int stops[4] = { 12, 12, 16, 24 };
         if ( !led->Programmable )
           led_display[Tag % 40].digit = (TSevenSegment *)ptr;
         else {
-          for ( int i = 0; i < 16; i++ ) {
-            if ( led->GetMasks(i) > 0 && led->GetMasks(i) < 256 )
-              InsertLamp( led->GetMasks(i), led, clYellow, 0, 1<<i);
-            else if ( led->GetMasks(i) == -1 )
-              led->Value |= (1 << i);
-          }
+          for ( int i = 0; i < 16; i++ )
+            InsertLamp( led->GetMasks(i), led, clYellow, 0, 1<<i);
         }
       } else if ( type == "TzLed" ) {
         ((TzLed *)ptr)->OnMouseDown = ShapeMouseDown;
@@ -3891,7 +3602,7 @@ int stops[4] = { 12, 12, 16, 24 };
         ((TzLed *)ptr)->OnMouseUp   = ShapeMouseUp;
         ((TzLed *)ptr)->Enabled = false;
         if ( Tag & _LEDLampMask ) {
-          InsertLamp(_LampFromTag(Tag), ptr, clRed, 1);
+          InsertLamp(_LampFromTag(Tag), ptr, clRed,1);
         } else {
           X = _DigitMask(Tag);
           Y = _SegmentMask(Tag);
@@ -3952,12 +3663,6 @@ int stops[4] = { 12, 12, 16, 24 };
         display->OnMouseUp   = TImageMouseUp;
         display->OnMouseMove = TImageMouseMove;
         dotmatrix = display;
-      } else if ( type == "TVideo" ) {
-        TVideo *video = (TVideo *)ptr;
-        video->OnMouseDown = TImageMouseDown;
-        video->OnMouseUp   = TImageMouseUp;
-        video->OnMouseMove = TImageMouseMove;
-        screen = video;
       } else {
         delete ptr;
         count--;
@@ -4016,12 +3721,11 @@ String Bitmapname;
 int Tag, i;
 Byte ch;
 Byte *cp;
-bool validres = true;
+bool validres = false;
 
     if ( !FileExists(Name) )
       return;
 
-    Throttle = 0;
     for ( i = 0; i < 10; i++ )
       if ( history[i] == "" || history[i] == Name )
         break;
@@ -4040,6 +3744,7 @@ bool validres = true;
     loading = true;
     FileName = Name.c_str();
     fp = fopen( FileName, "r");
+    DatFormat = false;
     while ( !feof(fp) ) {
       fscanf( fp, "%s", classname);
       if ( feof(fp) )
@@ -4047,19 +3752,11 @@ bool validres = true;
       if ( !strcmp(classname,"System") ) {
         fscanf( fp, "%s\n", caption);
         Arch = SystemType(caption);
-        Config->SetArch(Arch);
       } else if ( !strcmp(classname,"DOTROM" ) ) {
         fscanf( fp, "%s\n", caption);
         if ( FileExists(caption) ) {
           DOTROMList->Add(AnsiString(caption));
           DOTROMname = AnsiString(caption);
-        } else
-          Application->MessageBox("ROM file not found", "Error", MB_OK | MB_ICONWARNING);
-      } else if ( !strcmp(classname,"VIDROM" ) ) {
-        fscanf( fp, "%s\n", caption);
-        if ( FileExists(caption) ) {
-          VIDROMList->Add(AnsiString(caption));
-          VIDROMname = AnsiString(caption);
         } else
           Application->MessageBox("ROM file not found", "Error", MB_OK | MB_ICONWARNING);
       } else if ( !strcmp(classname,"ROM" ) ) {
@@ -4090,12 +3787,36 @@ bool validres = true;
           DIP2 = StrToBin(caption);
           Config->SetDip3(DIP3);
         }
+      } else if ( !strcmp(classname,"Character") && !DatFormat ) {
+        fscanf( fp, "%s\n", caption);
+        CharName = AnsiString(caption);
+        FILE *fp2 = fopen( caption, "r");
+        if ( fp2 != NULL ) {
+          for ( int count = 0; count < 72; count++ ) {
+            ch = fgetc(fp2);
+            Character[count] = ch;
+          }
+          fclose(fp2);
+        } else
+          Application->MessageBox("Character file not found", "Error", MB_OK | MB_ICONWARNING);
       } else if ( !strcmp(classname,"Sound") ) {
         fscanf( fp, "%s\n", caption);
         if ( FileExists(caption) ) {
           SoundList->Add(AnsiString(caption));
         } else
           Application->MessageBox("Sound file not found", "Error", MB_OK | MB_ICONWARNING);
+      } else if ( !strcmp(classname,"Game") ) {
+        cp = caption;
+        while ( ( ch = fgetc(fp)) == ' ' )
+          ;
+        while ( ch != '\n' && ch != 0xff ) {
+          *cp++ = ch;
+          ch = fgetc(fp);
+        }
+        *cp = '\0';
+        strncpy( GameName, caption, 100);
+        Config->TGameName->Text = AnsiString(GameName);
+        Caption = AnsiString(GameName);
       } else if ( !strcmp(classname,"Stake") ) {
         fscanf( fp, "%d\n", &Tag);
         if ( Tag < Config->StakeKey->Items->Count - 1 ) {
@@ -4117,14 +3838,97 @@ bool validres = true;
           Config->PercentKey->ItemIndex = Tag;
           Config->PercentKeyChange(NULL);
         }
+      } else if ( !strcmp(classname,"Hopper") && !DatFormat ) {
+        fscanf( fp, "%d\n", &Tag);
+        if ( Tag < Config->Payout->Items->Count ) {
+          Config->Payout->ItemIndex = Tag;
+          Hopper_Type = Tag;
+        }
+      } else if ( !strcmp(classname,"Extender") && !DatFormat ) {
+        fscanf( fp, "%d\n", &Tag);
+        if ( Tag < Config->Extender->Items->Count ) {
+          Config->Extender->ItemIndex = Tag;
+          Extender_Type = Tag;
+        }
       } else if ( !strcmp(classname,"DMDelay") ) {
         fscanf( fp, "%d\n", &Speed2);
         Config->Delay2->Text = IntToStr(Speed2);
       } else if ( !strcmp(classname,"Delay") ) {
         fscanf( fp, "%d\n", &Speed);
         Config->TDelay->Text = IntToStr(Speed);
-      } else if ( !strcmp(classname,"Throttle") ) {
-        fscanf( fp, "%d\n", &Throttle);
+      } else if ( !strcmp(classname,"CharAddr") && !DatFormat ) {
+        fscanf( fp, "%d\n", &CharAddr);
+        Config->ChrAddress->Text = IntToHex(CharAddr,5);
+      } else if ( !strcmp(classname,"MeterSense") && !DatFormat ) {
+        fscanf( fp, "%d\n", &MeterSense);
+        if ( (MeterSense >> 8) < 32 )
+          Config->TMeterSense->Text = IntToStr(MeterSense>>8);
+      } else if ( !strcmp(classname,"TriacSense") && !DatFormat ) {
+        fscanf( fp, "%d\n", &TriacSense);
+        if ( (TriacSense >> 8) < 32 )
+          Config->TTriacSense->Text = IntToStr(TriacSense>>8);
+      } else if ( !strcmp(classname,"DataType") && !DatFormat ) {
+        fscanf( fp, "%d\n", &Tag);
+        if ( Tag < Config->ProgramType->Items->Count ) {
+          Config->ProgramType->ItemIndex = Tag;
+          Program_Type = Tag;
+        }
+      } else if ( !strcmp(classname,"Reel") && !DatFormat ) {
+        fscanf( fp, "%d\n", &Tag);
+        if ( Tag < Config->Reels->Items->Count ) {
+          Config->Reels->ItemIndex = Tag;
+          Reel_Type = Tag;
+        }
+      } else if ( !strcmp(classname,"LED") && !DatFormat ) {
+        fscanf( fp, "%d\n", &Tag);
+        if ( Tag > 2 )
+          Tag -= 2;
+        if ( Tag < Config->SegmentDisplay->Items->Count ) {
+          Config->SegmentDisplay->ItemIndex = Tag;
+          LED_Type = Tag;
+        }
+      } else if ( !strcmp(classname,"AudioType") && !DatFormat ) {
+        fscanf( fp, "%d\n", &Tag);
+        if ( Tag < Config->Snd->Items->Count ) {
+          Config->Snd->ItemIndex = Tag;
+          Sound_Type = Tag;
+        }
+      } else if ( !strcmp(classname,"Volume") && !DatFormat ) {
+        fscanf( fp, "%d\n", &Tag);
+        if ( Tag < Config->Volume->Items->Count ) {
+          Config->Volume->ItemIndex = Tag;
+          Volume_Type = Tag;
+        }
+      } else if ( !strcmp(classname,"InMeter" ) && !DatFormat ) {
+        fscanf( fp, "%d %d %d %d %d %d %d %d\n", &TotalInMeterMult[0], &TotalInMeterMult[1],
+                                                 &TotalInMeterMult[2], &TotalInMeterMult[3],
+                                                 &TotalInMeterMult[4], &TotalInMeterMult[5],
+                                                 &TotalInMeterMult[6], &TotalInMeterMult[7]);
+      } else if ( !strcmp(classname,"OutMeter") && !DatFormat ) {
+        fscanf( fp, "%d %d %d %d %d %d %d %d\n", &TotalOutMeterMult[0], &TotalOutMeterMult[1],
+                                                 &TotalOutMeterMult[2], &TotalOutMeterMult[3],
+                                                 &TotalOutMeterMult[4], &TotalOutMeterMult[5],
+                                                 &TotalOutMeterMult[6], &TotalOutMeterMult[7]);
+      } else if ( !strcmp(classname,"InTriac") && !DatFormat ) {
+        fscanf( fp, "%d %d %d %d %d %d %d %d\n", &TotalInTriacMult[0], &TotalInTriacMult[1],
+                                                 &TotalInTriacMult[2], &TotalInTriacMult[3],
+                                                 &TotalInTriacMult[4], &TotalInTriacMult[5],
+                                                 &TotalInTriacMult[6], &TotalInTriacMult[7]);
+      } else if ( !strcmp(classname,"OutTriac") && !DatFormat ) {
+        fscanf( fp, "%d %d %d %d %d %d %d %d\n", &TotalOutTriacMult[0], &TotalOutTriacMult[1],
+                                                 &TotalOutTriacMult[2], &TotalOutTriacMult[3],
+                                                 &TotalOutTriacMult[4], &TotalOutTriacMult[5],
+                                                 &TotalOutTriacMult[6], &TotalOutTriacMult[7]);
+      } else if ( !strcmp(classname,"InSEC") && !DatFormat ) {
+        fscanf( fp, "%d %d %d %d %d %d %d %d\n", &TotalInSECMult[0], &TotalInSECMult[1],
+                                                 &TotalInSECMult[2], &TotalInSECMult[3],
+                                                 &TotalInSECMult[4], &TotalInSECMult[5],
+                                                 &TotalInSECMult[6], &TotalInSECMult[7]);
+      } else if ( !strcmp(classname,"OutSEC") && !DatFormat ) {
+        fscanf( fp, "%d %d %d %d %d %d %d %d\n", &TotalOutSECMult[0], &TotalOutSECMult[1],
+                                                 &TotalOutSECMult[2], &TotalOutSECMult[3],
+                                                 &TotalOutSECMult[4], &TotalOutSECMult[5],
+                                                 &TotalOutSECMult[6], &TotalOutSECMult[7]);
       } else if ( !strcmp(classname,"SetPercent") ) {
         fscanf( fp, "%d\n", &Percentage);
         Config->TPercentage->Text = StrToInt(Percentage);
@@ -4151,6 +3955,10 @@ bool validres = true;
         }
       } else if ( !strcmp(classname,"Played") ) {
         fscanf( fp, "%d\n", &TimesPlayed);
+      } else if ( !strcmp(classname,"Version") && !DatFormat ) {
+        fscanf( fp, "%s\n", caption);
+        strncpy( GameVersion, caption, 7);
+        Config->TGameVersion->Text = AnsiString(GameVersion);
       } else
         fscanf( fp, "\n");
     }
@@ -4158,11 +3966,10 @@ bool validres = true;
 
     BackDoorClick(BackDoor);
     CashDoorClick(CashDoor);
-    RefillClick(Refill);
     ROMList->Sort();
     SoundList->Sort();
     
-    if ( (ROMList->Count || VIDROMList->Count ) /*&& validres */) {
+    if ( ROMList->Count && validres ) {
       switch ( Arch ) {
         case JPM_IMPACT:
           if ( !NoSound ) {
@@ -4178,13 +3985,24 @@ bool validres = true;
           Fruit = new TMPU3(Game, CurrGamePath, ROMList);
           break;
         case BARCREST_MPU4:
-          if ( VIDROMList->Count )
-            Video = new TMPU4VIDEO(Game, CurrGamePath, VIDROMList);
           if ( !NoSound ) {
             Sound->SetSampleRate(16000);
             LoadSound();
           }
           Fruit = new TMPU4(Game, CurrGamePath, ROMList);
+          break;
+        case BARCREST_MPU5:
+          if ( !NoSound ) {
+            Sound->SetSampleRate(16000);
+          }
+          Fruit = new TMPU5(Game, CurrGamePath, ROMList);
+          break;
+        case BFM_SCORPION4:
+          if ( !NoSound ) {
+            Sound->SetSampleRate(16000);
+            LoadScorp4Sound();
+          }
+          Fruit = new TSCORPION4(Game, CurrGamePath, ROMList);
           break;
         case MAYGAY_M1A:
           if ( !NoSound ) {
@@ -4205,13 +4023,6 @@ bool validres = true;
           }
           Fruit = new TACE1(Game, CurrGamePath, ROMList);
           break;
-        case ACE_SPACE:
-          if ( !NoSound ) {
-            Sound->SetSampleRate(64000);
-            LoadSound();
-          }
-          Fruit = new TSPACE(Game, CurrGamePath, ROMList);
-          break;
         case BFM_SCORPION2:
           if ( DOTROMList->Count )
             Display = new TDOTMATRIX(Game, CurrGamePath, DOTROMList);
@@ -4230,43 +4041,12 @@ bool validres = true;
         case PROJECT_PROCONN:
           if ( !NoSound ) {
             Sound->SetSampleRate(64000);
-            LoadJPMSound(12000);
           }
           Fruit = new TProconn(Game, CurrGamePath, ROMList);
           break;
-        case JPM_SYS5:
-          if ( !NoSound ) {
-            Sound->SetSampleRate(64000);
-            LoadJPMSound(0);
-          }
-          Fruit = new TSYS5(Game, CurrGamePath, ROMList);
-          break;
-/*        case BARCREST_MPU4VIDEO:
-          if ( !NoSound ) {
-            Sound->SetSampleRate(64000);
-          }
-          Video = new TMPU4VIDEO(Game, CurrGamePath, VIDROMList);
-          break; */
-        case BFM_SCORPION1:
-          if ( !NoSound ) {
-            Sound->SetSampleRate(8000);
-            LoadJPMSound(0);
-          }
-          Fruit = new TSCORPION1(Game, CurrGamePath, ROMList);
-          break;
       }
-      if ( Fruit ) {
+      if ( Fruit )
         Fruit->OnTerminate = FruitTerminated;
-        Fruit->Suspended = false;
-      }
-      if ( Display ) {
-        Display->OnTerminate = DisplayTerminated;
-        Display->Suspended = false;
-      }
-      if ( Video ) {
-        Video->OnTerminate = VideoTerminated;
-        Video->Suspended = false;
-      }
       Config->UpdateMeters();
       UpdateMeters();
     }
@@ -4277,11 +4057,8 @@ bool validres = true;
 
 void __fastcall TForm1::About1Click(TObject *Sender)
 {
-//  Credit = new TCredit(this);
-  Credit->scroll->Reset();
-  Credit->scroll->Enabled = true;
+  Credit = new TCredit(this);
   Credit->ShowModal();
-  Credit->scroll->Enabled = false;
 }
 //---------------------------------------------------------------------------
 
@@ -4331,6 +4108,13 @@ void __fastcall TForm1::LoadJPMSound(int rate)
   }
 }
 //---------------------------------------------------------------------------
+void __fastcall TForm1::LoadMPU5Sound(int length)
+{
+  Sound->LoadMPU5Sound(((TMPU5 *)Fruit)->board.rom, length);
+  HasSampledSound = true;
+}
+//---------------------------------------------------------------------------
+
 void __fastcall TForm1::HopperType(TObject *Sender)
 {
   if (((TMenuItem *)Sender)->Checked )
@@ -4365,6 +4149,26 @@ void __fastcall TForm1::play2(int nbr, int Channel)
     Sound->PlaySample(nbr, Channel);
 }
 //---------------------------------------------------------------------------
+void __fastcall TForm1::PlayMPU5(int address, int channel)
+{
+    Sound->PlayMPU5sample(address, channel);
+}
+//---------------------------------------------------------------------------
+void __fastcall TForm1::StopMPU5(int channel)
+{
+    Sound->StopMPU5sample(channel);
+}
+//---------------------------------------------------------------------------
+void __fastcall TForm1::StopAllMPU5(void)
+{
+    Sound->StopAllMPU5sample();
+}
+//---------------------------------------------------------------------------
+int __fastcall TForm1::StatusMPU5(void)
+{
+    return Sound->StatusMPU5();
+}
+//---------------------------------------------------------------------------
 void __fastcall UpdateSoundBuffermpu4(unsigned int cycles)
 {
   Sound->UpdateSoundBuff(((TMPU4 *)Fruit)->board.gi.Update, 0);
@@ -4391,10 +4195,11 @@ void __fastcall UpdateSoundBuffersys1(unsigned int cycles)
   Fruit->sound_updates++;
 }
 //---------------------------------------------------------------------------
-void __fastcall UpdateSoundBufferproconn(unsigned int cycles)
+void __fastcall UpdateSoundBufferEcoin(unsigned int cycles)
 {
-  Sound->UpdateSoundBuff(((TProconn *)Fruit)->board.gi.Update, 0);
-  Fruit->sound_updates++;
+  Sound->UpdateSoundBuff(((TECOINSND *)Display)->board.snd1.SN76496Update, 0);
+  Sound->UpdateSoundBuff2(((TECOINSND *)Display)->board.snd2.SN76496Update, 0);
+  Display->sound_updates++;
 }
 //---------------------------------------------------------------------------
 void __fastcall UpdateSoundBuffermps2(unsigned int cycles)
@@ -4409,35 +4214,9 @@ void __fastcall UpdateSoundBufferscorp2(unsigned int cycles)
   Fruit->sound_updates++;
 }
 //---------------------------------------------------------------------------
-void __fastcall UpdateSoundBufferscorp1(unsigned int cycles)
-{
-  Sound->UpdateSoundBuff(((TSCORPION1 *)Fruit)->board.gi.Update, 0);
-  Fruit->sound_updates++;
-}
-//---------------------------------------------------------------------------
 void __fastcall UpdateSoundBuffersys80(unsigned int cycles)
 {
   Sound->UpdateSoundBuff(((TSYS80 *)Fruit)->board.gi.Update, 0);
-  Fruit->sound_updates++;
-}
-//---------------------------------------------------------------------------
-void __fastcall UpdateSoundBuffersys5(unsigned int cycles)
-{
-  Sound->UpdateSoundBuff(((TSYS5 *)Fruit)->board.yamaha.Update, 0);
-  Sound->UpdateSoundBuff2(((TSYS5 *)Fruit)->board.saa.Update, 0);
-  Fruit->sound_updates++;
-}
-//---------------------------------------------------------------------------
-void __fastcall UpdateSoundBuffermpu4video(unsigned int cycles)
-{
-  Sound->UpdateSoundBuff3(((TMPU4VIDEO *)Video)->board.sound.Update, 0);
-//  Fruit->sound_updates++;
-}
-//---------------------------------------------------------------------------
-void __fastcall UpdateSoundBufferspace(unsigned int cycles)
-{
-  Sound->UpdateSoundBuff(((TSPACE *)Fruit)->board.gi1.Update, 0);
-  Sound->UpdateSoundBuff2(((TSPACE *)Fruit)->board.gi2.Update, 0);
   Fruit->sound_updates++;
 }
 //---------------------------------------------------------------------------
@@ -4470,12 +4249,14 @@ void __fastcall TForm1::TestMouseDown(TObject *Sender, TMouseButton Button,
     MatrixChange3(5376, true);
   else if ( Arch == JPM_IMPACT && Fruit != NULL )
     ((TIMPACT *)Fruit)->board.duart.ip &= ~0x20;
+  else if ( Arch == BARCREST_MPU5 && Fruit != NULL )
+    ((TMPU5 *)Fruit)->board.pic.key_map[0] |= 8;
   else if ( Arch == MAYGAY_M1A )
     MatrixChange3(2048, true);
-  else if ( Arch == BFM_SCORPION1 )
-    MatrixChange3(1280, true);
   else if ( Arch == BFM_SCORPION2 )
     MatrixChange3(18432, true);
+  else if ( Arch == BFM_SCORPION4 )
+    ((TSCORPION4 *)Fruit)->board.TestSW |= 1;
 }
 //---------------------------------------------------------------------------
 
@@ -4488,12 +4269,14 @@ void __fastcall TForm1::TestMouseUp(TObject *Sender, TMouseButton Button,
     MatrixChange3(5376, false);
   else if ( Arch == JPM_IMPACT && Fruit != NULL )
     ((TIMPACT *)Fruit)->board.duart.ip |= 0x20;
+  else if ( Arch == BARCREST_MPU5 && Fruit != NULL )
+    ((TMPU5 *)Fruit)->board.pic.key_map[0] &= ~8;
   else if ( Arch == MAYGAY_M1A )
     MatrixChange3(2048, false);
-  else if ( Arch == BFM_SCORPION1 )
-    MatrixChange3(1280, false);
   else if ( Arch == BFM_SCORPION2 )
     MatrixChange3(18432, false);
+  else if ( Arch == BFM_SCORPION4 )
+    ((TSCORPION4 *)Fruit)->board.TestSW &= ~1;
 }
 //---------------------------------------------------------------------------
 
@@ -4513,20 +4296,21 @@ void __fastcall TForm1::BackDoorClick(TObject *Sender)
       case BARCREST_MPU4:
         MatrixChange3( 5888, true);
         break;
+      case BARCREST_MPU5:
+        MatrixChange3( 512, true);
+        break;
       case JPM_IMPACT:
         MatrixChange3( 8192, true);
         break;
       case MAYGAY_M1A:
-      case BFM_SCORPION1:
-      case BFM_SCORPION2:
-      case JPM_SYS5:
         MatrixChange3( _ButtonTag(DoorSwitch), false);
         break;
       case JPM_MPS2:
         MatrixChange3( 0, true);
         break;
-      case ACE_SPACE:
-        MatrixChange3( 8192, true);
+      case BFM_SCORPION4:
+        if ( Fruit )
+          ((TSCORPION4 *)Fruit)->board.TestSW |= DoorSwitch;
         break;
     }
   } else {
@@ -4543,20 +4327,21 @@ void __fastcall TForm1::BackDoorClick(TObject *Sender)
       case BARCREST_MPU4:
         MatrixChange3( 5888, false);
         break;
+      case BARCREST_MPU5:
+        MatrixChange3( 512, false);
+        break;
       case JPM_IMPACT:
         MatrixChange3( 8192, false);
         break;
       case MAYGAY_M1A:
-      case BFM_SCORPION1:
-      case BFM_SCORPION2:
-      case JPM_SYS5:
         MatrixChange3( _ButtonTag(DoorSwitch), true);
         break;
       case JPM_MPS2:
         MatrixChange3( 0, false);
         break;
-      case ACE_SPACE:
-        MatrixChange3( 8192, false);
+      case BFM_SCORPION4:
+        if ( Fruit )
+          ((TSCORPION4 *)Fruit)->board.TestSW &= ~DoorSwitch;
         break;
     }
   }
@@ -4615,9 +4400,53 @@ int Totin, Totout;
 }
 //---------------------------------------------------------------------------
 
+void __fastcall TForm1::UpdateLog(void)
+{
+}
+
+//---------------------------------------------------------------------------
+
 void __fastcall TForm1::ConfigurationClick(TObject *Sender)
 {
-  Config->SetArch(Arch);
+  switch ( Arch ) {
+    default:
+    case BARCREST_MPU3:
+      Config->Select->TabIndex = 0;
+      break;
+    case BARCREST_MPU4:
+      Config->Select->TabIndex = 1;
+      break;
+    case BARCREST_MPU5:
+      Config->Select->TabIndex = 2;
+      break;
+    case JPM_IMPACT:
+      Config->Select->TabIndex = 3;
+      break;
+    case MAYGAY_M1A:
+      Config->Select->TabIndex = 4;
+      break;
+    case JPM_MPS2:
+      Config->Select->TabIndex = 5;
+      break;
+    case ACE_SYSTEM1:
+      Config->Select->TabIndex = 6;
+      break;
+    case BFM_SCORPION2:
+      Config->Select->TabIndex = 7;
+      break;
+    case BFM_SCORPION4:
+      Config->Select->TabIndex = 8;
+      break;
+    case ACE_SPACE:
+      Config->Select->TabIndex = 9;
+      break;
+    case PROJECT_PROCONN:
+      Config->Select->TabIndex = 10;
+      break;
+    case JPM_SYS80:
+      Config->Select->TabIndex = 11;
+      break;
+  }
   Config->Show();
 }
 //---------------------------------------------------------------------------
@@ -4627,33 +4456,10 @@ void __fastcall TForm1::FormKeyDown(TObject *Sender, WORD &Key,
 {
 int count;
 
-/*  if ( EditMode ) {
-    switch ( Key ) {
-      case 38: // Cursor Up
-        MoveGroup(0,-1);
-        break;
-      case 40: // Cursor Down
-        MoveGroup(0,1);
-        break;
-      case 37: // Cursor Left
-        MoveGroup(-1,0);
-        break;
-      case 39: // Cursor Right
-        MoveGroup(1,0);
-        break;
-    }
-  } */
   if ( Key == 38 ) {
     for ( int i = 0; i < NBR_REELS; i++ )
       if ( Reels[i] )
         ((TFancyReel *)Reels[i])->SetExpand(true);
-  }
-  if ( Key == 77 && Shift.Contains(ssCtrl) ) {
-    if ( Sound->Mute() )
-      Muted = " [Mute]";
-    else
-      Muted = "";
-    UpdateCaption();
   }
 
   if ( Key == 40 ) {
@@ -4671,6 +4477,18 @@ int count;
     SaveDat(false);
     return;
   }
+/*  if ( Key == 75 && Shift.Contains(ssCtrl) && !EditMode ) {
+    if ( ShortCutMode ) {
+      ShortCutMode = false;
+      MeterPanel->Color = clBtnFace;
+      ShortCutForm->Hide();
+    } else {
+      ShortCutMode = true;
+      MeterPanel->Color = clGreen;
+    }
+    Key = 0;
+    return;
+  } */
   if ( Key == 187 && Shift.Contains(ssShift) && EditMode ) {
     SetScreenSize(true);
     Key = 0;
@@ -4697,13 +4515,8 @@ int count;
     Key = 0;
     return;
   }
-  if ( Key == 82 && Shift.Contains(ssCtrl) ) {
-    if ( Fruit )
-      Fruit->state = MS_RESET;
-    if ( Display )
-      Display->state = MS_RESET;
-    if ( Video )
-      Video->state = MS_RESET;
+  if ( Key == 82 && Shift.Contains(ssCtrl) && Fruit != NULL ) {
+    Fruit->state = MS_RESET;
     Key = 0;
     return;
   }
@@ -4719,10 +4532,6 @@ int count;
     return;
   }
   switch ( Key ) {
-    case 27:
-      if ( GeneralConfig->EscQuitsProgram->Checked )
-        HaltFruit(0);
-      break;
     case 46:  // Delete
       if ( EditMode )
         DeleteBlockClick(NULL);
@@ -4743,37 +4552,28 @@ int count;
       break;
     case VK_F10:
       for ( count = 0; count < NBR_REELS; count++ ) {
-        if ( Reels[count] ) {
-          if ( Reels[count]->ClassNameIs("TReel") ) {
-            if ( ((TReel *)Reels[count])->Toggle ) {
-              if ( ((TReel *)Reels[count])->RHeight == Reels[count]->Height )
-                ((TReel *)Reels[count])->RHeight = ( ((TReel *)Reels[count])->RHeight * 186 ) / 140;
-              else
-                ((TReel *)Reels[count])->RHeight = Reels[count]->Height;
-            }
-          } else if ( Reels[count]->ClassNameIs("TFancyReel") ) {
-            if ( ((TFancyReel *)Reels[count])->Toggle || ((TFancyReel *)Reels[count])->RHeight > 110 ) {
-              if ( ((TFancyReel *)Reels[count])->RHeight == 190 )
-                ((TFancyReel *)Reels[count])->RHeight = 250;  // 5 view
-              else
-                ((TFancyReel *)Reels[count])->RHeight = 190;  // 3 view
-            }
+        if ( Reels[count] && Reels[count]->ClassNameIs("TReel") ) {
+          if ( ((TReel *)Reels[count])->Toggle ) {
+            if ( ((TReel *)Reels[count])->RHeight == Reels[count]->Height )
+              ((TReel *)Reels[count])->RHeight = ( ((TReel *)Reels[count])->RHeight * 186 ) / 140;
+            else
+              ((TReel *)Reels[count])->RHeight = Reels[count]->Height;
           }
         }
       }
       break;
+/*
     case VK_F9:
-      ToggleMeterPanel();
+      if ( MeterPanel->Visible )
+        MeterPanel->Visible = false;
+      else
+        MeterPanel->Visible = true;
       break;
-/*    case VK_F6:
-      if ( screen ) {
-        screen->Dump();
-      }
-      break;  */
-    case VK_F8:
+*/
+    case VK_F9:
       DumpScreen();
       break;
-/*    case VK_F7:
+    case VK_F7:
       if ( Fruit ) {
         if ( save_ptr )
           delete save_ptr;
@@ -4787,24 +4587,22 @@ int count;
 //        save_ptr->SaveToFile("fred.bin");
 //        delete save_ptr;
       }
-      break; */
-/*    case VK_F8:
+      break;
+    case VK_F8:
       if ( Fruit ) {
-//        Byte *tmp = save_ptr;
-        if ( save_ptr ) {
+        Byte *tmp = save_ptr;
 //        if ( !save_ptr ) {
 //          save_ptr = new TMemoryStream();
 //          save_ptr->LoadFromFile("fred.bin");
 //        }
-          Fruit->state = MS_HALTED;
-          while ( !Fruit->Stopped )
-            Application->ProcessMessages();
+        Fruit->state = MS_HALTED;
+        while ( !Fruit->Stopped )
+          Application->ProcessMessages();
 //        save_ptr->Position = 0;
-          Fruit->LoadFromStream(save_ptr);
-          Fruit->state = MS_RUNNING;
-        }
+        Fruit->LoadFromStream(tmp);
+        Fruit->state = MS_RUNNING;
       }
-      break;  */
+      break;
     default:
       if ( shortcuts[Key] != NULL && ((TControl *)shortcuts[Key])->Enabled && !EditMode )
         MatrixChange(shortcuts[Key], true);
@@ -4817,24 +4615,6 @@ int count;
 void __fastcall TForm1::FormKeyUp(TObject *Sender, WORD &Key,
       TShiftState Shift)
 {
-/*  if ( MovingGroup ) {
-    MovingGroup = false;
-    struct Points *pptr;
-    for ( pptr = group.ptr; pptr != NULL; pptr = pptr->next_ptr )
-      DrawFrame(pptr->TheRect);
-    Application->ProcessMessages();
-    for ( pptr = group.ptr; pptr != NULL; pptr = pptr->next_ptr ) {
-      pptr->comp->SetBounds( pptr->TheRect.Left + 2,
-                             pptr->TheRect.Top + 2,
-                             pptr->comp->Width,
-                             pptr->comp->Height);
-          if ( !pptr->comp->ClassNameIs("TFrame2") )
-            pptr->comp->BringToFront();
-    }
-    Application->ProcessMessages();
-    for ( pptr = group.ptr; pptr != NULL; pptr = pptr->next_ptr )
-      DrawFrame(pptr->TheRect);
-  }  */
   if ( Sender == TotalInMeter || Sender == TotalOutMeter ) {
     Key = 0;
     return;
@@ -4885,6 +4665,10 @@ void __fastcall TForm1::InsertLamp(int nbr, TObject *ptr, TColor Colour, int typ
 {
 struct lamp *last_ptr, *new_ptr;
 
+//  int row = nbr / 16;
+//  int hi = (nbr & 8) ^ 8;
+//  int lo = (nbr & 7);
+//  nbr = (row * 16) + hi + lo;
   if ( nbr >= 0 && nbr < NBR_LAMPS ) {
     new_ptr = new struct lamp;
     new_ptr->ptr = (TControl *)ptr;
@@ -4973,6 +4757,9 @@ void __fastcall TForm1::MonitorClick(TObject *Sender)
     case BARCREST_MPU4:
       IOMonitor->Select->TabIndex = 1;
       break;
+    case BARCREST_MPU5:
+      IOMonitor->Select->TabIndex = 2;
+      break;
     case JPM_IMPACT:
       IOMonitor->Select->TabIndex = 3;
       break;
@@ -4997,25 +4784,19 @@ void __fastcall TForm1::LayoutChanged(void)
 //---------------------------------------------------------------------------
 void __fastcall TForm1::UpdateCaption(void)
 {
-  Caption = AnsiString(GameName) + Muted + Editing;
+  Caption = AnsiString(GameName) + Editing;
 }
 //---------------------------------------------------------------------------
 int __fastcall TForm1::ExitGameBox(bool Sure)
 {
-int result;
-
   if ( Layout_Changed && NotLocked() ) {
-    result = Application->MessageBox("Layout has changed, Save before exit ?", "Confirm", MB_YESNOCANCEL | MB_ICONSTOP /*| MB_DEFBUTTON2*/);
-    if ( result == IDYES )
+    if ( Application->MessageBox("Layout has changed, Save before exit ?", "Confirm", MB_YESNO | MB_ICONSTOP /*| MB_DEFBUTTON2*/) == IDYES )
       SaveDat(false);
-    else if ( result == IDCANCEL )
-      return IDCANCEL;
-    else
-      return IDOK;
+    return IDOK;
   } else if ( Sure )
     return Application->MessageBox("Are you sure ?", "Confirm", MB_OKCANCEL | MB_ICONQUESTION);
-
-  return IDOK;
+  else
+    return IDOK;
 }
 //---------------------------------------------------------------------------
 void __fastcall TForm1::RefillClick(TObject *Sender)
@@ -5028,18 +4809,17 @@ void __fastcall TForm1::RefillClick(TObject *Sender)
       case BARCREST_MPU4:
         MatrixChange3( 5632, true);
         break;
+      case BARCREST_MPU5:
+        MatrixChange3( 256, true);
+        break;
       case JPM_IMPACT:
         MatrixChange3( 15104, true);
         break;
      case MAYGAY_M1A:
         MatrixChange3( 6400, true);
         break;
-     case BFM_SCORPION1:
-     case BFM_SCORPION2:
-        MatrixChange3( _ButtonTag(RefillSwitch), true);
-        break;
-     case ACE_SPACE:
-        MatrixChange3( 8704, true);
+     case BFM_SCORPION4:
+        MatrixChange3( 4864, true);
         break;
     }
   } else {
@@ -5050,18 +4830,17 @@ void __fastcall TForm1::RefillClick(TObject *Sender)
       case BARCREST_MPU4:
         MatrixChange3( 5632, false);
         break;
+      case BARCREST_MPU5:
+        MatrixChange3( 256, false);
+        break;
       case JPM_IMPACT:
         MatrixChange3( 15104, false);
         break;
       case MAYGAY_M1A:
         MatrixChange3( 6400, false);
         break;
-     case BFM_SCORPION1:
-     case BFM_SCORPION2:
-        MatrixChange3( _ButtonTag(RefillSwitch), false);
-        break;
-     case ACE_SPACE:
-        MatrixChange3( 8704, false);
+     case BFM_SCORPION4:
+        MatrixChange3( 4864, false);
         break;
     }
   }
@@ -5132,22 +4911,14 @@ int width, height;
 //---------------------------------------------------------------------------
 void __fastcall TForm1::Timer1Timer(TObject *Sender)
 {
+  Timer1->Enabled = false;
   switch ( Timer1->Tag ) {
     case 0:
-      Timer1->Enabled = false;
-      LoadGameDB();
-      if ( GeneralConfig->MeterPanelOff->Checked )
-        ToggleMeterPanel();
-      if ( ParamCount() ) {
-        Timer2->Enabled = false;
+      if ( ParamCount() )
         Load(ParamStr(1));
-      } else {
-        if ( GeneralConfig->StartInGameManager->Checked )
-          GameManager1Click(NULL);
-      }
       break;
     case 1:
-      SwitchImage();
+      ScanClick(NULL);
       break;
   }
 }
@@ -5155,70 +4926,12 @@ void __fastcall TForm1::Timer1Timer(TObject *Sender)
 
 void __fastcall TForm1::GameManager1Click(TObject *Sender)
 {
-  savedwidth = Width;
-  savedheight = Height;
-  MeterPanelVisible = MeterPanel->Visible;
-  if ( Fruit ) {
-    ListView1->Selected = GameInView();
-    if ( ListView1->Selected ) {
-      ListView1->Selected->MakeVisible(false);
-      UpdateGameData();
-    }
-  }
-  if ( !ListView1->Selected ) {
-    Name->Caption = "";
-    Manufacturer->Caption = "";
-    ReleaseDate->Caption = "";
-    MachineType->Caption = "";
-    Technology->Caption = "";
-    Stakes->Caption = "";
-    Prizes->Caption = "";
-//    GameLabel->Caption = "";
-    Notes->Clear();
-    Thumbnail->Bitmap = NULL;
-  }
-  Width = 800;
-  Height = 600;
   Manager->Visible = true;
-  MeterPanel->Visible = false;
-  GameManager1->Visible = false;
-  ExitManager->Visible = true;
-  Menu = MainMenu2;
-  ListView1Click(NULL);
-}
-//---------------------------------------------------------------------------
-char * __fastcall TForm1::ReadString()
-{
-static char buffer[1000];
-char *ptr = buffer;
-
-  while ( *ptr = fgetc(db_fp) )
-    ptr++;
-
-  *ptr = 0;
-
-  return buffer;
-}
-//---------------------------------------------------------------------------
-void __fastcall TForm1::UpdateTotals(void)
-{
-char buffer[20];
-float perc;
-
-  NbrGames->Caption = IntToStr(Total_Games);
-  MTotalIn->Caption = FloatToStrF(Total_In/10,ffCurrency,7,0);
-  MTotalOut->Caption = FloatToStrF(Total_Out/10,ffCurrency,7,0);
-  MPAndL->Caption = FloatToStrF((Total_Out-Total_In)/10,ffCurrency,7,0);
-  if ( Total_In > Total_Out )
-    MPAndL->Font->Color = clRed;
-  else
-    MPAndL->Font->Color = clBlack;
-  if ( Total_In )
-    perc = ( (float)Total_Out / (float)Total_In ) * 100;
-  else
-    perc = 0;
-  sprintf( buffer, "%.2f", perc);
-  MTotPercentage->Caption = AnsiString(buffer);
+  if ( !scanned ) {
+    ScanClick(NULL);
+//    Timer1->Tag = 1;
+//    Timer1->Enabled = true;
+  }
 }
 //---------------------------------------------------------------------------
 void __fastcall TForm1::SetVTP(void)
@@ -5245,7 +4958,7 @@ void __fastcall TForm1::Search(String Path, int Attributes, int depth)
 TSearchRec sr;
 
     done = FindFirst(Path + "\\*", Attributes, sr);
-    while ( !done && !ScanWindow->cancel )
+    while ( !done )
     {
       if ( sr.Attr & Attributes ) {
         if ( sr.Name.SubString(1, 1) != "." ) {
@@ -5256,8 +4969,7 @@ TSearchRec sr;
         CheckFile(Path + "\\" + sr.Name);
       }
       scanned++;
-      ScanWindow->Files->Caption = IntToStr(scanned) + " Files";
-      ScanWindow->Found->Caption = IntToStr(Total_Games);
+      Files->Caption = IntToStr(scanned) + " Files";
       Application->ProcessMessages();
       done = FindNext(sr);
     }
@@ -5271,14 +4983,18 @@ char classname[50];
 char caption[80];
 int Tag;
 bool found;
-String Name, System, RealName;
+TListItem *ListItem;
+String Name, System;
 String Totali, Totalo;
 String Version;
 int TotI, TotO, Plays;
+float Percentage;
 String Status;
 bool FoundROM;
 bool FoundRES;
-char NName[101], NVersion[8], NRealName[101];
+char NName[101], NVersion[8];
+char buffer[50];
+float perc;
 
   chdir(ExtractFilePath(Path).c_str());
   fp = fopen(Path.c_str(), "r");
@@ -5316,11 +5032,9 @@ char NName[101], NVersion[8], NRealName[101];
         } else if ( ExtractFileExt( AnsiString(caption)) == ".dat" ) {
           NName[0] = 0;
           NVersion[0] = 0;
-          NRealName[0] = 0;
-          ReadHeader(AnsiString(caption), NName, NVersion, NRealName);
+          ReadHeader(AnsiString(caption), NName, NVersion);
           Name = AnsiString(NName);
           Version = AnsiString(NVersion);
-          RealName = AnsiString(NRealName);
         }
       } else if ( !strcmp(classname,"Sound") ) {
         fscanf( fp, "%s\n", caption);
@@ -5358,77 +5072,79 @@ char NName[101], NVersion[8], NRealName[101];
     }
     fclose(fp);
     if ( found && Name != "" ) {
-//      Total_In += TotI;
-//      Total_Out += TotO;
+      Total_In += TotI;
+      Total_Out += TotO;
+      ListItem = ListView1->Items->Add();
+      ListItem->Caption = Name;
+      ListItem->SubItems->Add(Version);
+      ListItem->SubItems->Add(System);
+      ListItem->SubItems->Add(Plays);
+      ListItem->SubItems->Add(Totali);
+      ListItem->SubItems->Add(Totalo);
+      if ( TotI )
+        Percentage = ( (float)TotO / (float)TotI ) * 100;
+      else
+        Percentage = 0;
+      sprintf( caption, "%.2f", Percentage);
+      ListItem->SubItems->Add(AnsiString(caption));
       if ( FoundROM == false )
         Status = "ROM entry missing";
       else if ( FoundRES == false )
         Status = "RES entry missing";
-/*      if ( db_fp ) {
-        fprintf( db_fp, "%s%c", Name.c_str(),0);
-        fprintf( db_fp, "%s%c", Version.c_str(),0);
-        fprintf( db_fp, "%s%c", System.c_str(),0);
-        fprintf( db_fp, "%s%c", Path.c_str(),0);
-        fprintf( db_fp, "%s%c", Status.c_str(),0);
-        fprintf( db_fp, "%d%c", Plays, 0);
-        fprintf( db_fp, "%d%c", TotI, 0);
-        fprintf( db_fp, "%d%c", TotO, 0);
-      }   */
-      if ( RealName == "" )
-        AddToList( Name, Version, System, Status, Path, Plays, TotI, TotO);
+      ListItem->SubItems->Add(Status);
+      ListItem->SubItems->Add(Path);
+      ListView1->Update();
+      Total_Games++;
+      NbrGames->Caption = IntToStr(Total_Games);
+      MTotalIn->Caption = "£" + IntToStr(Total_In/10);
+      MTotalOut->Caption = "£" + IntToStr(Total_Out/10);
+      MPAndL->Caption = "£" + IntToStr((Total_Out-Total_In)/10);
+      if ( Total_In > Total_Out )
+        MPAndL->Font->Color = clRed;
       else
-        AddToList( RealName, Version, System, Status, Path, Plays, TotI, TotO);
+        MPAndL->Font->Color = clBlack;
+      if ( Total_In )
+        perc = ( (float)Total_Out / (float)Total_In ) * 100;
+      else
+        perc = 0;
+      sprintf( buffer, "%.2f%%", perc);
+      MTotPercentage->Caption = AnsiString(buffer);
     }
   }
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::AddToList(String Name, String Version, String System, String Status, String Path, int Plays, int TotI, int TotO)
+int __stdcall CustomSortProc(long Item1, long Item2, long ParamSort)
 {
-char caption[80];
-//char buffer[50];
-//TListItem *ListItem;
-float Percentage;
-TStringList * ptr = new TStringList;
+int ret;
 
-/*  ListItem = ListView1->Items->Add();
-//  ListItem = games->Add();
-  ListItem->Caption = Name;
-  ListItem->SubItems->Add(Version);
-  ListItem->SubItems->Add(System);
-  ListItem->SubItems->Add(IntToStr(Plays));
-  ListItem->SubItems->Add(IntToStr(TotI));
-  ListItem->SubItems->Add(IntToStr(TotO));
-  if ( TotI )
-    Percentage = ( (float)TotO / (float)TotI ) * 100;
-  else
-    Percentage = 0;
-  sprintf( caption, "%.2f", Percentage);
-  ListItem->SubItems->Add(AnsiString(caption));
-  ListItem->SubItems->Add(Status);
-  ListItem->SubItems->Add(Path);  */
-  ptr->Add(Name);
-  ptr->Add(Version);
-  ptr->Add(System);
-  filters->Add(System);
-  ptr->Add(IntToStr(Plays));
-  ptr->Add(IntToStr(TotI));
-  ptr->Add(IntToStr(TotO));
-  if ( TotI )
-    Percentage = ( (float)TotO / (float)TotI ) * 100;
-  else
-    Percentage = 0;
-  sprintf( caption, "%.2f", Percentage);
-  ptr->Add(AnsiString(caption));
-  ptr->Add(Status);
-  ptr->Add(Path);
-  games->Add(ptr);
-  Total_Games++;
+  switch ( ParamSort ) {
+    case 0:
+      ret = lstrcmp(((TListItem *)Item1)->Caption.c_str(),
+                     ((TListItem *)Item2)->Caption.c_str());
+      break;
+    case 1:
+    case 2:
+    case 7:
+      ret = lstrcmp(((TListItem *)Item1)->SubItems->Strings[ParamSort-1].c_str(),
+                     ((TListItem *)Item2)->SubItems->Strings[ParamSort-1].c_str());
+      break;
+    default:
+      if ( atof(((TListItem *)Item1)->SubItems->Strings[ParamSort-1].c_str()) >=
+           atof(((TListItem *)Item2)->SubItems->Strings[ParamSort-1].c_str()) )
+        ret = -1;
+      else
+        ret = 1;
+      break;
+  }
+  ret = ret * Form1->sortstat[ParamSort];
+
+  return ret;
 }
 //---------------------------------------------------------------------------
-
 void __fastcall TForm1::ListView1DblClick(TObject *Sender)
 {
+  if ( done )
     RunGameClick(Sender);
 }
 //---------------------------------------------------------------------------
@@ -5446,86 +5162,33 @@ void __fastcall TForm1::ListView1Click(TObject *Sender)
 String pic;
 
   if ( ListView1->Selected ) {
-    if ( ListView1->Selected->SubItems->Strings[6] == "OK" )
-      LaunchGame1->Enabled = true;
-    AddNotes1->Enabled = true;
-    GameImageNumber = 0;
-    Thumbnail->Bitmap = NULL;
-    pic = ListView1->Selected->SubItems->Strings[7];
-    pic = pic.SubString(1, pic.Length() - 4);
-    GameImage = pic;
-//    GameLabel->Caption = ExtractFileName(pic);
-    ReadDBFile(pic + ".db");
-    SwitchImage();
-    Timer1->Tag = 1;
-    Timer1->Interval = 1000;
-    Timer1->Enabled = true;
+    GamePath->Caption = ListView1->Selected->SubItems->Strings[7];
+    pic = GamePath->Caption.SubString(1,GamePath->Caption.Pos(".")) + "bmp";
+    if ( FileExists(pic) )
+      Thumbnail->Picture->Bitmap->LoadFromFile(pic);
+    else
+      Thumbnail->Picture = NULL;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::SwitchImage()
-{
-bool firstpass = false;
 
-  if ( GameImageNumber == 0 )
-    firstpass = true;
-
-  switch ( GameImageNumber ) {
-    case 0:
-      GameImageNumber++;
-      if ( FileExists(GameImage + ".bmp") ) {
-        DisplayScreenShot(GameImage + ".bmp");
-        return;
-      }
-    default:
-      while ( GameImageNumber < 10 ) {
-        if ( FileExists(GameImage + IntToStr(GameImageNumber) + ".bmp") ) {
-          DisplayScreenShot(GameImage + IntToStr(GameImageNumber) + ".bmp");
-          GameImageNumber++;
-          return;
-        }
-        GameImageNumber++;
-      }
-      GameImageNumber++;
-      if ( GameImageNumber > 10 ) {
-        GameImageNumber = 0;
-        if ( !firstpass )
-          SwitchImage();
-        else
-          Timer1->Enabled = false;
-      }
-      break;
-  }
-}
-//---------------------------------------------------------------------------
-void __fastcall TForm1::DisplayScreenShot(String Name)
-{
-//Graphics::TBitmap * ptr = new Graphics::TBitmap();
-
-//  ptr->LoadFromFile(Name);
-//  if ( ptr->Height > ptr->Width )
-//    ;
-//  else
-//    ;
-  Thumbnail->Bitmap->LoadFromFile(Name);
-//  delete ptr;
-}
-//---------------------------------------------------------------------------
 void __fastcall TForm1::RunGameClick(TObject *Sender)
 {
+  if ( done ) {
     if ( ListView1->Selected && ListView1->Selected->SubItems->Strings[6] == "OK" ) {
-      LaunchGame1->Enabled = false;
-      AddNotes1->Enabled = false;
       HaltFruit(4);
     }
+  }
 }
 //---------------------------------------------------------------------------
 
 void __fastcall TForm1::SetvtpClick(TObject *Sender)
 {
+  if ( done ) {
     VTP = Total_In;
     SetVTP();
     UpdateMeters();
+  }
 }
 //---------------------------------------------------------------------------
 
@@ -5538,6 +5201,7 @@ TFileStream *srcp, *dstp;
 int total = 0;
 char message[50];
 
+  if ( done ) {
     if ( !DirectoryExists( PathName + "\\RAMBackups" ) )
       CreateDir(PathName + "\\RAMBackups");
     for ( count = 0; count < ListView1->Items->Count; count++ ) {
@@ -5555,80 +5219,50 @@ char message[50];
     }
     sprintf( message, "%d RAM files written", total);
     Application->MessageBox(message, "Success", MB_OK | MB_ICONINFORMATION);
+  }
 }
 //---------------------------------------------------------------------------
 
 void __fastcall TForm1::BrowseClick(TObject *Sender)
 {
-    AnsiString Dir = ScanDir;
+  if ( done ) {
+    AnsiString Dir = RootDir->Text;
     if ( SelectDirectory( Dir, TSelectDirOpts(), 0) ) {
-      ScanDir = Dir.SubString(1, 1).UpperCase() + Dir.SubString(2, Dir.Length()-1);
+      RootDir->Text = Dir;
       TRegIniFile *RegFile = new TRegIniFile("SOFTWARE\\CJW");
-      RegFile->WriteString("MFME","BrowseDir",ScanDir);
+      RegFile->WriteString("MFME","BrowseDir",RootDir->Text);
       RegFile->Free();
     }
+  }
 }
 //---------------------------------------------------------------------------
 
 
 void __fastcall TForm1::ScanClick(TObject *Sender)
 {
-//  ListView1->Items->Clear();
-  Total_Games = 0;
-  Total_In = 0;
-  Total_Out = 0;
-  UpdateTotals();
-  ScanWindow->ShowModal();
-}
-//---------------------------------------------------------------------------
+String dir;
 
-void __fastcall TForm1::DoScan(void)
-{
-String dir, games;
-
+  if ( done ) {
+    ListView1->Items->Clear();
     Total_Games = 0;
     Total_In = 0;
     Total_Out = 0;
+    dir = RootDir->Text;
+    if ( dir.SubString( dir.Length(), 1) == "\\" )
+      dir = dir.SubString( 1, dir.Length()-1);
     scanned = 0;
-    filters->Clear();
-    filters->Sorted = true;
-    ListView1->Items->BeginUpdate();
-    ListView1->Items->Clear();
-    ListView1->Items->EndUpdate();
-    ClearGameList();
-    Search( ScanDir, faDirectory, 0);
-    done = true;
-    ScanWindow->cancel = false;
-    ScanWindow->ModalResult = mrOk;
-    CreateFilterMenu();
-    PopulateListView();
-    if ( Fruit ) {
-      ListView1->Selected = GameInView();
-      if ( ListView1->Selected ) {
-        ListView1->Selected->MakeVisible(false);
-        UpdateGameData();
-      }
-    }
-//    UpdateTotals();
-//    TRegIniFile *RegFile = new TRegIniFile("SOFTWARE\\CJW");
-//    RegFile->WriteString("MFME","BrowseDir",ScanDir);
-//    RegFile->Free();
+    Search( dir, faDirectory, 0);
+    TRegIniFile *RegFile = new TRegIniFile("SOFTWARE\\CJW");
+    RegFile->WriteString("MFME","BrowseDir",RootDir->Text);
+    RegFile->Free();
+  }
 }
 //---------------------------------------------------------------------------
 
 void __fastcall TForm1::HideClick(TObject *Sender)
 {
-  Timer1->Enabled = false;
-  Manager->Visible = false;
-  GameManager1->Visible = true;
-  ExitManager->Visible = false;
-  LaunchGame1->Enabled = false;
-  AddNotes1->Enabled = false;
-  Menu = MainMenu1;
-  if ( MeterPanelVisible )
-    MeterPanel->Visible = true;
-  Width = savedwidth;
-  Height = savedheight;
+  if ( done )
+    Manager->Visible = false;
 }
 //---------------------------------------------------------------------------
 void __fastcall TForm1::EnableConfig(bool state)
@@ -5636,11 +5270,6 @@ void __fastcall TForm1::EnableConfig(bool state)
 int i;
 TMenuItem *ptr;
 
-  LayoutNotes->Notes->ReadOnly = !state;
-  if ( state )
-    LayoutNotes->BorderStyle = bsSizeable;
-  else
-    LayoutNotes->BorderStyle = bsSingle;
   CompEnable(Config->Reels, state);
   CompEnable(Config->Payout, state);
   CompEnable(Config->ProgramType, state);
@@ -5664,11 +5293,6 @@ TMenuItem *ptr;
   CompEnable(Config->Switches, state);
   CompEnable(Config->CoinMech, state);
   CompEnable(Config->Aux, state);
-  CompEnable(Config->RotarySwitch, state);
-  CompEnable(Config->MPU4Type, state);
-  CompEnable(Config->sys5sound, state);
-  CompEnable(Config->THoppers, state);
-  CompEnable(Config->IOMapping, state);
   ptr = MainMenu1->Items->Items[2];
   for ( i = 0; i < ptr->Count; i++ )
     ptr->Items[i]->Visible = state;
@@ -5684,50 +5308,43 @@ int i;
     ptr->Controls[i]->Enabled = state;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::ReadHeader(String Filename, char *name, char *version, char *realname)
+void __fastcall TForm1::ReadHeader(String Filename, char *name, char *version)
 {
 unsigned int number, length;
-TECLFileStream *res_ptr;
-TMemoryStream *read_ptr;
+TECLFileStream *read_ptr;
+char buffer[1000];
+char *ptr;
 
-  try {
-    res_ptr = new TECLFileStream(Filename, fmOpenRead, "", eclNone);
-    read_ptr = new TMemoryStream();
-    read_ptr->SetSize(5000);
-    res_ptr->Read( read_ptr->Memory, 5000);
-  }
-  catch ( Exception &exception ) {
-    delete res_ptr;
-    delete read_ptr;
-    return;
-  }
-  delete res_ptr;
+  read_ptr = new TECLFileStream(Filename, fmOpenRead, "", eclNone);
   if ( read_ptr != NULL ) {
-    do {
-      read_ptr->Read(&number,4);
-      read_ptr->Read(&length,4);
-      switch ( number ) {
-        case 12:
-          read_ptr->Read(name, length);
-          name[length] = 0;
-          break;
-        case 13:
-          read_ptr->Read(version, length);
-          version[length] = 0;
-          break;
-        case 44:
-          read_ptr->Read(realname, length);
-          name[length] = 0;
-          break;
-        case 0xffffffff:
-          break;
-        default:
-          read_ptr->Position += length;
-          break;
-      }
-    } while ( number != 0xffffffff && number < 44 );
-    delete read_ptr;
-  }
+  read_ptr->Read(&buffer, 1000);
+  ptr = buffer;
+  do {
+    number = *(int *)ptr;
+    ptr+=4;
+    length = *(int *)ptr;
+    ptr+=4;
+    switch ( number ) {
+      case 12:
+        memcpy( name, ptr, length);
+        ptr+=length;
+        name[length] = 0;
+        break;
+      case 13:
+        memcpy( version, ptr, length);
+        ptr+=length;
+        version[length] = 0;
+        number = 22;
+        break;
+      case 0xffffffff:
+        break;
+      default:
+        ptr += length;
+        break;
+    }
+  } while ( number != 0xffffffff && number < 21 );
+  delete read_ptr;
+}
 }
 //---------------------------------------------------------------------------
 void __fastcall TForm1::DumpScreen(void)
@@ -5743,9 +5360,11 @@ int version = 1;
 
   ptr->Canvas->CopyRect(area, MainPanel->Canvas,area);
   if ( Game != "" )
-    Filename = CurrGamePath + Game.SubString(1, Game.Pos(".")-1);
+    Filename = Game.SubString(1, Game.Pos(".")-1);
+//    ptr->SaveToFile(Game.SubString(1, Game.Pos(".")) + "bmp");
   else
     Filename = "screenshot";
+//    ptr->SaveToFile("screenshot.bmp");
   while ( FileExists(Filename+IntToStr(version)+".bmp") )
     version++;
   ptr->SaveToFile(Filename+IntToStr(version)+".bmp");
@@ -5756,22 +5375,19 @@ void __fastcall TForm1::Shutdown(void)
 {
   if ( !NoSound )
     delete Sound;
-  delete Thumbnail;
-  FreeDirectInput();
-  SaveGameDB();
   Application->Terminate();
 }
 //---------------------------------------------------------------------------
 void __fastcall TForm1::ExtractOffImagesClick(TObject *Sender)
 {
 int loop;
-int which = ((TComponent *)Sender)->Tag;
+bool both = ((TComponent *)Sender)->Tag ? true : false;
 
   if ( NotLocked() && EditMode ) {
     for ( loop = 0; loop < MainPanel->ControlCount; loop++ ) {
       if ( MainPanel->Controls[loop]->ClassNameIs("TLamp2") ) {
         TLamp2 *ptr = (TLamp2 *)MainPanel->Controls[loop];
-        ExtractBitmapClick(ptr, which);
+        ExtractBitmapClick(ptr, both);
       }
     }
   }
@@ -5814,10 +5430,8 @@ Graphics::TBitmap *mask2 = new Graphics::TBitmap();
 //---------------------------------------------------------------------------
 void __fastcall TForm1::ExtractOneClick(TObject *Sender)
 {
-int which = ((TComponent *)Sender)->Tag;
-
   if ( menu_ptr->ClassNameIs("TLamp2") )
-    ExtractBitmapClick((TLamp2 *)menu_ptr, which);
+    ExtractBitmapClick((TLamp2 *)menu_ptr);
 }
 //---------------------------------------------------------------------------
 void __fastcall TForm1::ChangeVolume(void)
@@ -5848,6 +5462,35 @@ void __fastcall TForm1::UpdateStatus(int state)
 }
 //---------------------------------------------------------------------------
 
+void __fastcall TForm1::LoadMPU5ROMClick(TObject *Sender)
+{
+int count;
+
+  if ( Fruit != NULL ) {
+    Application->MessageBox("Cannot load ROM while game is running", "Error", MB_OK | MB_ICONEXCLAMATION);
+    return;
+  }
+
+  OpenDialog1->Filter = "MPU5 ROM images (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
+  OpenDialog1->DefaultExt = AnsiString("hex");
+  OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
+  OpenDialog1->FileName = "";
+
+  if ( OpenDialog1->Execute() ) {
+    if ( /*(OpenDialog1->Files->Count % 2) == 0 && */OpenDialog1->Files->Count ) {
+      for ( count = 0; count < OpenDialog1->Files->Count; count++ )
+        ROMList->Add(OpenDialog1->Files->Strings[count]);
+      ROMList->Sort();
+      ROMname = ExtractFileName(OpenDialog1->FileName);
+      Arch = BARCREST_MPU5;
+      Sound->SetSampleRate(16000);
+      Fruit = new TMPU5(Game, CurrGamePath, ROMList);
+      Fruit->OnTerminate = FruitTerminated;
+    }
+  }
+}
+//---------------------------------------------------------------------------
+
 void __fastcall TForm1::LoadIMPACTROMClick(TObject *Sender)
 {
 int count;
@@ -5857,8 +5500,8 @@ int count;
     return;
   }
 
-  OpenDialog1->Filter = "IMPACT ROM images (*.hex *.bin *.p*)|*.hex;*.bin;*.p*| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("bin");
+  OpenDialog1->Filter = "IMPACT ROM images (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
+  OpenDialog1->DefaultExt = AnsiString("hex");
   OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
   OpenDialog1->FileName = "";
 
@@ -5872,7 +5515,6 @@ int count;
       Sound->SetSampleRate(8000);
       Fruit = new TIMPACT(Game, CurrGamePath, ROMList);
       Fruit->OnTerminate = FruitTerminated;
-      Fruit->Suspended = false;
     }
   }
 }
@@ -5930,6 +5572,35 @@ void __fastcall TForm1::ChangetocheckboxClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
+void __fastcall TForm1::LoadSCORPION4ROMClick(TObject *Sender)
+{
+int count;
+
+  if ( Fruit != NULL ) {
+    Application->MessageBox("Cannot load ROM while game is running", "Error", MB_OK | MB_ICONEXCLAMATION);
+    return;
+  }
+
+  OpenDialog1->Filter = "SCORPION4 ROM images (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
+  OpenDialog1->DefaultExt = AnsiString("hex");
+  OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
+  OpenDialog1->FileName = "";
+
+  if ( OpenDialog1->Execute() ) {
+    if ( (OpenDialog1->Files->Count % 2) == 0 && OpenDialog1->Files->Count ) {
+      for ( count = 0; count < OpenDialog1->Files->Count; count++ )
+        ROMList->Add(OpenDialog1->Files->Strings[count]);
+      ROMList->Sort();
+      ROMname = ExtractFileName(OpenDialog1->FileName);
+      Arch = BFM_SCORPION4;
+      Sound->SetSampleRate(16000);
+      Fruit = new TSCORPION4(Game, CurrGamePath, ROMList);
+      Fruit->OnTerminate = FruitTerminated;
+    }
+  }
+}
+//---------------------------------------------------------------------------
+
 void __fastcall TForm1::CashDoorClick(TObject *Sender)
 {
   if ( ((TCheckBox *)Sender)->Checked ) {
@@ -5938,12 +5609,11 @@ void __fastcall TForm1::CashDoorClick(TObject *Sender)
         MatrixChange3( 15616, true);
         break;
       case MAYGAY_M1A:
-      case BFM_SCORPION1:
-      case BFM_SCORPION2:
         MatrixChange3( _ButtonTag(CashSwitch), false);
         break;
-      case ACE_SPACE:
-        MatrixChange3( 8448, true);
+      case BFM_SCORPION4:
+        if ( Fruit )
+          ((TSCORPION4 *)Fruit)->board.TestSW |= CashSwitch;
         break;
    }
   } else {
@@ -5952,16 +5622,21 @@ void __fastcall TForm1::CashDoorClick(TObject *Sender)
         MatrixChange3( 15616, false);
         break;
       case MAYGAY_M1A:
-      case BFM_SCORPION1:
-      case BFM_SCORPION2:
         MatrixChange3( _ButtonTag(CashSwitch), true);
         break;
-      case ACE_SPACE:
-        MatrixChange3( 8448, false);
+      case BFM_SCORPION4:
+        if ( Fruit )
+          ((TSCORPION4 *)Fruit)->board.TestSW &= ~CashSwitch;
         break;
     }
   }
   UpdateMeters();
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TForm1::DiagClick(TObject *Sender)
+{
+  DataWindow->Show();
 }
 //---------------------------------------------------------------------------
 
@@ -6001,6 +5676,33 @@ Graphics::TBitmap *ptr = new Graphics::TBitmap();
 }
 //---------------------------------------------------------------------------
 
+void __fastcall TForm1::LampMatrixMUX5Click(TObject *Sender)
+{
+int X, Y;
+
+  for ( X = 0; X < 16; X++ ) {
+    for ( Y = 0; Y < 8; Y++ ) {
+      if ( Lamps[64 + Y + X * 8] == NULL )
+        CreateNewLamp(64 + Y + X * 8, 64 + Y + X * 8,BiasX + X * 20,BiasY + Y * 20);
+    }
+  }
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TForm1::LampMatrixMPU5Click(TObject *Sender)
+{
+int X, Y;
+
+  for ( X = 0; X < 8; X++ ) {
+    for ( Y = 0; Y < 8; Y++ ) {
+      if ( Lamps[Y + X * 8] == NULL )
+        CreateNewLamp(Y + X * 8, Y + X * 8,BiasX + X * 20,BiasY + Y * 20);
+    }
+  }
+
+}
+//---------------------------------------------------------------------------
+
 void __fastcall TForm1::LoadHistory(TObject *Sender)
 {
   historynbr = ((TMenuItem *)Sender)->Tag;
@@ -6026,11 +5728,11 @@ bool exists;
     if ( (history[loop] != "") && ( exists = FileExists(history[loop])) ) {
       Name = ExtractFileName(history[loop]);
       Name = Name.SubString( 1, Name.Length() - 4);
-      ptr->Items[6+loop]->Caption = IntToStr(loop+1) + ".  " + Name;
-      ptr->Items[6+loop]->Visible = true;
-      ptr->Items[5]->Visible = true;
+      ptr->Items[7+loop]->Caption = IntToStr(loop+1) + ".  " + Name;
+      ptr->Items[7+loop]->Visible = true;
+      ptr->Items[6]->Visible = true;
     } else {
-      ptr->Items[6+loop]->Visible = false;
+      ptr->Items[7+loop]->Visible = false;
       if ( !exists && history[loop] != "" ) {
         updateregistry = true;
         for ( j = loop; j < 9; j++ )
@@ -6118,8 +5820,8 @@ int count;
     return;
   }
 
-  OpenDialog1->Filter = "M1A ROM images (*.hex *.bin *.p*)|*.hex;*.bin;*.p*| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("bin");
+  OpenDialog1->Filter = "M1A ROM images (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
+  OpenDialog1->DefaultExt = AnsiString("hex");
   OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
   OpenDialog1->FileName = "";
 
@@ -6133,9 +5835,22 @@ int count;
       Sound->SetSampleRate(8000);
       Fruit = new TM1A(Game, CurrGamePath, ROMList);
       Fruit->OnTerminate = FruitTerminated;
-      Fruit->Suspended = false;
 //    }
   }
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TForm1::LampMatrixMUX51Click(TObject *Sender)
+{
+int X, Y;
+
+  for ( X = 0; X < 16; X++ ) {
+    for ( Y = 0; Y < 8; Y++ ) {
+      if ( Lamps[192 + Y + X * 8] == NULL )
+        CreateNewLamp(192 + Y + X * 8, 192 + Y + X * 8,BiasX + X * 20,BiasY + Y * 20);
+    }
+  }
+  LayoutChanged();
 }
 //---------------------------------------------------------------------------
 
@@ -6169,8 +5884,8 @@ void __fastcall TForm1::LoadM1ASoundROM1Click(TObject *Sender)
 {
 int count;
 
-  OpenDialog1->Filter = "M1A Sound (*.hex *.bin *.p*)|*.hex;*.bin;*.p*| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("bin");
+  OpenDialog1->Filter = "M1A Sound (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
+  OpenDialog1->DefaultExt = AnsiString("hex");
   OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
   OpenDialog1->FileName = "";
 
@@ -6230,8 +5945,13 @@ int count;
       Sound->SetSampleRate(64000);
       Fruit = new TMPS2(Game, CurrGamePath, ROMList);
       Fruit->OnTerminate = FruitTerminated;
-      Fruit->Suspended = false;
   }
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TForm1::Diag1Click(TObject *Sender)
+{
+  DataWindow->Show();
 }
 //---------------------------------------------------------------------------
 
@@ -6246,6 +5966,7 @@ int count;
       reel_ptr->Parent = MainPanel;
       reel_ptr->SetBounds( BiasX, BiasY, 80, 140);
       reel_ptr->Tag = _ReelTag(count);
+      reel_ptr->Stops = 16;
       reel_ptr->OnMouseDown = ShapeMouseDown;
       reel_ptr->OnMouseMove = ShapeMouseMove;
       reel_ptr->OnMouseUp   = ShapeMouseUp;
@@ -6280,7 +6001,6 @@ int count;
       Sound->SetSampleRate(64000);
       Fruit = new TACE1(Game, CurrGamePath, ROMList);
       Fruit->OnTerminate = FruitTerminated;
-      Fruit->Suspended = false;
   }
 }
 //---------------------------------------------------------------------------
@@ -6308,17 +6028,13 @@ int count;
       Sound->SetSampleRate(64000);
       Fruit = new TSCORPION2(Game, CurrGamePath, ROMList);
       Fruit->OnTerminate = FruitTerminated;
-      Fruit->Suspended = false;
   }
 }
 //---------------------------------------------------------------------------
 
 void __fastcall TForm1::LoadSCORPION2SoundROMClick(TObject *Sender)
 {
-TMemoryStream *file_ptr;
 int count;
-int hdrcheck;
-Byte filler;
 
   OpenDialog1->Filter = "SCORPION2 Sound (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
   OpenDialog1->DefaultExt = AnsiString("hex");
@@ -6333,25 +6049,11 @@ Byte filler;
     for ( count = 0; count < OpenDialog1->Files->Count; count++ )
       SoundList->Add(OpenDialog1->Files->Strings[count]);
     SoundList->Sort();
-
     if ( !NoSound ) {
-      if ( SoundList->Count ) {
-        // Check for NEC sound
-        file_ptr = new TMemoryStream();
-        file_ptr->LoadFromFile(SoundList->Strings[0]);
-        file_ptr->Position = 0;
-        file_ptr->Read( &filler, 1);
-        file_ptr->Read( &hdrcheck, 4);
-        delete file_ptr;
-        if ( hdrcheck != 0x5569A55A ) {
-          Sound->LoadYMZSound(SoundList, 8 * (2 - Volume_Type));
-          HasSampledSound = true;
-        } else {
-          LoadJPMSound(0);
-        }
-      }
+      LoadJPMSound(0);
     }
   }
+
 }
 //---------------------------------------------------------------------------
 
@@ -6397,48 +6099,6 @@ void __fastcall TForm1::ResetMatrix(void)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::WriteCharToVideo(char ch)
-{
-  if ( Video ) {
-    ((TMPU4VIDEO *)Video)->board.acia.receive_char(ch);
-  }
-}
-//---------------------------------------------------------------------------
-void __fastcall TForm1::VideoCharReceived()
-{
-  if ( Fruit ) {
-      ((TMPU4 *)Fruit)->board.acia.char_received();
-  }
-}
-//---------------------------------------------------------------------------
-void __fastcall TForm1::WriteCharToMPU4(char ch)
-{
-  if ( Fruit ) {
-    ((TMPU4 *)Fruit)->board.acia.receive_char(ch);
-  }
-}
-//---------------------------------------------------------------------------
-void __fastcall TForm1::MPU4CharReceived()
-{
-  if ( Video ) {
-    ((TMPU4VIDEO *)Video)->board.acia.char_received();
-  }
-}
-//---------------------------------------------------------------------------
-void __fastcall TForm1::SetMPU4DCD(Byte value)
-{
-  if ( Fruit ) {
-    ((TMPU4 *)Fruit)->board.acia.set_dcd(value);
-  }
-}
-//---------------------------------------------------------------------------
-void __fastcall TForm1::SetMPU4CTS(Byte value)
-{
-  if ( Fruit ) {
-    ((TMPU4 *)Fruit)->board.acia.set_cts(value);
-  }
-}
-//---------------------------------------------------------------------------
 void __fastcall TForm1::DotMatrixDisplayClick(TObject *Sender)
 {
 TDotmatrix *new_ptr;
@@ -6464,6 +6124,18 @@ int __fastcall TForm1::LatchState(void)
     if ( /*(((TDOTMATRIX *)Display)->board.cc & 0x10 ) ||*/
          /*(((TDOTMATRIX *)Display)->board.latch == 1) ||*/
          ((((TDOTMATRIX *)Display)->board.status & 8 ) == 0) ) {
+       if ( (((TDOTMATRIX *)Display)->board.status & 8 ) == 0 ) {
+//         sprintf(buffer, "Waiting for end");
+//         DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+       }
+       if ( ((TDOTMATRIX *)Display)->board.latch == 1) {
+//         sprintf(buffer, "Waiting for int");
+//         DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+       }
+       if ( ((TDOTMATRIX *)Display)->board.cc & 0x10 ) {
+//         sprintf(buffer, "In int");
+//         DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+       }
        return 0x40;
     }
   }
@@ -6471,9 +6143,95 @@ int __fastcall TForm1::LatchState(void)
 }
 //---------------------------------------------------------------------------
 
+void __fastcall TForm1::LoadState1Click(TObject *Sender)
+{
+TMemoryStream *ptr;
+
+  if ( Fruit ) {
+    OpenDialog1->Filter = "Machine State File (*.ste)|*.ste";
+    OpenDialog1->DefaultExt = AnsiString("ste");
+    OpenDialog1->Options << ofFileMustExist;
+    OpenDialog1->FileName = "";
+
+    if ( OpenDialog1->Execute() ) {
+      ptr = new TMemoryStream();
+      ptr->LoadFromFile(OpenDialog1->FileName);
+      Fruit->state = MS_HALTED;
+      while ( !Fruit->Stopped )
+        Application->ProcessMessages();
+      ptr->Position = 0;
+      Fruit->LoadFromStream((Byte *)ptr->Memory);
+      Fruit->state = MS_RUNNING;
+      delete ptr;
+    }
+  }
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TForm1::SaveState1Click(TObject *Sender)
+{
+Byte *ptr;
+FILE *fp;
+
+  if ( Fruit ) {
+    SaveDialog1->Filter = "Machine State File (*.ste)|*.ste";
+    SaveDialog1->DefaultExt = String("ste");
+    SaveDialog1->Options << ofOverwritePrompt;
+    SaveDialog1->FileName = "";
+
+    if ( SaveDialog1->Execute() ) {
+      Byte *tmp = ptr = new Byte[50000];
+      Fruit->state = MS_HALTED;
+      while ( !Fruit->Stopped )
+        Application->ProcessMessages();
+      Fruit->SaveToStream(tmp);
+      fp = fopen(SaveDialog1->FileName.c_str(),"wb");
+      fwrite(ptr, tmp-ptr, 1, fp);
+      fclose(fp);
+      Fruit->state = MS_RUNNING;
+      delete ptr;
+    }
+  }
+}
+//---------------------------------------------------------------------------
+
 void __fastcall TForm1::DotMatrixBoard1Click(TObject *Sender)
 {
-  MatrixDebug->Show();
+  MatrixDebug->Show();    
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TForm1::LoadScorp4Sound(void)
+{
+  if ( SoundList->Count ) {
+    Sound->LoadScorp4Sound(SoundList, 8 * (2 - Volume_Type));
+    Sound->SetStereo(Stereo);
+    HasSampledSound = true;
+  }
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TForm1::LoadSCORPION4SoundROMClick(TObject *Sender)
+{
+int count;
+
+  OpenDialog1->Filter = "SCORPION4 Sound (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
+  OpenDialog1->DefaultExt = AnsiString("hex");
+  OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
+  OpenDialog1->FileName = "";
+
+  if ( OpenDialog1->Execute() ) {
+    if ( SoundList->Count ) {
+      Sound->DeleteTunes();
+      SoundList->Clear();
+    }
+    for ( count = 0; count < OpenDialog1->Files->Count; count++ )
+      SoundList->Add(OpenDialog1->Files->Strings[count]);
+    SoundList->Sort();
+    if ( !NoSound ) {
+      LoadScorp4Sound();
+    }
+  }
 }
 //---------------------------------------------------------------------------
 
@@ -6500,11 +6258,82 @@ int count;
       Sound->SetSampleRate(64000);
       Fruit = new TSYS80(Game, CurrGamePath, ROMList);
       Fruit->OnTerminate = FruitTerminated;
-      Fruit->Suspended = false;
   }
 }
 //---------------------------------------------------------------------------
 
+
+void __fastcall TForm1::SECClick(TObject *Sender)
+{
+  SECForm->Show();
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TForm1::DotAlpha1Click(TObject *Sender)
+{
+TDotAlpha *new_ptr;
+
+  if ( dotalpha == NULL ) {
+    new_ptr = new TDotAlpha(MainPanel);
+    new_ptr->Tag = 0;
+    new_ptr->Top = BiasY;
+    new_ptr->Left = BiasX;
+    new_ptr->OnMouseDown = TImageMouseDown;
+    new_ptr->OnMouseMove = TImageMouseMove;
+    new_ptr->OnMouseUp   = TImageMouseUp;
+    new_ptr->Parent = MainPanel;
+    LayoutChanged();
+    dotalpha = new_ptr;
+  }
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TForm1::BFMLEDDisplay1Click(TObject *Sender)
+{
+TBFMLED *new_ptr;
+
+  if ( bfmled == NULL ) {
+    new_ptr = new TBFMLED(MainPanel);
+    new_ptr->Tag = 0;
+    new_ptr->Top = BiasY;
+    new_ptr->Left = BiasX;
+    new_ptr->OnMouseDown = TImageMouseDown;
+    new_ptr->OnMouseMove = TImageMouseMove;
+    new_ptr->OnMouseUp   = TImageMouseUp;
+    new_ptr->Parent = MainPanel;
+    LayoutChanged();
+    bfmled = new_ptr;
+  }
+}
+//---------------------------------------------------------------------------
+void __fastcall TForm1::LoadspACEROM1Click(TObject *Sender)
+{
+int count;
+
+  if ( Fruit != NULL ) {
+    Application->MessageBox("Cannot load ROM while game is running", "Error", MB_OK | MB_ICONEXCLAMATION);
+    return;
+  }
+
+  OpenDialog1->Filter = "spACE ROM images (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
+  OpenDialog1->DefaultExt = AnsiString("hex");
+  OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
+  OpenDialog1->FileName = "";
+
+  if ( OpenDialog1->Execute() ) {
+    if ( OpenDialog1->Files->Count ) {
+      for ( count = 0; count < OpenDialog1->Files->Count; count++ )
+        ROMList->Add(OpenDialog1->Files->Strings[count]);
+      ROMList->Sort();
+      ROMname = ExtractFileName(OpenDialog1->FileName);
+      Arch = ACE_SPACE;
+      Sound->SetSampleRate(64000);
+      Fruit = new TSPACE(Game, CurrGamePath, ROMList);
+      Fruit->OnTerminate = FruitTerminated;
+    }
+  }
+}
+//---------------------------------------------------------------------------
 void __fastcall TForm1::BandReel1Click(TObject *Sender)
 {
 TBandReel *reel_ptr;
@@ -6564,13 +6393,37 @@ int X, Y;
   for ( X = 0; X < 12; X++ ) {
     for ( Y = 0; Y < 6; Y++ ) {
       if ( Buttons[Y+X*8] == NULL )
-        CreateBitmapButton(Y+X*8, BiasX + Y * 80, BiasY + X * 30, IntToStr(X) + "," + IntToStr(Y));
+        CreateBitmapButton(Y+X*8, BiasX + Y * 80, BiasY + X * 30, IntToStr(Y+X*6));
     }
   }
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadSYS5ROM1Click(TObject *Sender)
+void __fastcall TForm1::DesignLoadECoinSndClick(TObject *Sender)
+{
+int count;
+
+  if ( Display != NULL ) {
+    Application->MessageBox("Cannot load ROM while game is running", "Error", MB_OK | MB_ICONEXCLAMATION);
+    return;
+  }
+
+  OpenDialog1->Filter = "Electrocoin Sound ROM images (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
+  OpenDialog1->DefaultExt = AnsiString("hex");
+  OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
+  OpenDialog1->FileName = "";
+
+  if ( OpenDialog1->Execute() ) {
+      for ( count = 0; count < OpenDialog1->Files->Count; count++ )
+        DOTROMList->Add(OpenDialog1->Files->Strings[count]);
+      DOTROMList->Sort();
+      DOTROMname = ExtractFileName(OpenDialog1->FileName);
+      Display = new TECOINSND(Game, CurrGamePath, DOTROMList);
+  }
+}
+//---------------------------------------------------------------------------
+
+void __fastcall TForm1::LoadElectrocoinBarXROM1Click(TObject *Sender)
 {
 int count;
 
@@ -6579,7 +6432,7 @@ int count;
     return;
   }
 
-  OpenDialog1->Filter = "JPM SYS5 ROM images (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
+  OpenDialog1->Filter = "Electrocoin ROM images (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
   OpenDialog1->DefaultExt = AnsiString("hex");
   OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
   OpenDialog1->FileName = "";
@@ -6589,734 +6442,7 @@ int count;
         ROMList->Add(OpenDialog1->Files->Strings[count]);
       ROMList->Sort();
       ROMname = ExtractFileName(OpenDialog1->FileName);
-      Arch = JPM_SYS5;
-      Sound->SetSampleRate(64000);
-      Fruit = new TSYS5(Game, CurrGamePath, ROMList);
-      Fruit->OnTerminate = FruitTerminated;
-      Fruit->Suspended = false;
-  }
-
-}
-//---------------------------------------------------------------------------
-void __fastcall TForm1::LoadMPU4VideoROMClick(TObject *Sender)
-{
-int count;
-
-  if ( Video != NULL ) {
-    Application->MessageBox("Cannot load ROM while game is running", "Error", MB_OK | MB_ICONEXCLAMATION);
-    return;
-  }
-
-  OpenDialog1->Filter = "MPU4 Video ROM images (*.hex *.bin *.p*)|*.hex;*.bin;*.p*| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("bin");
-  OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
-  OpenDialog1->FileName = "";
-
-  if ( OpenDialog1->Execute() ) {
-    if ( OpenDialog1->Files->Count ) {
-      for ( count = 0; count < OpenDialog1->Files->Count; count++ )
-        VIDROMList->Add(OpenDialog1->Files->Strings[count]);
-      VIDROMList->CustomSort(NumericSort);
-      VIDROMname = ExtractFileName(OpenDialog1->FileName);
-      Arch = BARCREST_MPU4;
-      Sound->SetSampleRate(64000);
-      Video = new TMPU4VIDEO(Game, CurrGamePath, VIDROMList);
-      Video->OnTerminate = VideoTerminated;
-      Video->Suspended = false;
-    }
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::VideoScreenClick(TObject *Sender)
-{
-  if ( screen == NULL ) {
-    screen = new TVideo(MainPanel);
-    screen->Parent = MainPanel;
-    screen->SetBounds( BiasX, BiasY, 504, 296);
-    screen->OnMouseDown = TImageMouseDown;
-    screen->OnMouseMove = TImageMouseMove;
-    screen->OnMouseUp   = TImageMouseUp;
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::VideoBoard1Click(TObject *Sender)
-{
-  VideoDebug->Show();    
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::LoadSCORPION1ROMClick(TObject *Sender)
-{
-int count;
-
-  if ( Fruit != NULL ) {
-    Application->MessageBox("Cannot load ROM while game is running", "Error", MB_OK | MB_ICONEXCLAMATION);
-    return;
-  }
-
-  OpenDialog1->Filter = "BFM Scorpion1 ROM images (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("hex");
-  OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
-  OpenDialog1->FileName = "";
-
-  if ( OpenDialog1->Execute() ) {
-      for ( count = 0; count < OpenDialog1->Files->Count; count++ )
-        ROMList->Add(OpenDialog1->Files->Strings[count]);
-      ROMList->Sort();
-      ROMname = ExtractFileName(OpenDialog1->FileName);
-      Arch = BFM_SCORPION1;
-      Sound->SetSampleRate(64000);
-      Fruit = new TSCORPION1(Game, CurrGamePath, ROMList);
-      Fruit->OnTerminate = FruitTerminated;
-      Fruit->Suspended = false;
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::LoadSCORPION1SoundROM1Click(TObject *Sender)
-{
-int count;
-
-  OpenDialog1->Filter = "SCORPION1 Sound images (*.hex *.bin *.p*)|*.hex;*.bin;*.p*| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("bin");
-  OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
-  OpenDialog1->FileName = "";
-
-  if ( OpenDialog1->Execute() ) {
-    if ( SoundList->Count ) {
-      Sound->DeleteTunes();
-      SoundList->Clear();
-    }
-    for ( count = 0; count < OpenDialog1->Files->Count; count++ )
-      SoundList->Add(OpenDialog1->Files->Strings[count]);
-    SoundList->Sort();
-    if ( !NoSound ) {
-      LoadJPMSound(6000);
-    }
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::LoadSYS5SoundROMClick(TObject *Sender)
-{
-int count;
-
-  OpenDialog1->Filter = "SYS5 Sound images (*.hex *.bin *.p*)|*.hex;*.bin;*.p*| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("bin");
-  OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
-  OpenDialog1->FileName = "";
-
-  if ( OpenDialog1->Execute() ) {
-    if ( SoundList->Count ) {
-      Sound->DeleteTunes();
-      SoundList->Clear();
-    }
-    for ( count = 0; count < OpenDialog1->Files->Count; count++ )
-      SoundList->Add(OpenDialog1->Files->Strings[count]);
-    SoundList->Sort();
-    if ( !NoSound ) {
-      LoadJPMSound(8000);
-    }
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::Notes1Click(TObject *Sender)
-{
-  LayoutNotes->Show();
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::Timer2Timer(TObject *Sender)
-{
-  Timer2->Enabled = false;
-  if ( !GeneralConfig->NoAboutBox->Checked ) {
-//    Credit = new TCredit(this);
-    Credit->scroll->Reset();
-    Credit->scroll->Enabled = true;
-    Credit->ShowModal();
-    Credit->scroll->Enabled = false;
-  }
-}
-//---------------------------------------------------------------------------
-
-
-void __fastcall TForm1::GeneralClick(TObject *Sender)
-{
-  GeneralConfig->ShowModal();
-  if ( GeneralConfig->LongTermMeters->Checked )
-    longterm = true;
-  else
-    longterm = false;
-  UpdateMeters();
-  PopulateListView();
-}
-//---------------------------------------------------------------------------
-
-
-void __fastcall TForm1::AddNotes1Click(TObject *Sender)
-{
-String pic;
-
-  if ( ListView1->Selected ) {
-    if ( GameNotes->ShowModal() == mrOk ) {
-      Name->Caption = GameNotes->Name->Text;
-      Manufacturer->Caption = GameNotes->Manufacturer->Text;
-      ReleaseDate->Caption = GameNotes->ReleaseDate->Text;
-      MachineType->Caption = GameNotes->MachineType->Text;
-      Technology->Caption = GameNotes->Technology->Text;
-      Stakes->Caption = GameNotes->Stakes->Text;
-      Prizes->Caption = GameNotes->Prizes->Text;
-      Notes->Text = GameNotes->Notes->Text;
-      pic = ListView1->Selected->SubItems->Strings[7];
-      pic = pic.SubString(1, pic.Length() - 4);
-      pic = pic + ".db";
-      db_fp = fopen(pic.c_str(),"wb");
-      if ( db_fp ) {
-        fprintf( db_fp, "%s%c", Name->Caption.c_str(),0);
-        fprintf( db_fp, "%s%c", Manufacturer->Caption.c_str(),0);
-        fprintf( db_fp, "%s%c", ReleaseDate->Caption.c_str(),0);
-        fprintf( db_fp, "%s%c", MachineType->Caption.c_str(),0);
-        fprintf( db_fp, "%s%c", Technology->Caption.c_str(),0);
-        fprintf( db_fp, "%s%c", Stakes->Caption.c_str(),0);
-        fprintf( db_fp, "%s%c", Prizes->Caption.c_str(), 0);
-        int length = Notes->GetTextLen();
-        length++;
-        char *buff = new char[length];
-        Notes->GetTextBuf(buff,length);
-        fprintf( db_fp, "%s%c", buff, 0);
-        delete buff;
-        fprintf( db_fp, "%c", 0);
-        fclose( db_fp );
-      }
-    }
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::ReadDBFile(String Name)
-{
-  if ( FileExists(Name) ) {
-    db_fp = fopen(Name.c_str(), "rb");
-    if ( db_fp ) {
-      Form1->Name->Caption = AnsiString(ReadString());
-      Manufacturer->Caption = AnsiString(ReadString());
-      ReleaseDate->Caption = AnsiString(ReadString());
-      MachineType->Caption = AnsiString(ReadString());
-      Technology->Caption = AnsiString(ReadString());
-      Stakes->Caption = AnsiString(ReadString());
-      Prizes->Caption = AnsiString(ReadString());
-      Notes->Text = AnsiString(ReadString());
-      fclose(db_fp);
-    }
-  } else {
-    Form1->Name->Caption = "";
-    Manufacturer->Caption = "";
-    ReleaseDate->Caption = "";
-    MachineType->Caption = "";
-    Technology->Caption = "";
-    Stakes->Caption = "";
-    Prizes->Caption = "";
-    Notes->Clear();
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::SaveGameDB()
-{
-int count;
-String dir, gamesfile;
-TStringList *ptr;
-
-  dir = ScanDir;
-  if ( dir.SubString( dir.Length(), 1) == "\\" ) {
-    gamesfile = dir + "games.db";
-    dir = dir.SubString( 1, dir.Length()-1);
-  } else
-    gamesfile = dir + "\\" + "games.db";
-  db_fp = fopen(gamesfile.c_str(), "wb");
-  if ( db_fp ) {
-    for ( count = 0; count < games->Count; count++ ) {
-      ptr = (TStringList *)games->Items[count];
-      fprintf( db_fp, "%s%c", ptr->Strings[0].c_str(),0);
-      fprintf( db_fp, "%s%c", ptr->Strings[1].c_str(),0);
-      fprintf( db_fp, "%s%c", ptr->Strings[2].c_str(),0);
-      fprintf( db_fp, "%s%c", ptr->Strings[3].c_str(),0);
-      fprintf( db_fp, "%s%c", ptr->Strings[4].c_str(),0);
-      fprintf( db_fp, "%s%c", ptr->Strings[5].c_str(), 0);
-      fprintf( db_fp, "%s%c", ptr->Strings[7].c_str(), 0);
-      fprintf( db_fp, "%s%c", ptr->Strings[8].c_str(), 0);
-    }
-    fprintf(db_fp, "%c", 0);
-    fclose(db_fp);
-    db_fp = NULL;
-  }
-}
-//---------------------------------------------------------------------------
-
-TStringList * __fastcall TForm1::FindGame()
-{
-    int count;
-    String currgame = CurrGamePath + Game;
-    currgame = currgame.UpperCase();
-    for ( count = 0; count < games->Count; count++ ) {
-      if ( ((TStringList *)games->Items[count])->Strings[8].UpperCase() == currgame ) {
-        return (TStringList *)games->Items[count];
-      }
-    }
-    return NULL;
-}
-//---------------------------------------------------------------------------
-
-TListItem * __fastcall TForm1::GameInView()
-{
-    int count;
-    String currgame = CurrGamePath + Game;
-    currgame = currgame.UpperCase();
-    for ( count = 0; count < ListView1->Items->Count; count++ ) {
-      if ( ListView1->Items->Item[count]->SubItems->Strings[7].UpperCase() == currgame ) {
-        return ListView1->Items->Item[count];
-      }
-    }
-    return NULL;
-}
-
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::LoadGameDB()
-{
-String games, Name, Version, System, Path, Status;
-int Plays, TotalIn, TotalOut;
-
-  games = ScanDir;
-  if ( games.SubString( games.Length(), 1) != '\\' )
-    games = games + "\\";
-  games = games + "games.db";
-  if ( FileExists(games) ) {
-    if ( !scanned ) {
-      db_fp = fopen(games.c_str(),"rb");
-      if ( db_fp ) {
-        filters->Clear();
-//        MainMenu2->Items->Items[2]->Clear();
-        while ( 1 ) {
-          Name = AnsiString(ReadString());
-          if ( Name == "" )
-            break;
-          Version = AnsiString(ReadString());
-          System = AnsiString(ReadString());
-          Plays = StrToInt(AnsiString(ReadString()));
-          TotalIn = StrToInt(AnsiString(ReadString()));
-          TotalOut = StrToInt(AnsiString(ReadString()));
-          Status = AnsiString(ReadString());
-          Path = AnsiString(ReadString());
-          AddToList(Name, Version, System, Status, Path, Plays, TotalIn, TotalOut);
-        }
-//        UpdateTotals();
-      }
-      fclose(db_fp);
-      scanned = true;
-      CreateFilterMenu();
-      PopulateListView();
-    }
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::UpdateGameData()
-{
-TListItem * ptr = GameInView();
-TStringList * ptr2 = FindGame();
-float Percentage;
-char buffer[10];
-
-  if ( ptr ) {
-    ptr->SubItems->Strings[2] = IntToStr(TimesPlayed);
-    ptr->SubItems->Strings[3] = IntToStr(TotalIn);
-    ptr->SubItems->Strings[4] = IntToStr(TotalOut);
-    if ( TotalIn )
-      Percentage = ( (float)TotalOut / (float)TotalIn ) * 100;
-    else
-      Percentage = 0;
-    sprintf( buffer, "%.2f", Percentage);
-    ptr->SubItems->Strings[5] = AnsiString(buffer);
-  }
-  if ( ptr2 ) {
-    ptr2->Strings[3] = IntToStr(TimesPlayed);
-    ptr2->Strings[4] = IntToStr(TotalIn);
-    ptr2->Strings[5] = IntToStr(TotalOut);
-    ptr2->Strings[6] = AnsiString(buffer);
-  }
-
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::ToggleMeterPanel()
-{
-  if ( MeterPanel->Visible ) {
-    MeterPanel->Visible = false;
-    if ( GeneralConfig->MeterPanelResize->Checked )
-      Height -= MeterPanel->Height;
-  } else if ( !Manager->Visible ) {
-    MeterPanel->Visible = true;
-    if ( GeneralConfig->MeterPanelResize->Checked )
-      Height += MeterPanel->Height;
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::FilterItemClick(TObject *Sender)
-{
-TMenuItem *ptr = (TMenuItem *)Sender;
-
-  if ( ptr->Checked ) {
-    ptr->Checked = false;
-    filters->Strings[ptr->Tag] = "-" + filters->Strings[ptr->Tag];
-  } else {
-    ptr->Checked = true;
-    filters->Strings[ptr->Tag] = filters->Strings[ptr->Tag].SubString(2,filters->Strings[ptr->Tag].Length() - 1);
-  }
-  PopulateListView();
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::PopulateListView()
-{
-int count;
-TStringList *ptr;
-TListItem * ListItem;
-String filename;
-
-  Total_Games = 0;
-  Total_In = 0;
-  Total_Out = 0;
-
-  ListView1->Items->BeginUpdate();
-  ListView1->Items->Clear();
-
-  for ( count = 0; count < games->Count; count++ ) {
-    ptr = (TStringList *)games->Items[count];
-    if ( filters->IndexOf(ptr->Strings[2]) != -1 ) {
-      ListItem = ListView1->Items->Add();
-      if ( GeneralConfig->FileNames->Checked ) {
-        filename = ExtractFileName(ptr->Strings[8]);
-        filename = filename.SubString(1, filename.Length() - 4);
-        ListItem->Caption = filename;
-      } else
-        ListItem->Caption = ptr->Strings[0];
-      ListItem->SubItems->Add(ptr->Strings[1]);
-      ListItem->SubItems->Add(ptr->Strings[2]);
-      ListItem->SubItems->Add(ptr->Strings[3]);
-      ListItem->SubItems->Add(ptr->Strings[4]);
-      ListItem->SubItems->Add(ptr->Strings[5]);
-      ListItem->SubItems->Add(ptr->Strings[6]);
-      ListItem->SubItems->Add(ptr->Strings[7]);
-      ListItem->SubItems->Add(ptr->Strings[8]);
-      Total_In += ptr->Strings[4].ToInt();
-      Total_Out += ptr->Strings[5].ToInt();
-      Total_Games++;
-    }
-  }
-  
-  ListView1->CustomSort(CustomSortProc, 0);
-  sortstat[0] *= -1;
-  ListView1->Items->EndUpdate();
-  UpdateTotals();
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::CreateFilterMenu()
-{
-int count;
-
-//  MainMenu2->Items->Items[2]->Clear();
-  while ( MainMenu2->Items->Items[2]->Count > 3 )
-    delete MainMenu2->Items->Items[2]->Items[3];
-  filters->Sorted = false;
-  for ( count = 0; count < filters->Count; count++ ) {
-    TMenuItem *ptr = new TMenuItem(this);
-    ptr->AutoHotkeys = maManual;
-    ptr->Caption = filters->Strings[count];
-    ptr->Checked = true;
-    ptr->Tag = count;
-    ptr->OnClick = FilterItemClick;
-    MainMenu2->Items->Items[2]->Add(ptr);
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::ClearGameList()
-{
-int count;
-TStringList *ptr;
-
-  for ( count = 0; count < games->Count; count++ ) {
-    ptr = (TStringList *)games->Items[count];
-    delete ptr;
-  }
-  games->Clear();
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::ClearAllClick(TObject *Sender)
-{
-int tag;
-
-  for ( int count = 3; count < MainMenu2->Items->Items[2]->Count; count++ ) {
-    if ( MainMenu2->Items->Items[2]->Items[count]->Checked ) {
-      MainMenu2->Items->Items[2]->Items[count]->Checked = false;
-      tag = MainMenu2->Items->Items[2]->Items[count]->Tag;
-      filters->Strings[tag] = "-" + filters->Strings[tag];
-    }
-  }
-  PopulateListView();
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::SelectAllClick(TObject *Sender)
-{
-int tag;
-
-  for ( int count = 3; count < MainMenu2->Items->Items[2]->Count; count++ ) {
-    if ( !MainMenu2->Items->Items[2]->Items[count]->Checked ) {
-      MainMenu2->Items->Items[2]->Items[count]->Checked = true;
-      tag = MainMenu2->Items->Items[2]->Items[count]->Tag;
-      filters->Strings[tag] = filters->Strings[tag].SubString(2,filters->Strings[tag].Length() - 1);
-    }
-  }
-  PopulateListView();
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::ImportOneClick(TObject *Sender)
-{
-String filename;
-int which = ((TMenuItem *)Sender)->Tag;
-
-  if ( menu_ptr->ClassNameIs("TLamp2") ) {
-    filename = IntToStr(menu_ptr->Left) + "_" + IntToStr(menu_ptr->Top) + "_" +
-               IntToStr(_LampFromTag(menu_ptr->Tag));
-    switch ( which ) {
-      case 1:
-        filename = filename + "_on1";
-        break;
-      case 2:
-        filename = filename + "_on2";
-        break;
-      case 0:
-        filename = filename + "_off";
-        break;
-    }
-    filename = filename + "_1.bmp";
-    if ( FileExists(filename) ) {
-      TLamp2 *ptr = (TLamp2 *)menu_ptr;
-//      ptr->Tag |= _NoOutLineMask;
-//      ptr->SurfaceType = stBrushImage;
-//      ptr->Trans = true;
-//      ptr->OutlineStyle = psClear;
-      switch ( which ) {
-        case 0:
-          ptr->OffImage->LoadFromFile(filename);
-          break;
-        case 1:
-          ptr->OnImage1->LoadFromFile(filename);
-          break;
-        case 2:
-          ptr->OnImage2->LoadFromFile(filename);
-          break;
-      }
-      if ( PropertiesForm->Visible && menu_ptr == PropertiesForm->sel_ptr )
-        PropertiesForm->Update();
-    }
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::ChangeToGraphic2Click(TObject *Sender)
-{
-struct Points *pptr;
-
-  for ( pptr = group.ptr; pptr != NULL; pptr = pptr->next_ptr ) {
-    if ( pptr->comp->ClassNameIs("TLamp2") ) {
-      LayoutChanged();
-      ((TLamp2 *)pptr->comp)->SurfaceType = stBrushImage;
-      ((TLamp2 *)pptr->comp)->Caption = "";
-      ((TLamp2 *)pptr->comp)->Trans = true;
-      ((TLamp2 *)pptr->comp)->Tag |= _NoOutLineMask;
-    }
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::ACELEDDisplayClick(TObject *Sender)
-{
-TACELED *new_ptr;
-
-  if ( aceled == NULL ) {
-    new_ptr = new TACELED(MainPanel);
-    new_ptr->Tag = 0;
-    new_ptr->Top = BiasY;
-    new_ptr->Left = BiasX;
-    new_ptr->OnMouseDown = TImageMouseDown;
-    new_ptr->OnMouseMove = TImageMouseMove;
-    new_ptr->OnMouseUp   = TImageMouseUp;
-    new_ptr->Parent = MainPanel;
-    LayoutChanged();
-    aceled = new_ptr;
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::BFMAlphaDisplayClick(TObject *Sender)
-{
-TBFMAlpha *new_ptr;
-Graphics::TBitmap * ptr;
-
-  if ( bfmalpha == NULL ) {
-    ptr = new Graphics::TBitmap();
-    ptr->LoadFromResourceName((int)HInstance,"BFMALPHA");
-    new_ptr = new TBFMAlpha(MainPanel);
-    new_ptr->Tag = 0;
-    new_ptr->Top = BiasY;
-    new_ptr->Left = BiasX;
-    new_ptr->OnMouseDown = TImageMouseDown;
-    new_ptr->OnMouseMove = TImageMouseMove;
-    new_ptr->OnMouseUp   = TImageMouseUp;
-    new_ptr->SetBitmap(ptr);
-    new_ptr->SetReversed(true);
-    new_ptr->Parent = MainPanel;
-    LayoutChanged();
-    bfmalpha = new_ptr;
-    delete ptr;
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::ProconnAlphaClick(TObject *Sender)
-{
-TPROCONLED *new_ptr;
-
-  if ( proconnled == NULL ) {
-    new_ptr = new TPROCONLED(MainPanel);
-    new_ptr->Tag = 0;
-    new_ptr->Top = BiasY;
-    new_ptr->Left = BiasX;
-    new_ptr->OnMouseDown = TImageMouseDown;
-    new_ptr->OnMouseMove = TImageMouseMove;
-    new_ptr->OnMouseUp   = TImageMouseUp;
-    new_ptr->Parent = MainPanel;
-    LayoutChanged();
-    proconnled = new_ptr;
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::SEC1Click(TObject *Sender)
-{
-  SECForm->Show();
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::MoveGroup(int Xshift, int Yshift)
-{
-struct Points *pptr;
-
-  if ( group.ptr ) {
-    MovingGroup = true;
-    group.top += Yshift;
-    group.left += Xshift;
-    group.bottom += Yshift;
-    group.right += Xshift;
-    for ( pptr = group.ptr; pptr != NULL; pptr = pptr->next_ptr )
-      DrawFrame(pptr->TheRect);
-    for ( pptr = group.ptr; pptr != NULL; pptr = pptr->next_ptr ) {
-      pptr->TheRect.Top += Yshift;
-      pptr->TheRect.Left += Xshift;
-      pptr->TheRect.Bottom += Yshift;
-      pptr->TheRect.Right += Xshift;
-//      pptr->comp->SetBounds( pptr->TheRect.Left + 2,
-//                             pptr->TheRect.Top + 2,
-//                             pptr->comp->Width,
-//                             pptr->comp->Height);
-      DrawFrame(pptr->TheRect);
-    }
-   }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::LoadSPACEROMClick(TObject *Sender)
-{
-int count;
-
-  if ( Fruit != NULL ) {
-    Application->MessageBox("Cannot load ROM while game is running", "Error", MB_OK | MB_ICONEXCLAMATION);
-    return;
-  }
-
-  OpenDialog1->Filter = "ACE SPACE ROM images (*.hex *.bin)|*.hex;*.bin| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("hex");
-  OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
-  OpenDialog1->FileName = "";
-
-  if ( OpenDialog1->Execute() ) {
-      for ( count = 0; count < OpenDialog1->Files->Count; count++ )
-        ROMList->Add(OpenDialog1->Files->Strings[count]);
-      ROMList->Sort();
-      ROMname = ExtractFileName(OpenDialog1->FileName);
-      Arch = ACE_SPACE;
-      Sound->SetSampleRate(64000);
-      Fruit = new TSPACE(Game, CurrGamePath, ROMList);
-      Fruit->OnTerminate = FruitTerminated;
-  }
-
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::LoadPROCONNSoundROMClick(TObject *Sender)
-{
-int count;
-
-  OpenDialog1->Filter = "PROCONN Sound images (*.hex *.bin *.p*)|*.hex;*.bin;*.p*| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("bin");
-  OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
-  OpenDialog1->FileName = "";
-
-  if ( OpenDialog1->Execute() ) {
-    if ( SoundList->Count ) {
-      Sound->DeleteTunes();
-      SoundList->Clear();
-    }
-    for ( count = 0; count < OpenDialog1->Files->Count; count++ )
-      SoundList->Add(OpenDialog1->Files->Strings[count]);
-    SoundList->Sort();
-    if ( !NoSound ) {
-      LoadJPMSound(12000);
-    }
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TForm1::LoadSPACESoundROMClick(TObject *Sender)
-{
-int count;
-
-  OpenDialog1->Filter = "SPACE Sound images (*.hex *.bin *.p*)|*.hex;*.bin;*.p*| Any file (*.*) | *.*";
-  OpenDialog1->DefaultExt = AnsiString("bin");
-  OpenDialog1->Options << ofFileMustExist << ofAllowMultiSelect;
-  OpenDialog1->FileName = "";
-
-  if ( OpenDialog1->Execute() ) {
-    if ( SoundList->Count ) {
-      Sound->DeleteTunes();
-      SoundList->Clear();
-    }
-    for ( count = 0; count < OpenDialog1->Files->Count; count++ )
-      SoundList->Add(OpenDialog1->Files->Strings[count]);
-    SoundList->Sort();
-    if ( !NoSound ) {
-      LoadSound();
-    }
+      Fruit = new TECOIN(Game, CurrGamePath, ROMList);
   }
 }
 //---------------------------------------------------------------------------

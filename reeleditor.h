@@ -67,7 +67,7 @@ __published:	// IDE-managed Components
   TGroupBox *GroupBox1;
   TImage *BigReel;
   TSpeedButton *AddOverlay;
-    TSpeedButton *LoadPreview;
+  TSpeedButton *SpeedButton1;
   TGroupBox *GroupBox2;
   TImage *Overlay;
   TSpeedButton *LoadOverlay;
@@ -80,9 +80,9 @@ __published:	// IDE-managed Components
   TGroupBox *GroupBox4;
   TSpeedButton *AddNumber;
   TEdit *Symbol;
-    TSpeedButton *SymbolFont;
+  TSpeedButton *Font1;
   TGroupBox *GroupBox5;
-    TSpeedButton *TxtFont;
+  TSpeedButton *Font2;
   TSpeedButton *AddText;
   TEdit *Word;
   TPanel *SymFont;
@@ -100,8 +100,6 @@ __published:	// IDE-managed Components
     TImage *Reel8;
     TImage *Reel9;
     TImage *Reel10;
-    TLabel *PreviewSize;
-    TLabel *OverlaySize;
     void __fastcall ApplyClick(TObject *Sender);
     void __fastcall ImageDrop(TObject *Sender, TObject *Source,
           int X, int Y);
@@ -111,14 +109,14 @@ __published:	// IDE-managed Components
     void __fastcall LoadImagesClick(TObject *Sender);
     void __fastcall ClearClick(TObject *Sender);
     void __fastcall DefaultClick(TObject *Sender);
-    void __fastcall TxtFontClick(TObject *Sender);
+    void __fastcall Font2Click(TObject *Sender);
     void __fastcall AddNumberClick(TObject *Sender);
     void __fastcall CopyToBigReel(TObject *Sender,
       TMouseButton Button, TShiftState Shift, int X, int Y);
     void __fastcall BigReelMouseDown(TObject *Sender, TMouseButton Button,
           TShiftState Shift, int X, int Y);
     void __fastcall AddTextClick(TObject *Sender);
-    void __fastcall SymbolFontClick(TObject *Sender);
+    void __fastcall Font1Click(TObject *Sender);
     void __fastcall DeleteRow(TObject *Sender);
     void __fastcall DeleteColumn(TObject *Sender);
     void __fastcall DoneClick(TObject *Sender);
@@ -128,7 +126,7 @@ __published:	// IDE-managed Components
     void __fastcall LoadOverlayClick(TObject *Sender);
     void __fastcall AddOverlayClick(TObject *Sender);
     void __fastcall LoadBand1Click(TObject *Sender);
-    void __fastcall LoadPreviewClick(TObject *Sender);
+    void __fastcall SpeedButton1Click(TObject *Sender);
     void __fastcall FormClose(TObject *Sender, TCloseAction &Action);
   void __fastcall FontBGClick(TObject *Sender);
     void __fastcall SaveBandsClick(TObject *Sender);

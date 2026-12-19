@@ -11,10 +11,7 @@
 
 #include <string.h>
 
-#ifndef Byte
 typedef unsigned char	Byte;
-#endif
-
 typedef unsigned short  Word;
 typedef char            int8;
 typedef unsigned char   uint8;

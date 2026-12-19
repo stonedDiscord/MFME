@@ -18,12 +18,11 @@ protected:
 	Byte			 ch;
 	Byte			 clks;
     Byte             nbr_digits;
-//    bool             intensity_next;
-    bool             dp_next;
+    bool             intensity_next;
     Byte             clearmode;
     Byte             skip;
     int              custom;
-//    Byte             user_defined;
+    Byte             user_defined;
     Byte             scroll_pos;
 // Initialisation functions
 
@@ -33,26 +32,24 @@ protected:
 public:
 	int 	         chs[16];
 	int 	         flashchs[16];
-//    Byte             user_def[7];
-//    Byte             user_def_pos;
+    Byte             user_def[7];
+    Byte             user_def_pos;
     Byte             window_start;
     Byte             window_end;
     Byte             window_size;
     Byte             mode;
     bool             enabled;
-//    char             intensity;
+    char             intensity;
     Byte             display_changed;
     Byte             flash_changed;
-//    Byte             intensity_changed;
-//    bool             char_changed;
+    Byte             intensity_changed;
+    bool             char_changed;
     int              flashrate;
     int              flashcontrol;
     int              flashtimer;
     bool             flash;
-    bool             updated;
 //    FILE             *stream;
 	void			 do_char(int x);
-    void             DoCommand(int x);
 	void			 enable(Byte e);
 	void			 reset(void);
 	void			 update();

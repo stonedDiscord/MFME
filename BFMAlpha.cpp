@@ -9,6 +9,7 @@
 
 #include <stdio.h>
 #ifdef ALPHA_DEBUG
+#include "diag.h"
 #include "system.h"
 #else
 #include "typedefs.h"
@@ -92,9 +93,9 @@ void BFMalpha::reset()
 		chs[count] = 0x20;
 
 
-//    intensity = 31;
+    intensity = 31;
     ch = 0;
-//    intensity_next = false;
+    intensity_next = false;
     clearmode = 0;
     window_start = 0;
     window_end = 15;
@@ -119,7 +120,7 @@ void BFMalpha::enable(Byte e)
     DataWindow->AddMessage((AnsiString)buffer, 0xb0);
 #endif
     display_changed++;
-//    intensity_changed++;
+    intensity_changed++;
    }
 }
 
@@ -145,7 +146,7 @@ void BFMalpha::write_all(int Reset, int Clock, int Data)
 /*      if ( enabled ) {
         reset();  */
         display_changed++;
-//        intensity_changed++;
+        intensity_changed++;
 //      }
 //      enabled = false;
       clk = Clock;
@@ -179,123 +180,70 @@ void BFMalpha::write_clock(int c, int data)
 
 void BFMalpha::do_char(int x)
 {
+Byte command;
+//Byte ch;
 int count;
-bool redraw = false;
+bool update = false;
+//int chr;
+bool redraw;
 int redraw_pos;
 
 #ifdef ALPHA_DEBUG
-  sprintf(buffer, "Alpha %02X", x);
-  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//  sprintf(buffer, "Alpha %02X", x);
+//  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
 #endif
 
-  updated = false;
   if ( enabled ) {
-    if ( (x & 0x80) && !skip ) {
-      DoCommand(x);
-      dp_next = false;
-    } else {
-      if ( skip ) {
-        custom = (custom >> 8) | (x << 8);
-        skip--;
-        if ( skip )
-          return;
+    if ( intensity_next ) {
+#ifdef ALPHA_DEBUG
+      sprintf(buffer, "Intensity %02X", x);
+      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+#endif
+//      if ( intensity != x )
+        intensity_changed++;
+      if ( x == 0 )
+        intensity = 31;
       else
-          x = custom |= 0x2000000;
-      }
-      if ( x == 37 || x == 38 || x == 59 )
-        x = -1;
-      else if ( x == 58 ) { // Custom char !
-        skip = 2;
-        custom = 0;
+        intensity = (7 - x) * 4;
+      intensity_next = false;
       return;
     }
-      if ( x >= 0 ) {
-        if ( x == '.' || x == ',' ) {
-          if ( !(chs[last_pos] & 0xff0000) )
-            updated = true;
-          chs[last_pos] |= x << 16;
-          dp_next = false;
-        } else {
-          if ( dp_next && (chs[last_pos] & 0xff0000) ) {
-            chs[last_pos] &= 0x300ffff;
-            updated = true;
-          }
-          last_pos = ch_pos;
-          switch ( mode ) {
-            case 0: // Left rotate
-              if ( (chs[ch_pos] & 0xffff) != x )
-                updated = true;
-              chs[ch_pos] &= 0x1ff0000;
-              chs[ch_pos] |= x;
-              redraw_pos = ch_pos;
-              dp_next = true;
-              ch_pos++;
-              ch_pos &= 0xf;
-              break;
-            case 1: // Right rotate
-              if ( (chs[ch_pos] & 0xffff) != x )
-                updated = true;
-              chs[ch_pos] &= 0x1ff0000;
-              chs[ch_pos] |= x;
-              redraw_pos = ch_pos;
-              dp_next = true;
-              ch_pos--;
-              ch_pos &= 0xf;
-              break;
-            case 2: // Left Scroll
-              dp_next = true;
-              if ( scroll_pos < window_end ) {
-                scroll_pos = ch_pos;
-                if ( (chs[ch_pos] & 0xffff) != x )
-                  updated = true;
-                chs[ch_pos] &= 0x1ff0000;
-                chs[ch_pos] |= x;
-                redraw_pos = ch_pos;
-                ch_pos++;
-              } else {
-                for ( count = window_start; count < window_end; count++ )
-                  chs[count] = chs[count+1];
-                chs[window_end] &= 0x1ff0000;
-                redraw_pos = window_end;
-                chs[window_end] |= x;
-                last_pos = window_end;
-                updated = true;
-              }
-              break;
-            case 3: // Right Scroll
-              dp_next = true;
-              if ( scroll_pos > window_start ) {
-                scroll_pos = ch_pos;
-                if ( (chs[ch_pos] & 0xffff) != x )
-                  updated = true;
-                chs[ch_pos] &= 0x1ff0000;
-                chs[ch_pos] |= x;
-                redraw_pos = ch_pos;
-                ch_pos--;
-              } else {
-                for ( count = window_end; count > window_start; count-- )
-                  chs[count] = chs[count-1];
-                chs[window_start] &= 0x1ff0000;
-                chs[window_start] |= x;
-                last_pos = window_start;
-                redraw_pos = window_start;
-                updated = true;
-              }
+    if ( clearmode ) {
+      switch ( clearmode ) {
+        case 0xb8:
+          for ( count = 0; count < window_start; count++ )
+            chs[count] = x;
+          for ( count = window_end + 1; count < 16; count++ )
+            chs[count] = x;
+          display_changed++;
           break;
       }
+      clearmode = 0;
+      return;
     }
+    command = x & 0xf0;
+    if ( skip ) {
+      custom = (custom >> 8) | (x << 8);
+      command = 0;
+//      sprintf(buffer, "Custom adding %02X %04X", x, custom);
+//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
     }
+    if ( user_defined ) {
+      user_def[user_def_pos++] = x;
+      user_defined--;
+      if ( !user_defined ) {
+        char_changed = true;
+#ifdef ALPHA_DEBUG
+        sprintf(buffer, "User Defined %02x %02x %02x %02x %02x %02x %02x",
+                user_def[0],user_def[1],user_def[2],user_def[3],user_def[4],
+                user_def[5],user_def[6]);
+        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+#endif
       }
-    if ( updated )
-      display_changed++;
-  }
+      return;
     }
-
-void BFMalpha::DoCommand(int x)
-{
-int count;
-
-      switch ( x & 0xf0 ) {
+    if ( command & 0x80 ) {
+      switch ( command ) {
         case 0x80: // Set Display Blanking
 #ifdef ALPHA_DEBUG
           sprintf(buffer, "Set Blanking %02X", x);
@@ -304,25 +252,28 @@ int count;
           switch ( x ) {
             case 0x80:
               for ( count = 0; count < 16; count++ )
-                chs[count] |= 0x1000000;
-              updated = true;
+                chs[count] |= 0x10000;
+              update = true;
               break;
             case 0x81:
               for ( count = 0; count < window_start; count++ )
-                chs[count] |= 0x1000000;
+                chs[count] |= 0x10000;
               for ( count = window_end + 1; count < 16; count++ )
-                chs[count] |= 0x1000000;
-              updated = true;
+                chs[count] |= 0x10000;
+              update = true;
               break;
             case 0x82:
               for ( count = window_start; count < window_end; count++ )
-                chs[count] |= 0x1000000;
-              updated = true;
+                chs[count] |= 0x10000;
+              update = true;
               break;
             case 0x83:
               for ( count = 0; count < 16; count++ )
-                chs[count] &= 0x2FFFFFF;
-              updated = true;
+                chs[count] &= 0x2FFFF;
+              update = true;
+              break;
+            case 0x84:
+              intensity_next = true;
               break;
             case 0x85:
               break;
@@ -354,6 +305,10 @@ int count;
             case 0xa3:
               mode = x & 3;
               break;
+            case 0xa8:
+              user_defined = 7;
+              user_def_pos = 0;
+              break;
             default:
 //              sprintf(buffer, "Unknown Mode %02X", x);
 //              DataWindow->AddMessage((AnsiString)buffer, 0xb0);
@@ -372,7 +327,7 @@ int count;
               for ( count = window_start; count < window_end; count++ ) {
 	            chs[count] = 0x20;
               }
-              updated = true;
+              update = true;
               break;
             case 0xb2:
               for ( count = 0; count < window_start; count++ ) {
@@ -381,13 +336,13 @@ int count;
               for ( count = window_end + 1; count < 16; count++ ) {
 	            chs[count] = 0x20;
               }
-              updated = true;
+              update = true;
               break;
             case 0xb3:
               for ( count = 0; count < 16; count++ ) {
 	            chs[count] = 0x20;
               }
-              updated = true;
+              update = true;
               break;
             case 0xb8:   // Clear to char outside window
               clearmode = x;
@@ -442,6 +397,102 @@ int count;
 #endif
           break;
       }
+    } else {
+      if ( skip ) {
+        skip--;
+        x = -1;
+        if ( !skip ) {
+          x = custom << 16;
+//          sprintf(buffer, "Custom %04X", x);
+//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+        }
+      } else {
+        if ( x == 37 || x == 38 || x == 59 )
+          x = -1;
+        else if ( x == 58 ) {
+          skip = 2;
+          x = -1;
+        }
+      }
+      if ( x >= 0 ) {
+//        if ( x > 0x60 ) {
+//          sprintf(buffer, "doing custom char %02X", x);
+//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//        }
+//        if ( x < 255 )
+//          x &= 0x3f;
+//        if ( !x )
+//          x = 64;
+        if ( x == '.' || x == ',' ) {
+          if ( !(chs[last_pos] & 0xff00) )
+            update = true;
+          chs[last_pos] |= x << 8;
+        } else {
+          last_pos = ch_pos;
+          if ( x > 0x60 && x < 0x80 )
+            redraw = true;
+          switch ( mode ) {
+            case 0: // Left rotate
+              if ( chs[ch_pos] != x || ( x > 0x60 && x < 0x80 ))
+                update = true;
+              chs[ch_pos] &= 0x30000;
+              chs[ch_pos] |= x;
+              redraw_pos = ch_pos;
+              ch_pos++;
+              ch_pos &= 0xf;
+              break;
+            case 1: // Right rotate
+              if ( chs[ch_pos] != x || ( x > 0x60 && x < 0x80 ))
+                update = true;
+              chs[ch_pos] &= 0x30000;
+              chs[ch_pos] |= x;
+              redraw_pos = ch_pos;
+              ch_pos--;
+              ch_pos &= 0xf;
+              break;
+            case 2: // Left Scroll
+              if ( scroll_pos < window_end ) {
+                scroll_pos = ch_pos;
+                chs[ch_pos] &= 0x30000;
+                chs[ch_pos] |= x;
+                redraw_pos = ch_pos;
+                ch_pos++;
+              } else {
+                for ( count = window_start; count < window_end; count++ )
+                  chs[count] = chs[count+1];
+                chs[window_end] &= 0x30000;
+                redraw_pos = window_end;
+                chs[window_end] |= x;
+              }
+              update = true;
+              break;
+            case 3: // Right Scroll
+              if ( scroll_pos > window_start ) {
+                scroll_pos = ch_pos;
+                chs[ch_pos] &= 0x30000;
+                chs[ch_pos] |= x;
+                redraw_pos = ch_pos;
+                ch_pos--;
+              } else {
+                for ( count = window_end; count > window_start; count-- )
+                  chs[count] = chs[count-1];
+                chs[window_start] &= 0x30000;
+                chs[window_start] |= x;
+                redraw_pos = window_start;
+              }
+              update = true;
+              break;
+          }
+          if ( redraw ) {
+            chs[redraw_pos] ^= 0x20000;
+            redraw = false;
+          }
+        }
+      }
+	}
+    if ( update )
+      display_changed++;
+  }
 }
 
 void __fastcall BFMalpha::SaveToStream(Byte *&ptr)
@@ -453,6 +504,7 @@ void __fastcall BFMalpha::SaveToStream(Byte *&ptr)
   savestate(ptr,nbr_digits);
   savestate(ptr,chs);
   savestate(ptr,enabled);
+  savestate(ptr,intensity);
 }
 void __fastcall BFMalpha::LoadFromStream(Byte *&ptr)
 {
@@ -463,7 +515,9 @@ void __fastcall BFMalpha::LoadFromStream(Byte *&ptr)
   readstate(ptr,nbr_digits);
   readstate(ptr,chs);
   readstate(ptr,enabled);
+  readstate(ptr,intensity);
   display_changed++;
+  intensity_changed++;
 //  Fruit->do_display();
 }
 

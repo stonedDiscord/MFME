@@ -590,7 +590,7 @@ void mc6809::bra( void )
 /* $21 BRN relative ----- */
 void mc6809::brn( void )
 {
-	UINT8 t;
+	UINT8 t = 0;
 	IMMBYTE(t);
 }
 

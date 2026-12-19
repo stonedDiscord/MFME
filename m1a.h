@@ -26,6 +26,7 @@ public:
 	Byte			 read(Word);
 	void			 write(Word, Byte);
     int			     execute(void);
+    void	         setparent(TM1A *Aparent);
     mc6821			 pia;
     alpha			 display;
     led              seg7;
@@ -67,7 +68,6 @@ public:
 
   protected:
 	void __fastcall Run();
-	void __fastcall Run2();
 public:
 	__fastcall TM1A(String AGame, String AGamePath, TStringList *AROM_list);
     void __fastcall hard_reset(void);
@@ -95,5 +95,6 @@ public:
     void __fastcall SaveToStream(Byte *&ptr);
     void __fastcall LoadFromStream(Byte *&ptr);
 };
+extern TM1A *m1A;
 //---------------------------------------------------------------------------
 #endif

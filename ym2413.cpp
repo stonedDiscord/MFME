@@ -1532,7 +1532,6 @@ void ym2413::Update(short *buffer, int length, uint clks)
 __fastcall ym2413::ym2413(void)
 {
 	OPLL_init(3579545,64000);
-//	OPLL_init(8000000,64000);
     opll = OPLL_new();
     reset();
 }

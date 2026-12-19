@@ -6,18 +6,17 @@
 #include "Debug.h"
 #include "mpu3.h"
 #include "mpu4.h"
+#include "mpu5.h"
 #include "impact.h"
-#include "scorpion1.h"
 #include "scorpion2.h"
-#include "sys5.h"
-#include "proconn.h"
+#include "scorpion4.h"
 #include "m1a.h"
 #include "ace1.h"
 #include "mps2.h"
 #include "sys80.h"
 #include "space.h"
+#include "proconn.h"
 #include "dotmatrix.h"
-#include "mpu4video.h"
 #include "shared.h"
 
 #pragma package(smart_init)
@@ -25,41 +24,22 @@
 
 TDebugForm *MainDebug;
 TDebugForm *MatrixDebug;
-TDebugForm *VideoDebug;
 //---------------------------------------------------------------------------
 __fastcall TDebugForm::TDebugForm(TComponent* Owner)
     : TForm(Owner)
 {
   offset = 0;
-  calls = 0;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TDebugForm::SetProcess(TSystem *Process, Arch_Types Type)
+void __fastcall TDebugForm::SetProcess(TSystem *Process, int Type)
 {
   process = Process;
   type = Type;
-  switch ( type ) {
-    default:
-      Caption = "MainBoard";
-      switch ( type ) {
-        case ACE_SPACE:
-        case BFM_SCORPION1:
-        case BFM_SCORPION2:
-          ScrollBar1->Max = 0xff80 / 16;
-          break;
-        default:
-          ScrollBar1->Max = 0xFFFFFF8;
-          break;
-      }
-    break;
-    case BFM_DOTMATRIX:
-      Caption = "DotMatrix Board";
-      break;
-    case BARCREST_MPU4VIDEO:
-      Caption = "Video Board";
-      break;
-  }
+  if ( type == 1 )
+    Caption = "MainBoard";
+  else
+    Caption = "DotMatrix Board";
   FormShow(NULL);
 }
 //---------------------------------------------------------------------------
@@ -73,7 +53,7 @@ void __fastcall TDebugForm::StopClick(TObject *Sender)
 {
   if ( process != NULL ) {
     Timer2->Enabled = false;
-    process->state = MS_EXECUTE_BP;
+    process->state = 4;
   }
 }
 //---------------------------------------------------------------------------
@@ -82,7 +62,7 @@ void __fastcall TDebugForm::StepClick(TObject *Sender)
 {
   if ( process != NULL ) {
     process->in_int = 0;
-    process->state = MS_STEPPING;
+    process->state = 1;
   }
 }
 //---------------------------------------------------------------------------
@@ -90,7 +70,7 @@ void __fastcall TDebugForm::StepClick(TObject *Sender)
 void __fastcall TDebugForm::RunClick(TObject *Sender)
 {
   if ( process != NULL ) {
-    process->state = MS_RUNNING;
+    process->state = 0;
     Run->Enabled = FALSE;
     Step->Enabled = FALSE;
     FastStep->Enabled = FALSE;
@@ -136,14 +116,8 @@ void __fastcall TDebugForm::CbExecuteClick(TObject *Sender)
   if ( process != NULL ) {
     if ( !CbExecute->Checked ) {
       process->bp = -1;
-    } else {
-      if ( Break1->Text.SubString(3,1) == ":" ) {
-        process->page_bp = Break1->Text.SubString(1,2).ToIntDef(0);
-        process->bp = StrToHex( Break1->Text.SubString(4, Break1->Text.Length() - 3));
-      } else {
-        process->bp = StrToHex(Break1->Text);
-      }
-    }
+    } else
+      process->bp = StrToHex(Break1->Text);
   }
 }
 //---------------------------------------------------------------------------
@@ -163,7 +137,6 @@ void __fastcall TDebugForm::Halt(void)
 void __fastcall TDebugForm::RegChange(TObject *Sender)
 {
 DWORD value;
-
 
   if ( process != NULL && !updating ) {
     value = StrToHex(((TEdit *)Sender)->Text);
@@ -188,19 +161,53 @@ DWORD value;
     else if ( Sender == Pagelatch )
       ((TMPU4 *)process)->board.page = value;
     else if ( Sender == M6800_A )
-      ((TMPU3 *)process)->board.d.b.h = value;
+      ((TMPU3 *)process)->board.m6800.d.b.h = value;
     else if ( Sender == M6800_B )
-      ((TMPU3 *)process)->board.d.b.l = value;
+      ((TMPU3 *)process)->board.m6800.d.b.l = value;
     else if ( Sender == M6800_D )
-      ((TMPU3 *)process)->board.d.w.l = value;
+      ((TMPU3 *)process)->board.m6800.d.w.l = value;
     else if ( Sender == M6800_X )
-      ((TMPU3 *)process)->board.x.w.l = value;
+      ((TMPU3 *)process)->board.m6800.x.w.l = value;
     else if ( Sender == M6800_S )
-      ((TMPU3 *)process)->board.s.w.l = value;
+      ((TMPU3 *)process)->board.m6800.s.w.l = value;
     else if ( Sender == M6800_PC )
-      ((TMPU3 *)process)->board.pc.w.l = value;
+      ((TMPU3 *)process)->board.m6800.pc.w.l = value;
     else if ( Sender == M6800_flags )
-      ((TMPU3 *)process)->board.cc = StrToBin(M6800_flags->Text.c_str());
+      ((TMPU3 *)process)->board.m6800.cc = StrToBin(M6800_flags->Text.c_str());
+    else if ( Sender == M68340PC )
+      ((TMPU5 *)process)->board.m68k_cpu.pc = value;
+    else if ( Sender == M68340D0 )
+      ((TMPU5 *)process)->board.m68k_cpu.dr[0] = value;
+    else if ( Sender == M68340D1 )
+      ((TMPU5 *)process)->board.m68k_cpu.dr[1] = value;
+    else if ( Sender == M68340D2 )
+      ((TMPU5 *)process)->board.m68k_cpu.dr[2] = value;
+    else if ( Sender == M68340D3 )
+      ((TMPU5 *)process)->board.m68k_cpu.dr[3] = value;
+    else if ( Sender == M68340D4 )
+      ((TMPU5 *)process)->board.m68k_cpu.dr[4] = value;
+    else if ( Sender == M68340D5 )
+      ((TMPU5 *)process)->board.m68k_cpu.dr[5] = value;
+    else if ( Sender == M68340D6 )
+      ((TMPU5 *)process)->board.m68k_cpu.dr[6] = value;
+    else if ( Sender == M68340D7 )
+      ((TMPU5 *)process)->board.m68k_cpu.dr[7] = value;
+    else if ( Sender == M68340A0 )
+      ((TMPU5 *)process)->board.m68k_cpu.ar[0] = value;
+    else if ( Sender == M68340A1 )
+      ((TMPU5 *)process)->board.m68k_cpu.ar[1] = value;
+    else if ( Sender == M68340A2 )
+      ((TMPU5 *)process)->board.m68k_cpu.ar[2] = value;
+    else if ( Sender == M68340A3 )
+      ((TMPU5 *)process)->board.m68k_cpu.ar[3] = value;
+    else if ( Sender == M68340A4 )
+      ((TMPU5 *)process)->board.m68k_cpu.ar[4] = value;
+    else if ( Sender == M68340A5 )
+      ((TMPU5 *)process)->board.m68k_cpu.ar[5] = value;
+    else if ( Sender == M68340A6 )
+      ((TMPU5 *)process)->board.m68k_cpu.ar[6] = value;
+    else if ( Sender == M68340A7 )
+      ((TMPU5 *)process)->board.m68k_cpu.ar[7] = value;
     else if ( Sender == M68000PC )
       ((TIMPACT *)process)->board.m68k_cpu.pc = value;
     else if ( Sender == M68000D0 )
@@ -316,35 +323,23 @@ void __fastcall TDebugForm::UpdateClick(TObject *Sender)
 void __fastcall TDebugForm::BreakChange(TObject *Sender)
 {
 unsigned int addr, mask;
-String value = ((TEdit *)Sender)->Text;
 
   if ( process != NULL ) {
-    if ( Sender == Break1 ) {
-      if ( CbExecute->Checked ) {
-        if ( value.SubString(3,1) == ":" ) {
-          process->page_bp = value.SubString(1,2).ToIntDef(0);
-          StrToHex( value.SubString(4, value.Length() - 3), &addr, &mask);
-          process->bp = addr;
-        } else {
-          StrToHex( value, &addr, &mask);
-          process->bp = addr;
-        }
-      }
-    } else {
-      StrToHex( value, &addr, &mask);
-      if ( Sender == Break2 ) {
-        process->read_bp = addr;
-        process->read_mask = mask;
-      } else if ( Sender == Break3 ) {
-        process->write_bp = addr;
-        process->write_mask = mask;
-      } else if ( Sender == ReadValue ) {
-        process->read_value_bp = addr;
-        process->read_value_mask = mask;
-      } else if ( Sender == WriteValue ) {
-        process->write_value_bp = addr;
-        process->write_value_mask = mask;
-      }
+    StrToHex(((TEdit *)Sender)->Text, &addr, &mask);
+    if ( Sender == Break1 && CbExecute->Checked )
+      process->bp = addr;
+    else if ( Sender == Break2 ) {
+      process->read_bp = addr;
+      process->read_mask = mask;
+    } else if ( Sender == Break3 ) {
+      process->write_bp = addr;
+      process->write_mask = mask;
+    } else if ( Sender == ReadValue ) {
+      process->read_value_bp = addr;
+      process->read_value_mask = mask;
+    } else if ( Sender == WriteValue ) {
+      process->write_value_bp = addr;
+      process->write_value_mask = mask;
     }
   }
 }
@@ -393,7 +388,6 @@ int addr;
   Cycles->Text = IntToStr(process->Total_cycles);
 //  Speed->Text = IntToStr(Form1->Delay);
   Display_RAM();
-  Display_STACK();
 
   updating = true;
   switch ( process->board_type ) {
@@ -422,42 +416,87 @@ int addr;
       PTM_CR2->Text      = IntToHex(ptr->ptm.cr2,2);
       PTM_CR3->Text      = IntToHex(ptr->ptm.cr3,2);
       PTM_SR->Text       = IntToHex(ptr->ptm.sr,2);
-        mc6850st->Text     = IntToHex(ptr->acia.status,2);
-        mc6850ctl->Text     = IntToHex(ptr->acia.control,2);
-        mc6850tr->Text     = IntToHex(ptr->acia.tdr,2);
-        mc6850rc->Text     = IntToHex(ptr->acia.rdr,2);
-        mc6850dcd->Text     = IntToHex(ptr->acia.status & 4, 1);
-        mc6850rts->Text     = IntToHex(ptr->acia.rts,2);
-        mc6850cts->Text     = IntToHex(ptr->acia.status & 8,1);
-        TrackballIn->Text   = IntToHex(ptr->pia3.ora_in, 2);
-        XCount->Text   = IntToStr(ptr->trackXcnt);
-        YCount->Text   = IntToStr(ptr->trackYcnt);
       }
       break;
     case BARCREST_MPU3:
       {
       MPU3 *ptr = &((TMPU3 *)process)->board;
-      M6800_PC->Text     = IntToHex(ptr->pc.w.l,4);
-      M6800_A->Text      = IntToHex(ptr->d.b.h,2);
-      M6800_B->Text      = IntToHex(ptr->d.b.l,2);
-      M6800_D->Text      = IntToHex(ptr->d.w.l,4);
-      M6800_X->Text      = IntToHex(ptr->x.w.l,4);
-      M6800_S->Text      = IntToHex(ptr->s.w.l,4);
-      M6800_flags->Text  = IntToBin(ptr->cc);
+      M6800_PC->Text     = IntToHex(ptr->m6800.pc.w.l,4);
+      M6800_A->Text      = IntToHex(ptr->m6800.d.b.h,2);
+      M6800_B->Text      = IntToHex(ptr->m6800.d.b.l,2);
+      M6800_D->Text      = IntToHex(ptr->m6800.d.w.l,4);
+      M6800_X->Text      = IntToHex(ptr->m6800.x.w.l,4);
+      M6800_S->Text      = IntToHex(ptr->m6800.s.w.l,4);
+      M6800_flags->Text  = IntToBin(ptr->m6800.cc);
       MPU3_mux->Text     = IntToHex(ptr->decoder.column,1);
       }
       break;
     case ACE_SPACE:
       {
       SPACE *ptr = &((TSPACE *)process)->board;
-      M6800_PC->Text     = IntToHex(ptr->pc.w.l,4);
-      M6800_A->Text      = IntToHex(ptr->d.b.h,2);
-      M6800_B->Text      = IntToHex(ptr->d.b.l,2);
-      M6800_D->Text      = IntToHex(ptr->d.w.l,4);
-      M6800_X->Text      = IntToHex(ptr->x.w.l,4);
-      M6800_S->Text      = IntToHex(ptr->s.w.l,4);
-      M6800_flags->Text  = IntToBin(ptr->cc);
+      M6800_PC->Text     = IntToHex(ptr->m6800.pc.w.l,4);
+      M6800_A->Text      = IntToHex(ptr->m6800.d.b.h,2);
+      M6800_B->Text      = IntToHex(ptr->m6800.d.b.l,2);
+      M6800_D->Text      = IntToHex(ptr->m6800.d.w.l,4);
+      M6800_X->Text      = IntToHex(ptr->m6800.x.w.l,4);
+      M6800_S->Text      = IntToHex(ptr->m6800.s.w.l,4);
+      M6800_flags->Text  = IntToBin(ptr->m6800.cc);
       //MPU3_mux->Text     = IntToHex(ptr->decoder.column,1);
+      }
+      break;
+    case BARCREST_MPU5:
+      {
+      MPU5 *ptr = &((TMPU5 *)process)->board;
+      M68340PC->Text    = IntToHex((int)ptr->m68k_cpu.pc,8);
+      M68340D0->Text    = IntToHex((int)ptr->m68k_cpu.dr[0],8);
+      M68340D1->Text    = IntToHex((int)ptr->m68k_cpu.dr[1],8);
+      M68340D2->Text    = IntToHex((int)ptr->m68k_cpu.dr[2],8);
+      M68340D3->Text    = IntToHex((int)ptr->m68k_cpu.dr[3],8);
+      M68340D4->Text    = IntToHex((int)ptr->m68k_cpu.dr[4],8);
+      M68340D5->Text    = IntToHex((int)ptr->m68k_cpu.dr[5],8);
+      M68340D6->Text    = IntToHex((int)ptr->m68k_cpu.dr[6],8);
+      M68340D7->Text    = IntToHex((int)ptr->m68k_cpu.dr[7],8);
+      M68340SCR->Text   = IntToHex((int)ptr->getccr(),4);
+      M68340CCR->Text   = IntToBin((unsigned char)(ptr->getccr() & 0xff));
+      M68340A0->Text    = IntToHex((int)ptr->m68k_cpu.ar[0],8);
+      M68340A1->Text    = IntToHex((int)ptr->m68k_cpu.ar[1],8);
+      M68340A2->Text    = IntToHex((int)ptr->m68k_cpu.ar[2],8);
+      M68340A3->Text    = IntToHex((int)ptr->m68k_cpu.ar[3],8);
+      M68340A4->Text    = IntToHex((int)ptr->m68k_cpu.ar[4],8);
+      M68340A5->Text    = IntToHex((int)ptr->m68k_cpu.ar[5],8);
+      M68340A6->Text    = IntToHex((int)ptr->m68k_cpu.ar[6],8);
+      M68340A7->Text    = IntToHex((int)ptr->m68k_cpu.ar[7],8);
+      M68340VBR->Text   = IntToHex((int)ptr->m68k_cpu.vbr,8);
+      M68340CNTR0->Text = IntToHex((int)ptr->timer->timer.regs[1].cntr,4);
+      M68340CNTR1->Text = IntToHex((int)ptr->timer->timer.regs[0].cntr,4);
+      M68340PIT->Text   = IntToHex((int)ptr->sim40->modulus,2);
+      M68340SFC->Text   = IntToHex((int)ptr->m68k_cpu.sfc,2);
+      M68340DFC->Text   = IntToHex((int)ptr->m68k_cpu.dfc,2);
+      Cntr1->Text       = IntToHex((int)ptr->timer->timer.regs[1].cntr,4);
+      Prel11->Text      = IntToHex((int)ptr->timer->timer.regs[1].prel1,4);
+      Prel21->Text      = IntToHex((int)ptr->timer->timer.regs[1].prel2,4);
+      Sr1->Text         = IntToHex((int)ptr->timer->timer.regs[1].sr,4);
+      Cr1->Text         = IntToHex((int)ptr->timer->timer.regs[1].cr,4);
+      Ir1->Text         = IntToHex((int)ptr->timer->timer.regs[1].ir,4);
+      Com1->Text        = IntToHex((int)ptr->timer->timer.regs[1].com,4);
+      Mcr1->Text        = IntToHex((int)ptr->timer->timer.regs[1].mcr,4);
+      Cntr2->Text       = IntToHex((int)ptr->timer->timer.regs[0].cntr,4);
+      Prel12->Text      = IntToHex((int)ptr->timer->timer.regs[0].prel1,4);
+      Prel22->Text      = IntToHex((int)ptr->timer->timer.regs[0].prel2,4);
+      Sr2->Text         = IntToHex((int)ptr->timer->timer.regs[0].sr,4);
+      Cr2->Text         = IntToHex((int)ptr->timer->timer.regs[0].cr,4);
+      Ir2->Text         = IntToHex((int)ptr->timer->timer.regs[0].ir,4);
+      Com2->Text        = IntToHex((int)ptr->timer->timer.regs[0].com,4);
+      Mcr2->Text        = IntToHex((int)ptr->timer->timer.regs[0].mcr,4);
+      DmaCcr1->Text     = IntToHex((int)ptr->dma->dma.regs[1].ccr,4);
+      DmaIr1->Text      = IntToHex((int)ptr->dma->dma.regs[1].intr,4);
+      DmaMcr1->Text     = IntToHex((int)ptr->dma->dma.regs[1].mcr,4);
+      DmaCcr2->Text     = IntToHex((int)ptr->dma->dma.regs[0].ccr,4);
+      DmaIr2->Text      = IntToHex((int)ptr->dma->dma.regs[0].intr,4);
+      DmaMcr2->Text     = IntToHex((int)ptr->dma->dma.regs[0].mcr,4);
+      SimMcr->Text      = IntToHex((int)ptr->sim40->sim40.reg.mcr,4);
+      SimPicr->Text     = IntToHex((int)ptr->sim40->sim40.reg.picr,4);
+      SimPitr->Text     = IntToHex((int)ptr->sim40->sim40.reg.pitr,4);
       }
       break;
     case JPM_IMPACT:
@@ -484,12 +523,36 @@ int addr;
       M68000A7->Text     = IntToHex((int)ptr->m68k_cpu.ar[7],8);
       M68000SFC->Text    = IntToHex((int)ptr->m68k_cpu.sfc,2);
       M68000DFC->Text    = IntToHex((int)ptr->m68k_cpu.dfc,2);
-      ctur->Text         = IntToHex((int)ptr->duart.ctur,2);
-      ctlr->Text         = IntToHex((int)ptr->duart.ctlr,2);
-      ctr->Text          = IntToHex((int)ptr->duart.counter,4);
-      isr->Text          = IntToHex((int)ptr->duart.isr,2);
-      imr->Text          = IntToHex((int)ptr->duart.imr,2);
-      acr->Text          = IntToHex((int)ptr->duart.acr,2);
+      }
+      break;
+    case BFM_SCORPION4:
+      {
+      SCORPION4 *ptr = &((TSCORPION4 *)process)->board;
+      M68340PC->Text    = IntToHex((int)ptr->m68k_cpu.pc,8);
+      M68340D0->Text    = IntToHex((int)ptr->m68k_cpu.dr[0],8);
+      M68340D1->Text    = IntToHex((int)ptr->m68k_cpu.dr[1],8);
+      M68340D2->Text    = IntToHex((int)ptr->m68k_cpu.dr[2],8);
+      M68340D3->Text    = IntToHex((int)ptr->m68k_cpu.dr[3],8);
+      M68340D4->Text    = IntToHex((int)ptr->m68k_cpu.dr[4],8);
+      M68340D5->Text    = IntToHex((int)ptr->m68k_cpu.dr[5],8);
+      M68340D6->Text    = IntToHex((int)ptr->m68k_cpu.dr[6],8);
+      M68340D7->Text    = IntToHex((int)ptr->m68k_cpu.dr[7],8);
+      M68340SCR->Text   = IntToHex((int)ptr->getccr(),4);
+      M68340CCR->Text   = IntToBin((unsigned char)(ptr->getccr() & 0xff));
+      M68340A0->Text    = IntToHex((int)ptr->m68k_cpu.ar[0],8);
+      M68340A1->Text    = IntToHex((int)ptr->m68k_cpu.ar[1],8);
+      M68340A2->Text    = IntToHex((int)ptr->m68k_cpu.ar[2],8);
+      M68340A3->Text    = IntToHex((int)ptr->m68k_cpu.ar[3],8);
+      M68340A4->Text    = IntToHex((int)ptr->m68k_cpu.ar[4],8);
+      M68340A5->Text    = IntToHex((int)ptr->m68k_cpu.ar[5],8);
+      M68340A6->Text    = IntToHex((int)ptr->m68k_cpu.ar[6],8);
+      M68340A7->Text    = IntToHex((int)ptr->m68k_cpu.ar[7],8);
+      M68340VBR->Text   = IntToHex((int)ptr->m68k_cpu.vbr,8);
+//      M68340CNTR0->Text = IntToHex((int)ptr->timer->timer.regs[1].cntr,8);
+//      M68340CNTR1->Text = IntToHex((int)ptr->timer->timer.regs[0].cntr,8);
+//      M68340PIT->Text   = IntToHex((int)ptr->sim40->modulus,2);
+//      M68340SFC->Text   = IntToHex((int)ptr->m68k_cpu.sfc,2);
+//      M68340DFC->Text   = IntToHex((int)ptr->m68k_cpu.dfc,2);
       }
       break;
     case MAYGAY_M1A:
@@ -518,22 +581,6 @@ int addr;
 //      PTM_CR2->Text      = IntToHex(ptr->ptm.cr2,2);
 //      PTM_CR3->Text      = IntToHex(ptr->ptm.cr3,2);
 //     PTM_SR->Text       = IntToHex(ptr->ptm.sr,2);
-      }
-      break;
-    case BFM_SCORPION1:
-      {
-      SCORPION1 *ptr = &((TSCORPION1 *)process)->board;
-      M6809_PC->Text     = IntToHex(ptr->pc.w.l,4);
-      M6809_A->Text      = IntToHex(ptr->dd.b.h,2);
-      M6809_B->Text      = IntToHex(ptr->dd.b.l,2);
-      M6809_DP->Text     = IntToHex(ptr->dp.b.h,2);
-      M6809_D->Text      = IntToHex(ptr->dd.w.l,4);
-      M6809_X->Text      = IntToHex(ptr->x.w.l,4);
-      M6809_Y->Text      = IntToHex(ptr->y.w.l,4);
-      M6809_U->Text      = IntToHex(ptr->u.w.l,4);
-      M6809_S->Text      = IntToHex(ptr->s.w.l,4);
-      M6809_flags->Text  = IntToBin(ptr->cc);
-      Pagelatch->Text    = IntToHex(ptr->page,2);
       }
       break;
     case BFM_SCORPION2:
@@ -627,44 +674,8 @@ int addr;
       M6809_flags->Text  = IntToBin(ptr->cc);
       }
       break;
-    case JPM_SYS5:
-      {
-        SYS5 *ptr = &((TSYS5 *)process)->board;
-        M68000PC->Text     = IntToHex((int)ptr->m68k_cpu.pc,8);
-        M68000D0->Text     = IntToHex((int)ptr->m68k_cpu.dr[0],8);
-        M68000D1->Text     = IntToHex((int)ptr->m68k_cpu.dr[1],8);
-        M68000D2->Text     = IntToHex((int)ptr->m68k_cpu.dr[2],8);
-        M68000D3->Text     = IntToHex((int)ptr->m68k_cpu.dr[3],8);
-        M68000D4->Text     = IntToHex((int)ptr->m68k_cpu.dr[4],8);
-        M68000D5->Text     = IntToHex((int)ptr->m68k_cpu.dr[5],8);
-        M68000D6->Text     = IntToHex((int)ptr->m68k_cpu.dr[6],8);
-        M68000D7->Text     = IntToHex((int)ptr->m68k_cpu.dr[7],8);
-        M68000SCR->Text    = IntToHex((int)ptr->getccr(),4);
-        M68000CCR->Text    = IntToBin((unsigned char)(ptr->getccr() & 0xff));
-        M68000A0->Text     = IntToHex((int)ptr->m68k_cpu.ar[0],8);
-        M68000A1->Text     = IntToHex((int)ptr->m68k_cpu.ar[1],8);
-        M68000A2->Text     = IntToHex((int)ptr->m68k_cpu.ar[2],8);
-        M68000A3->Text     = IntToHex((int)ptr->m68k_cpu.ar[3],8);
-        M68000A4->Text     = IntToHex((int)ptr->m68k_cpu.ar[4],8);
-        M68000A5->Text     = IntToHex((int)ptr->m68k_cpu.ar[5],8);
-        M68000A6->Text     = IntToHex((int)ptr->m68k_cpu.ar[6],8);
-        M68000A7->Text     = IntToHex((int)ptr->m68k_cpu.ar[7],8);
-        M68000SFC->Text    = IntToHex((int)ptr->m68k_cpu.sfc,2);
-        M68000DFC->Text    = IntToHex((int)ptr->m68k_cpu.dfc,2);
-        PTM_CNT1->Text     = IntToHex(ptr->ptm.cnt1,4);
-        PTM_CNT2->Text     = IntToHex(ptr->ptm.cnt2,4);
-        PTM_CNT3->Text     = IntToHex(ptr->ptm.cnt3,4);
-        PTM_LAT1->Text     = IntToHex(ptr->ptm.lat1,4);
-        PTM_LAT2->Text     = IntToHex(ptr->ptm.lat2,4);
-        PTM_LAT3->Text     = IntToHex(ptr->ptm.lat3,4);
-        PTM_CR1->Text      = IntToHex(ptr->ptm.cr1,2);
-        PTM_CR2->Text      = IntToHex(ptr->ptm.cr2,2);
-        PTM_CR3->Text      = IntToHex(ptr->ptm.cr3,2);
-        PTM_SR->Text       = IntToHex(ptr->ptm.sr,2);
-      }
-      break;
     case PROJECT_PROCONN:
-      {
+     {
         Proconn *ptr2 = &((TProconn *)process)->board;
         Z80CTC_Cnt1->Text = IntToHex(ptr2->ctc.down[0], 4);
         Z80CTC_Cnt2->Text = IntToHex(ptr2->ctc.down[1], 4);
@@ -680,8 +691,10 @@ int addr;
         Z80CTC_IState4->Text = IntToHex(ptr2->ctc.int_state[3], 4);
         Z80CTC_IVector->Text = IntToHex(ptr2->ctc.vector, 2);
         Z80CTC_NoTimer->Text = IntToHex(ptr2->ctc.notimer, 2);
-      }
+     }
     case ACE_SYSTEM1:
+    case ECOIN_SOUND:
+    case ECOIN_BARX:
       {
       ACE1 *ptr = &((TACE1 *)process)->board;
       Z80_PC->Text     = IntToHex(ptr->R.PC.W.l,4);
@@ -701,83 +714,12 @@ int addr;
       Z80_I->Text      = IntToHex((int)ptr->R.I,2);
       }
       break;
-    case BARCREST_MPU4VIDEO:
-      {
-      MPU4VIDEO *ptr = &((TMPU4VIDEO *)process)->board;
-      M68000PC->Text     = IntToHex((int)ptr->m68k_cpu.pc,8);
-      M68000D0->Text     = IntToHex((int)ptr->m68k_cpu.dr[0],8);
-      M68000D1->Text     = IntToHex((int)ptr->m68k_cpu.dr[1],8);
-      M68000D2->Text     = IntToHex((int)ptr->m68k_cpu.dr[2],8);
-      M68000D3->Text     = IntToHex((int)ptr->m68k_cpu.dr[3],8);
-      M68000D4->Text     = IntToHex((int)ptr->m68k_cpu.dr[4],8);
-      M68000D5->Text     = IntToHex((int)ptr->m68k_cpu.dr[5],8);
-      M68000D6->Text     = IntToHex((int)ptr->m68k_cpu.dr[6],8);
-      M68000D7->Text     = IntToHex((int)ptr->m68k_cpu.dr[7],8);
-      M68000SCR->Text    = IntToHex((int)ptr->getccr(),4);
-      M68000CCR->Text    = IntToBin((unsigned char)(ptr->getccr() & 0xff));
-      M68000A0->Text     = IntToHex((int)ptr->m68k_cpu.ar[0],8);
-      M68000A1->Text     = IntToHex((int)ptr->m68k_cpu.ar[1],8);
-      M68000A2->Text     = IntToHex((int)ptr->m68k_cpu.ar[2],8);
-      M68000A3->Text     = IntToHex((int)ptr->m68k_cpu.ar[3],8);
-      M68000A4->Text     = IntToHex((int)ptr->m68k_cpu.ar[4],8);
-      M68000A5->Text     = IntToHex((int)ptr->m68k_cpu.ar[5],8);
-      M68000A6->Text     = IntToHex((int)ptr->m68k_cpu.ar[6],8);
-      M68000A7->Text     = IntToHex((int)ptr->m68k_cpu.ar[7],8);
-      M68000SFC->Text    = IntToHex((int)ptr->m68k_cpu.sfc,2);
-      M68000DFC->Text    = IntToHex((int)ptr->m68k_cpu.dfc,2);
-      PTM_CNT1->Text     = IntToHex(ptr->ptm.cnt1,4);
-      PTM_CNT2->Text     = IntToHex(ptr->ptm.cnt2,4);
-      PTM_CNT3->Text     = IntToHex(ptr->ptm.cnt3,4);
-      PTM_LAT1->Text     = IntToHex(ptr->ptm.lat1,4);
-      PTM_LAT2->Text     = IntToHex(ptr->ptm.lat2,4);
-      PTM_LAT3->Text     = IntToHex(ptr->ptm.lat3,4);
-      PTM_CR1->Text      = IntToHex(ptr->ptm.cr1,2);
-      PTM_CR2->Text      = IntToHex(ptr->ptm.cr2,2);
-      PTM_CR3->Text      = IntToHex(ptr->ptm.cr3,2);
-      PTM_SR->Text       = IntToHex(ptr->ptm.sr,2);
-      scnir0->Text       = IntToHex(ptr->vdc.ir[0],2);
-      scnir1->Text       = IntToHex(ptr->vdc.ir[1],2);
-      scnir2->Text       = IntToHex(ptr->vdc.ir[2],2);
-      scnir3->Text       = IntToHex(ptr->vdc.ir[3],2);
-      scnir4->Text       = IntToHex(ptr->vdc.ir[4],2);
-      scnir5->Text       = IntToHex(ptr->vdc.ir[5],2);
-      scnir6->Text       = IntToHex(ptr->vdc.ir[6],2);
-      scnir7->Text       = IntToHex(ptr->vdc.ir[7],2);
-      scnir8->Text       = IntToHex(ptr->vdc.ir[8],2);
-      scnir9->Text       = IntToHex(ptr->vdc.ir[9],2);
-      scnir10->Text      = IntToHex(ptr->vdc.ir[10],2);
-      scnir11->Text      = IntToHex(ptr->vdc.ir[11],2);
-      scnir12->Text      = IntToHex(ptr->vdc.ir[12],2);
-      scnir13->Text      = IntToHex(ptr->vdc.ir[13],2);
-      scnir14->Text      = IntToHex(ptr->vdc.ir[14],2);
-      scnss1->Text       = IntToHex(ptr->vdc.regs[2] + 256 * ptr->vdc.regs[3],4);
-      scnss2->Text       = IntToHex(ptr->vdc.regs[6] + 256 * ptr->vdc.regs[7],4);
-      scnca->Text        = IntToHex(ptr->vdc.regs[4] + 256 * ptr->vdc.regs[5],4);
-      scnirq->Text       = IntToHex(ptr->vdc.regs[0],2);
-      scnstatus->Text    = IntToHex(ptr->vdc.regs[1],2);
-      scnmask->Text      = IntToHex(ptr->vdc.intmask,2);
-        mc6850st->Text     = IntToHex(ptr->acia.status,2);
-        mc6850ctl->Text     = IntToHex(ptr->acia.control,2);
-        mc6850tr->Text     = IntToHex(ptr->acia.tdr,2);
-        mc6850rc->Text     = IntToHex(ptr->acia.rdr,2);
-        mc6850dcd->Text     = IntToHex(ptr->acia.status & 4, 1);
-        mc6850rts->Text     = IntToHex(ptr->acia.rts,2);
-        mc6850cts->Text     = IntToHex(ptr->acia.status & 8,1);
-        Graphics->Text      = IntToHex((int)ptr->vdc.graphics, 2);
-        Display->Text       = IntToHex((int)ptr->vdc.display, 2);
-        TrackballIn->Text   = IntToHex((int)ptr->acia_int, 2);
-      }
-      break;
   }
   LampUpdates->Text = IntToStr(process->lamp_updates);
   ReelUpdates->Text = IntToStr(process->reel_updates);
   LEDUpdates->Text = IntToStr(process->led_updates);
   AlphaUpdates->Text = IntToStr(process->alpha_updates);
   SoundUpdates->Text = IntToStr(process->sound_updates);
-  CPUUpdates->Text = IntToStr(process->Total_cycles - process->Last_cycles);
-  process->Last_cycles = process->Total_cycles;
-  calls++;
-  Calls->Text = IntToStr(calls);
   process->sound_updates = 0;
   updating = false;
 
@@ -794,10 +736,7 @@ int mem, i;
 
   if ( process != NULL ) {
     Data->Items->Clear();
-    if ( locktopc->Checked )
-      addr = process->getpc();
-    else
-      addr = StrToHex(MemAddress->Text);
+    addr = StrToHex(MemAddress->Text);
     count = addr;
     for ( i = 0; i < 8; i++, count+=16 ) {
       ptr = buffer;
@@ -818,45 +757,6 @@ int mem, i;
           ptr+=sprintf(ptr,".");
       }
       Data->Items->Add(buffer);
-    }
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TDebugForm::Display_STACK(void)
-{
-unsigned int addr, top;
-unsigned int count, count2;
-char *ptr;
-char buffer[100];
-int mem, i;
-
-  if ( process != NULL ) {
-    Stack->Items->Clear();
-    addr = process->getstack();
-    top  = process->getstacktop();
-    count = addr;
-    for ( i = 0; i < 8 && (count + i < top); i++, count+=16 ) {
-      ptr = buffer;
-      ptr += sprintf(ptr, "%08X ", count);
-      for ( count2 = 0; count2 < 16 && (count + i + count2) < top; count2++ ) {
-        mem = process->getmemory(count2+count);
-        if ( mem >= 0 )
-          ptr+=sprintf(ptr, " %02X", mem);
-        else
-          ptr+=sprintf(ptr, " --");
-      }
-      for ( ; count2 < 16; count2++ )
-          ptr+=sprintf(ptr, "   ");
-      ptr+=sprintf(ptr, "  ");
-      for ( count2 = 0; count2 < 16 && (count + i + count2) < top; count2++ ) {
-        unsigned char c = process->getmemory(count2+count);
-        if ( isprint(c) )
-          ptr+=sprintf(ptr, "%c", c);
-        else
-          ptr+=sprintf(ptr,".");
-      }
-      Stack->Items->Add(buffer);
     }
   }
 }
@@ -907,21 +807,22 @@ void __fastcall TDebugForm::FormShow(TObject *Sender)
     Z80->Enabled=false;
     switch ( process->board_type) {
       case BARCREST_MPU3:
-      case ACE_SPACE:
         Registers->ActivePage = m6800;
         m6800->Enabled = true;
         break;
       case BARCREST_MPU4:
-      case BFM_SCORPION1:
       case BFM_SCORPION2:
       case BFM_DOTMATRIX:
       case MAYGAY_M1A:
         Registers->ActivePage = m6809;
         m6809->Enabled = true;
         break;
+      case BARCREST_MPU5:
+      case BFM_SCORPION4:
+        Registers->ActivePage = m68340;
+        m68340->Enabled = true;
+        break;
       case JPM_IMPACT:
-      case JPM_SYS5:
-      case BARCREST_MPU4VIDEO:
         Registers->ActivePage = m68000;
         m68000->Enabled = true;
         break;
@@ -1001,7 +902,7 @@ void __fastcall TDebugForm::CbWriteClick(TObject *Sender)
 void __fastcall TDebugForm::Timer2Timer(TObject *Sender)
 {
   if ( process != NULL ) {
-    process->state = MS_STEPPING;
+    process->state = 1;
   }
 }
 //---------------------------------------------------------------------------
@@ -1120,10 +1021,4 @@ char buff[9];
 
 
 
-
-void __fastcall TDebugForm::locktopcClick(TObject *Sender)
-{
-  Display_RAM();    
-}
-//---------------------------------------------------------------------------
 

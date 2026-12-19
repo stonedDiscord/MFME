@@ -22,9 +22,9 @@ public:
 	Byte			 read(Word);
 	void			 write(Word, Byte);
     int			     execute(void);
-    void __fastcall Write7Seg(void);
+    void             setparent(TSCORPION2 *ptr);
     BFMalpha	     display;
-    BFMalpha	     leddisplay;
+    alpha	         display2;
     led              seg7;
     jpmreels		 reel;
     meters			 meter;
@@ -40,13 +40,11 @@ public:
     int              sound_page;
     int              refresh;
     int              fiftyHz;
-    int              wdog;
     bool             irq;
     bool             firq;
     Byte             spcs;
     Byte             coin;
-    Byte             extledcount;
-    Byte             firstled;
+    Byte             exlamp;
     Byte             memory[0x10000];
     Byte             ram[0x2000];
     TSCORPION2 *     parent;
@@ -59,7 +57,6 @@ public:
 
   protected:
 	void __fastcall Run();
-	void __fastcall Run2();
 public:
 	__fastcall TSCORPION2(String AGame, String AGamePath, TStringList *AROM_list);
     void __fastcall hard_reset(void);

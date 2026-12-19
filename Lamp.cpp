@@ -39,7 +39,7 @@ int count;
 bool changed = false;
 
   for ( count = 0; count < nbr; count++ )
-    if ( lamp[count] > 0 && lamp[count] != 255 ) {
+    if ( lamp[count] > 0 && lamp[count] != 0xff ) {
       lamp[count]--;
       if ( lamp[count] == 0 ) {
         updated[count]++;
@@ -228,23 +228,19 @@ Byte new_b7;
     toggle = false;
 }
 
-bool lamps::writejpm(short x, Byte position, Byte persistance)
+void lamps::writejpm(short x, Byte position, Byte persistance)
 {
 int loop;
-bool changed = false;
 
   for ( loop = 0; loop < 16; loop++ ) {
     colmn = loop+16*position;
     if ( x & 1 ) {
-      if ( lamp[colmn] == 0 ) {
+      if ( lamp[colmn] == 0 )
         updated[colmn]++;
-        changed = true;
-      }
       lamp[colmn] = persistance;
     }
     x >>= 1;
   }
-  return changed;
 }
 
 int lamps::writebuf(Byte *ptr, int base, int mux)
@@ -256,7 +252,6 @@ int mask3;
 Byte segs1 = ptr[0];
 Byte segs2 = ptr[1];
 
-    On[mux] = false;
     base = base + 128 * mux;
     ptr += 2;
     for ( mask = 0; mask < 8; mask++ ) {
@@ -268,7 +263,6 @@ Byte segs2 = ptr[1];
             if ( !lamp[base+mask+pos*8] )
               updated[base+mask+pos*8] = 1;
             lamp[base+mask+pos*8] = 40;
-            On[mux] = true;
           } else {
             if ( lamp[base+mask+pos*8] == 40 )
               updated[base+mask+pos*8] = 1;
@@ -278,7 +272,7 @@ Byte segs2 = ptr[1];
         mask2++;
       }
       if ( segs2 & mask3 ) {
-        value = 1 << mask;
+//        value = 1 << mask;
         for ( pos = 0; pos < 8; pos++ ) {
 //          if ( ptr[mask2] & (1 << pos) ) {
 //            if ( !lamp[64+mask+pos*8] )
@@ -300,7 +294,7 @@ bool lamps::writebit(Word x, Byte value)
 {
 bool changed = false;
 
-  value = value ? 255 : 0;
+  value = value ? 0xff : 0;
   if ( lamp[x] != value ) {
     lamp[x] = value;
     changed = true;
@@ -309,34 +303,6 @@ bool changed = false;
     else
       on--;
     updated[x] = 1;
-  }
-  return changed;
-}
-
-bool lamps::write_static(Byte x, Byte number)
-{
-Byte count;
-Byte mask = 1;
-bool changed = false;
-
-  for ( count = 0; count < 8; count++ ) {
-    colmn = number + count;
-    if ( x & mask ) {
-      if ( lamp[colmn] == 0 ) {
-        updated[colmn] = 1;
-        changed = true;
-        on++;
-        lamp[colmn] = 255;
-      }
-    } else {
-      if ( lamp[colmn] == 255 ) {
-        updated[colmn] = 1;
-        changed = true;
-        on--;
-        lamp[colmn] = 0;
-      }
-    }
-    mask *= 2;
   }
   return changed;
 }
@@ -366,6 +332,5 @@ int i;
   for ( i = 0; i < 320; i++ )
     updated[i] = 1;
 }
-
 
 

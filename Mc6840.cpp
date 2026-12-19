@@ -38,7 +38,6 @@ void mc6840::reset()
     status_read = 0;
     t1_changed = t2_changed = t3_changed = false;
     lat1_changed = lat2_changed = lat3_changed = false;
-    t1_timedout = t2_timedout = t3_timedout = false;
     prescaler = 8;
 }
 
@@ -155,20 +154,18 @@ void mc6840::write(Word offset, Byte val)
   }
 }
 
-void mc6840::tick(int clocks_elapsed)
+void mc6840::clock(int clocks_elapsed)
 {
 //int	clocks_elapsed;
 
 //	clocks_elapsed = cycles - clk;
 //    clk = cycles;
-  t1_timedout = t2_timedout = t3_timedout = false;
 
   for ( ; clocks_elapsed; clocks_elapsed-- ) {
 	if ( ( cr1 & 1 ) == 0 ) {
 		if ( ( cr1 & 2 ) == 2 ) {                 // Internal clock
 			if ( ( cr1 & 0x8 ) == 0 ) {           // Continous Mode
 				if ( !cnt1 ) {
-                    t1_timedout = true;
 					sr |= 1;
 					if ( cr1 & 0x40 ) {
                         sr |= 0x80;
@@ -181,7 +178,6 @@ void mc6840::tick(int clocks_elapsed)
 		if ( ( cr2 & 2 ) == 2 ) {                 // Internal clock
 			if ( ( cr2 & 0x8 ) == 0 ) {
 				if ( !cnt2 ) {
-                    t2_timedout = true;
 					sr |= 2;
 					if ( cr2 & 0x40 ) {
                         sr |= 0x80;
@@ -194,7 +190,6 @@ void mc6840::tick(int clocks_elapsed)
 		if ( ( cr3 & 2 ) == 2 ) {                 // Internal clock
 			if ( ( cr3 & 0x8 ) == 0 ) {
 				if ( !cnt3 ) {
-                    t3_timedout = true;
                     sr |= 4;
 					if ( cr3 & 0x40 ) {
                         sr |= 0x80;
@@ -217,13 +212,10 @@ void mc6840::tick(int clocks_elapsed)
 
 void mc6840::clock1(void)
 {
-  t1_timedout = false;
-
   if ( ~cr1 & 3 ) {
     if ( cnt1  ) {
       cnt1--;
       if ( !cnt1 ) {
-        t1_timedout = true;
         sr |= 1;
         if ( cr1 & 0x40 ) {
           sr |= 0x80;
@@ -237,12 +229,10 @@ void mc6840::clock1(void)
 
 void mc6840::clock2(void)
 {
-  t2_timedout =false;
-  if ( (~cr1 & 1) && (~cr2 & 2) ) {
+  if ( ~cr1 & 3 ) {
     if ( cnt2 ) {
       cnt2--;
       if ( !cnt2 ) {
-        t2_timedout = true;
         sr |= 2;
         if ( cr2 & 0x40 ) {
           sr |= 0x80;

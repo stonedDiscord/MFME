@@ -6,6 +6,7 @@
 #include <stdlib.h>
 #include <io.h>
 #include "system.h"
+#include "diag.h"
 #include "debug.h"
 #include "iomonitor.h"
 #include "ace1.h"
@@ -43,47 +44,35 @@ extern char buffer[];
 __fastcall TACE1::TACE1(String AGame, String AGamePath, TStringList *AROM_list)
 	: TSystem(AGame, AGamePath, AROM_list)
 {
+//    ramfile = Ram;
+//    Priority = tpLowest;
     board_type = ACE_SYSTEM1;
-    MainDebug->SetProcess(this,board_type);
-    board.parent = this;
-//    Suspended = false;
+    MainDebug->SetProcess(this,1);
+    board.setparent(this);
+    Suspended = false;
 }
 //---------------------------------------------------------------------------
 void __fastcall TACE1::Run()
 {
-int cycles = 0;
+int count;
 
   SetReels(&board.reel, 4, 0);
 
   while ( !Terminated ) {
-    cycles += 2;
-    board.execute();
-    if ( cycles > Speed ) {
-      Sleep(1);
-      cycles = 0;
+    count = 0;
+    Sleep(10);
+    while ( !Terminated && count < Speed ) {
+      board.execute();
+      count++;
     }
   }
 }
 //---------------------------------------------------------------------------
-
-void __fastcall TACE1::Run2()
+void ACE1::setparent(TACE1 *Aparent)
 {
-int cycles = 0;
-
-  SetReels(&board.reel, 4, 0);
-
-  while ( !Terminated ) {
-    board.execute();
-    cycles += 2;
-    if ( cycles > Speed ) {
-      for ( int i = 0; i < 1500000; i++ )
-        ;
-      cycles = 0;
-    }
-  }
+  parent = Aparent;
 }
 //---------------------------------------------------------------------------
-
 void __fastcall TACE1::hard_reset(void)
 {
   board.refresh = 0;
@@ -115,6 +104,7 @@ String filename;
 int size;
 
   addr = 0;
+  size = 0;
   for ( count = ROMList->Count; count ; count-- ) {
 	fp = fopen(ROMList->Strings[count-1].c_str(), "rb");
     if ( fp != NULL ) {
@@ -137,7 +127,8 @@ int size;
 //---------------------------------------------------------------------------
 int ACE1::execute(void)
 {
-  int cycles;
+  int tv;
+	int cycles;
 
   refresh++;
   if ( refresh == 800000 ) {
@@ -147,28 +138,28 @@ int ACE1::execute(void)
   switch ( parent->state ) {
     case 0:
       parent->Stopped = false;
+
       if ( (refresh % 1000) == 0 ) {
+        seg7.update();
         if ( meter.update() )
           parent->do_meter();
       }
       if ((refresh % 2000) == 0) {
+//        for (tv=80; tv<96; tv++) {
+//          if (lamp.lamp[tv] > 1)
+//            lamp.lamp[tv] = 18;
+//        }
+//        lamp.writebit(96, 18); // use lamp 96 to "fake" led segments rofl
         if (lamp.update())
           parent->do_lamp();
-        if ( seg7.update() )
-          parent->do_led_display();
       }
-      if ( parent->reeltimer ) {
-        parent->reeltimer--;
-        if ( !parent->reeltimer )
-          parent->do_reel();
-      }
-      if (irqcnt >= 160000) {
+      if (irqcnt >= 80000) {
         irq=true;
-        irqcnt -= 160000;
+        irqcnt=0;
       }
-      if ((nmicnt >= 3072) /*&& (R.IM==1)*/) {
+      if ((nmicnt >= 3072) && (R.IM==1)) {
         nmi=true;
-        nmicnt -= 3072;
+        nmicnt = 0;
       }
 
       parent->sts = ++parent->sts % TRACE_SIZE;
@@ -184,10 +175,10 @@ int ACE1::execute(void)
       parent->trace[parent->sts].y  = R.DE.W.l;
       parent->trace[parent->sts].u  = R.HL.W.l;
       parent->trace[parent->sts].s  = R.SP.W.l;
-      if ( parent->state == MS_READ_BP )
+      if ( parent->state == 2 )
         break;
       if ( R.PC.W.l == parent->bp )
-        parent->state = MS_READ_BP;
+        parent->state = 2;
       break;
     case 1:
       parent->sts = ++parent->sts % TRACE_SIZE;
@@ -207,7 +198,7 @@ int ACE1::execute(void)
     case 4:
       parent->do_debug();
       MainDebug->Halt();
-      parent->state = MS_HALTED;
+      parent->state = 10;
       break;
     case 5:
       parent->hard_reset();
@@ -218,19 +209,25 @@ int ACE1::execute(void)
       parent->Stopped = true;
       break;
   }
-  if ( (refresh % 2000) == 0 && !NoSound )
+  if ( (refresh % 1200) == 0 && !NoSound )
     UpdateSoundBuffersys1(0);
 
-  return cycles;
+  return 0;
 }
 //---------------------------------------------------------------------------
 
 byte ACE1::Z80_In (word Port)
 {
+ irq=false;
+//  sprintf(buffer, "Read Port %02x", Port);
+//  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//  return 0xff;
 }
 
 void ACE1::Z80_Out (word Port,byte Value)
 {
+  sprintf(buffer, "Wrote %02x to Port %02x", Value, Port);
+  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
 }
 
 unsigned ACE1::Z80_RDMEM(word A)
@@ -281,23 +278,28 @@ Byte reelpulse = 0;
               break;
             case 2:
               for (int reelcnt = 0; reelcnt < 4; reelcnt++) {
-                if ( reel.reels[reelcnt].stops )
-                  if (((reel.reels[reelcnt].pos % (reel.reels[reelcnt].steps / reel.reels[reelcnt].stops)) == 0) )
-                    reelpulse |= (1 << reelcnt);
+                if (((reel.reels[reelcnt].pos % (reel.reels[reelcnt].steps / reel.reels[reelcnt].stops)) == 0) )
+                  reelpulse |= (1 << reelcnt);
               }
               ppi37.portc_in = ((reel.optos & 0x0f) << 4) | reelpulse;
               break;
           }
           ret = ppi37.read(A & 0x03);
           break;
+        default:
+          sprintf(buffer, "Read from Unhandled MMIO %04x @ %04x", A, R.PC.W.l);
+          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       }
       break;
     // ILLEGAL! NOT USED
     case 0xc000:
-      irq = false;
+      //sprintf(buffer, "Read from Invalid MMIO %04x @ %04x", A, R.PC.W.l);
+      //DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       break;
     // NMI COUNTDOWN RESET
     case 0xe000:
+      //sprintf(buffer, "NMI Count Reset by reading from %04x @ %04x", A, R.PC.W.l);
+      //DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       nmicnt = 0;
       break;
   }
@@ -315,11 +317,16 @@ char buffer[150];
     case 0x2000:
     case 0x4000:
     case 0x6000:
+      sprintf(buffer, "Attempted ROM write value %02x to %04x @ %04x", V, A, R.PC.W.l);
+      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       break;
     // Write To RAM
     case 0x8000:
       if (A < 0x8800) {
         memory[A] = V;
+      } else {
+        sprintf(buffer, "Attempted RAM write (invalid) value %02x to %04x @ %04x", V, A, R.PC.W.l);
+        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       }
       break;
     // MMIO
@@ -336,7 +343,7 @@ char buffer[150];
             IOMonitor->UpdateLampSelects(strobe);
             IOMonitor->UpdateAux1(ppi24.portc & 0xf0);
           }
-          if ((ppi24.porta_updated & 0x7f) && ppi24.porta ) {
+          if (ppi24.porta_updated) {
             if (MonitorActive)
               IOMonitor->Update7segs(ppi24.porta);
             seg7.writejpm(ppi24.porta & 0x7f, strobe);
@@ -347,7 +354,7 @@ char buffer[150];
             if (MonitorActive)
               IOMonitor->UpdateLampDrives1(ppi24.portb);
             if ((strobe>0) && (strobe<11)) {
-              if (lamp.write(ppi24.portb, strobe - 1, 0, 8))
+              if (lamp.write(ppi24.portb, strobe - 1, 0))
                 parent->do_lamp();
             }
           }
@@ -383,15 +390,16 @@ char buffer[150];
             reel.write_sys1((ppi25.portc & 0xf0)|((ppi25.portc_changed & 0xf) & (ppi25.portc & 0xf)));
             if ( reel.changed[0] || reel.changed[1] ||
                  reel.changed[2] || reel.changed[3] ) {
-              if ( !parent->reeltimer )
-                parent->reeltimer = 200;
-//              parent->do_reel();
+              parent->do_reel();
             }
           }
           break;
         case 0xafe0:
           ppi37.write(A & 0x03, V);
           break;
+        default:
+          sprintf(buffer, "Wrote %02x to MMIO %04x @ %04x", V, A, R.PC.W.l);
+          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
       }
       break;
     // ILLEGAL! NOT USED
@@ -433,14 +441,16 @@ int ACE1::Z80_Interrupt(void)
 {
 int rv;
 
-  if ( nmi ) {
+  if ((nmi) && (!innmi)) {
     rv = Z80_NMI_INT;
-  } else if ( irq ) {
+  } else
+  if ((irq) && (R.IFF1)) {
+    inirq = true;
     rv = Z80_INT_REQ;
   } else
     rv = Z80_IGNORE_INT;
 
-//  irq = false;
+  irq = false;
   nmi = false;
   return rv;
 }

@@ -39,7 +39,6 @@ public:
     Byte motorread(Byte x);
     void motordrive(Byte x);
     void update(void);
-    void stopcoin(void);
     void SaveToStream(Byte *&ptr);
     void LoadFromStream(Byte *&ptr);
 

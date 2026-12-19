@@ -8,6 +8,7 @@
 #include "system.h"
 #include "debug.h"
 #include "iomonitor.h"
+#include "diag.h"
 #include "mps2.h"
 #include "shared.h"
 
@@ -28,21 +29,21 @@
 __fastcall TMPS2::TMPS2(String AGame, String AGamePath, TStringList *AROM_list)
 	: TSystem(AGame, AGamePath, AROM_list)
 {
+//    Priority = tpLowest;
     board_type = JPM_MPS2;
-    MainDebug->SetProcess(this,board_type);
-    board.parent = this;
-//    Suspended = false;
+    MainDebug->SetProcess(this,1);
+    board.setparent(this);
+    Suspended = false;
 }
 //---------------------------------------------------------------------------
 void __fastcall TMPS2::Run()
 {
-int cycles = 0;
+int cycles;
 
   SetReels(&board.reel, 6, -3);
 
   while ( !Terminated ) {
-    board.execute();
-    cycles += 2;
+    cycles += board.execute();
     if ( cycles > Speed ) {
       Sleep(1);
       cycles = 0;
@@ -50,22 +51,9 @@ int cycles = 0;
   }
 }
 //---------------------------------------------------------------------------
-
-void __fastcall TMPS2::Run2()
+void MPS2::setparent(TMPS2 *AParent)
 {
-int cycles = 0;
-
-  SetReels(&board.reel, 6, -3);
-
-  while ( !Terminated ) {
-    board.execute();
-    cycles += 2;
-    if ( cycles > Speed ) {
-      for ( int i = 0; i < 1500000; i++ )
-        ;
-      cycles = 0;
-    }
-  }
+  parent = AParent;
 }
 //---------------------------------------------------------------------------
 
@@ -135,10 +123,8 @@ int cycles;
       case 0:
         parent->Stopped = false;
         if ( (refresh % 500) == 0 ) {
-          if ( seg7.update() )
-            parent->do_led_display();
-          if ( lamp.update() )
-            parent->do_lamp();
+          seg7.update();
+          lamp.update();
           if ( meter.update() )
             parent->do_meter();
         }
@@ -150,14 +136,7 @@ int cycles;
             IOMonitor->UpdateReel1(0, reel.reels[2].pos, reel.reels[3].pos);
             IOMonitor->UpdateReel2(0, reel.reels[0].pos, reel.reels[1].pos);
           }
-//          if ( !parent->reeltimer )
-//            parent->reeltimer = 400;
           parent->do_reel();
-        }
-        if ( parent->reeltimer ) {
-          parent->reeltimer--;
-          if ( !parent->reeltimer )
-            parent->do_reel();
         }
         parent->sts = ++parent->sts % TRACE_SIZE;
         parent->trace[parent->sts].pc = PC;
@@ -169,7 +148,7 @@ int cycles;
         parent->Total_cycles += cycles;
         duart1.tick(cycles);
         duart2.tick(cycles);
-        if ( duart1.pending || duart2.pending ) {
+        if ( (duart1.pending || duart2.pending)  ) {
           if ( duart1.pending )
             duart1_int = 0;
           else
@@ -184,23 +163,16 @@ int cycles;
           duart2_int = 1;
           set_irq_line(0, CLEAR_LINE);
         }
-        if ( duart1.RxChar ) {
-          duart1.RxChar = false;
-          if ( reel.mps2Rxchar(duart1.tx_register) )
-            duart1.TxReply(reel.reply);
-        }
-/*
         if ( duart1.RxMessage ) {
           char *reply;
           duart1.RxMessage = false;
           reply = reel.RxMessage(duart1.tx_buffer);
           duart1.TxReply(reply);
         }
-*/
-        if ( parent->state == MS_READ_BP )
+        if ( parent->state == 2 )
           break;
         if ( PC == parent->bp )
-          parent->state = MS_READ_BP;
+          parent->state = 2;
         break;
       case 1:
         parent->sts = ++parent->sts % TRACE_SIZE;
@@ -231,7 +203,7 @@ int cycles;
       case 4:
         parent->do_debug();
         MainDebug->Halt();
-        parent->state = MS_HALTED;
+        parent->state = 10;
         break;
       case 5:
         parent->hard_reset();
@@ -303,7 +275,7 @@ int ret = 0;
           break;
         default:
           if ( parent->errors )
-            parent->state = MS_EXECUTE_BP;
+            parent->state = 4;
           break;
       }
       break;
@@ -315,7 +287,7 @@ int ret = 0;
       break;
     default:
       if ( parent->errors )
-        parent->state = MS_EXECUTE_BP;
+        parent->state = 4;
       break;
   }
   return ret;
@@ -373,7 +345,7 @@ void MPS2::writeport(Word addr,Byte value)
       break;
     default:
       if ( parent->errors )
-        parent->state = MS_EXECUTE_BP;
+        parent->state = 4;
       break;
   }
 
@@ -416,13 +388,11 @@ Byte ret = 0;
           case 1:
             if ( ( ppi22.portc & 2 ) == 0 )
               ret = ~DIP1;
-            else if ( ( ppi22.portc & 1 ) == 0 )
-              ret = ~DIP2;
-            else if ( ( ppi22.portc & 4 ) == 0 )
-              ret = 0xff;
+            else
+              ret = ppi22.read(addr & 0x3);
             break;
           case 2:
-            ret = (Rotary << 4) ^ 0xf0; // Hex switch
+            ret = (RotaryMPS2 << 4) ^ 0xf0; // Hex switch
             break;
           default:
             ret = ppi22.read(addr & 0x3);
@@ -434,14 +404,14 @@ Byte ret = 0;
         break;
     }
   } else if ( parent->errors )
-    parent->state = MS_EXECUTE_BP;
+    parent->state = 4;
 
   if ( (addr & parent->read_mask) == parent->read_bp ) {
     if ( (ret & parent->read_value_mask) == parent->read_value_bp ) {
       parent->read_addr = addr;
       parent->read_value = ret;
       if ( parent->readbp )
-        parent->state = MS_READ_BP;
+        parent->state = 2;
     }
   }
 
@@ -466,6 +436,11 @@ void MPS2::write(Word addr, Byte x)
           }
           if ( (Hoppers & 0x40) == 0 )
             hopper.enable( hd10 & 4, 0, 1);
+          {
+          char buffer[50];
+          sprintf( buffer, "Port A set to %02X", hd10);
+          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
+          }
         }
         if ( ppi26.portb_updated )
           if ( seg7.writebcd( ((ppi26.portb & 0x3c) >> 2) ^ 0xf, ppi25.portc & 0xf) )
@@ -486,21 +461,25 @@ void MPS2::write(Word addr, Byte x)
         break;
       case 0xc:
         ppi25.write(addr & 0x3, x); // Lamps
+        if ( 1 ) {
+          char buffer[50];
+          sprintf( buffer, "%04x %02x from %04x", addr & 0x3, x, PC);
+          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
+        }
+
 //        if ( (ppi25.porta_updated && ppi25.porta) || (ppi25.portb_updated && ppi25.portb) )
-//        if ( ppi25.porta_changed || ppi25.portb_changed )
-        if ( ppi25.porta_updated || ppi25.portb_updated )
-          if ( lamp.writejpm((ppi25.portb << 8) | ppi25.porta, ppi25.portc & 0xf, 12) )
-            parent->do_lamp();
+        if ( ppi25.porta_changed || ppi25.portb_changed )
+          lamp.writejpm((ppi25.portb << 8) | ppi25.porta, ppi25.portc & 0xf, 12);
         if ( (ppi25.portc_changed & 0xf) && (ppi25.portc & 0xf) == 0 ) {
-//        if ( ppi25.portc_changed ) {
 //        if ( (ppi25.portc & 0xf) != last_mux ) {
 //          last_mux = ppi25.portc & 0xf;
-//          parent->do_lamp();
+          parent->do_lamp();
+          parent->do_led_display();
         }
         break;
     }
   } else if ( parent->errors )
-    parent->state = MS_EXECUTE_BP;
+    parent->state = 4;
 
 
   if ( (addr & parent->write_mask) == parent->write_bp ) {
@@ -508,7 +487,7 @@ void MPS2::write(Word addr, Byte x)
       parent->write_addr = addr;
       parent->write_value = x;
       if ( parent->writebp )
-        parent->state = MS_WRITE_BP;
+        parent->state = 3;
     }
   }
 }

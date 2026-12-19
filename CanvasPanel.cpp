@@ -50,8 +50,8 @@ void __fastcall TCanvasPanel::Paint(void)
   Canvas->CopyMode = cmSrcCopy;
   if ( !Background->Empty )
     Canvas->CopyRect(Canvas->ClipRect,FBackground->Canvas,Canvas->ClipRect);
-//  if (FOnPaint)
-//    FOnPaint(this);
+  if (FOnPaint)
+    FOnPaint(this);
 }
 //---------------------------------------------------------------------------
 namespace Canvaspanel

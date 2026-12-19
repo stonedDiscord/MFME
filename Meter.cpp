@@ -27,7 +27,7 @@ bool meters::write(Byte x)
     state = x;
     if ( state ) {
       meter_on = 1;
-      delay = 5;
+      delay = 10;
 //      Fruit->do_meter();
     } else {
       meter_on = 0;

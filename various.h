@@ -43,7 +43,7 @@ protected:
 public:
 	void			 reset(int Rate);
 	void			 update(void);
-    void             tick(unsigned int cycles, bool toggle = false);
+    void             clock(unsigned int cycles, bool toggle = false);
     void             SoundUpdate(short *ptr, int len, unsigned int cycles);
     void             set_RC_filter(int R1,int R2,int R3,int C);
     void             apply_RC_filter(short *buf,int len,int sample_rate);

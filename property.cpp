@@ -5,9 +5,16 @@
 #include <stdio.h>
 #include "property.h"
 #include "lamps.h"
+//#include "system.h"
 #include "interface.h"
 
 //---------------------------------------------------------------------------
+//#pragma package(smart_init)
+//#pragma link "Gpshape"
+//#pragma link "Lamp2"
+//#pragma link "Seven"
+//#pragma link "zLed"
+//#pragma link "Std2"
 #pragma resource "*.dfm"
 
 TPropertiesForm *PropertiesForm;
@@ -22,7 +29,6 @@ __fastcall TPropertiesForm::TPropertiesForm(TComponent* Owner)
 {
   for ( int i = 0; i < PageControl->PageCount; i++ )
     PageControl->Pages[i]->TabVisible = false;
-  last_tab = NULL;
 }
 //---------------------------------------------------------------------------
 
@@ -58,7 +64,7 @@ int Lamp, old_lamp, Button, old_button, Coin;
       ptr->Colour1 = GColour1->Brush->Color;
       sel_ptr->Hint = IntToStr(Lamp);
       ptr->Caption = Caption->Text;
-      ptr->Font = FontDialog1->Font;
+      ptr->Font = Caption->Font;
     }
     if ( Glamp2->Text != "" ) {
       Lamp = Glamp2->Text.ToIntDef(NBR_LAMPS);
@@ -101,18 +107,17 @@ int Lamp, old_lamp, Button, old_button, Coin;
     ptr->Colour2 = GColour2->Brush->Color;
     Form1->shortcuts[old_shortcut] = NULL;
     shortcut = StrToIntDef(Edit4->Text,0);
-    if ( shortcut && (ptr->Tag & (_CoinMask + _ButtonMask))) {
+    if ( shortcut ) {
       Form1->shortcuts[shortcut] = (TComponent *)ptr;
       ptr->Tag |= (shortcut << 20);
     }
   } else if ( type == "TLabel" ) {
     TLabel *ptr = (TLabel *)sel_ptr;
-//    Caption->Font->Color = TextColour->Brush->Color;
     ptr->Caption = Caption->Text;
-    ptr->Font = FontDialog1->Font;
+    ptr->Font = Caption->Font;
     ptr->Transparent = TransLabel->Checked;
     ptr->Color = BackColour->Brush->Color;
-//    ptr->Font->Color = TextColour->Brush->Color;
+    ptr->Font->Color = TextColour->Brush->Color;
     if ( _HasLamp(ptr->Tag) ) {
       Lamp = _LampFromTag(ptr->Tag);
       Form1->RemoveLamp(Lamp, ptr);
@@ -129,9 +134,9 @@ int Lamp, old_lamp, Button, old_button, Coin;
   } else if ( type == "TCheckBox" ) {
     TCheckBox *ptr = (TCheckBox *)sel_ptr;
     ptr->Caption = Caption->Text;
-    ptr->Font = FontDialog1->Font;
+    ptr->Font = Caption->Font;
     Button = CheckBox->Text.ToIntDef(256);
-    if ( Button < NBR_BUTTONS ) {
+    if ( Button < 48 ) {
       ptr->Caption = Caption->Text;
       ptr->Tag = Button << 8;
       ptr->Hint = IntToStr(Button);
@@ -144,9 +149,7 @@ int Lamp, old_lamp, Button, old_button, Coin;
                        Seg8, Seg9, Seg10, Seg11, Seg12, Seg13, Seg14, Seg15 };
     int i, nbr;
     ptr->DPRight = !DPLeft->Checked;
-    ptr->OnColor = OnColour->Brush->Color;
-    ptr->OffColor = OffColour->Brush->Color;
-    ptr->Color = BGColour->Brush->Color;
+    ptr->OnColor = SSColour->Brush->Color;
     ptr->Thickness = LEDThickness->Text.ToIntDef(5);
     ptr->HorzSpace = HSpacing->Text.ToIntDef(20);
     ptr->VertSpace = VSpacing->Text.ToIntDef(6);
@@ -156,22 +159,14 @@ int Lamp, old_lamp, Button, old_button, Coin;
     ptr->Programmable = Programmable->Checked;
     if ( ptr->Programmable ) {
       for ( i = 0; i < 16; i++ ) {
-        if ( ptr->GetMasks(i) < 256 && ptr->GetMasks(i) >= 0 ) {
+        if ( ptr->GetMasks(i) < NBR_LAMPS )
           Form1->RemoveLamp( ptr->GetMasks(i), ptr);
-          ptr->Value &= ~(1 << i);
-        }
         if ( seg[i]->Text != "" ) {
-          nbr = seg[i]->Text.ToIntDef(256);
-          if ( nbr == -1 ) {
-            ptr->Value |= ( 1 << i );
-            ptr->SetMasks(i, nbr);
-          } else if ( nbr >= 0 && nbr < NBR_LAMPS ) {
+          nbr = seg[i]->Text.ToIntDef(NBR_LAMPS);
+          if ( nbr < NBR_LAMPS ) {
             Form1->InsertLamp( nbr, ptr, clYellow, 0, seg[i]->Tag);
             ptr->SetMasks(i, nbr);
           }
-        } else {
-          ptr->SetMasks(i, 256);
-          ptr->Value &= ~( 1 << i );
         }
       }
     }
@@ -187,13 +182,11 @@ int Lamp, old_lamp, Button, old_button, Coin;
         Form1->InsertLamp(Lamp, ptr, clRed, 1);
       }
     } else {
-      if ( LEDdigit->Tag < 0xff ) {
-        ptr->LEDColor = segs[LEDdigit->Tag]->LEDColor;
-        X = _DigitMask(ptr->Tag);
-        Y = _SegmentMask(ptr->Tag);
-        if ( X < 16 && Y < 8 )
-          Form1->led_display[X].led[Y] = NULL; // Remove old
-      }
+      ptr->LEDColor = segs[LEDdigit->Tag]->LEDColor;
+      X = _DigitMask(ptr->Tag);
+      Y = _SegmentMask(ptr->Tag);
+      if ( X < 16 && Y < 8 )
+        Form1->led_display[X].led[Y] = NULL; // Remove old
       X = LEDdigit->Text.ToIntDef(255);
       Y = LEDdigit->Tag;
       if ( X < 16 && Y < 8 ) {
@@ -212,16 +205,21 @@ int Lamp, old_lamp, Button, old_button, Coin;
     ptr->Colour = AlphaColour->Brush->Color;
     ptr->Reversed = Reversed->Checked;
     ptr->DigitWidth = DigitWidth->Text.ToIntDef(17);
-  } else if ( type == "TBFMAlpha" ) {
-    TBFMAlpha *ptr = (TBFMAlpha *)sel_ptr;
-    ptr->Colour = AlphaColour->Brush->Color;
-    ptr->Reversed = Reversed->Checked;
-    ptr->DigitWidth = DigitWidth->Text.ToIntDef(17);
+  } else if ( type == "TDotAlpha" ) {
+    TDotAlpha *ptr = (TDotAlpha *)sel_ptr;
+    ptr->Colour = DotColour->Brush->Color;
+    ptr->SizeX = DotSizeX->Text.ToIntDef(2);
+    ptr->SizeY = DotSizeY->Text.ToIntDef(2);
+  } else if ( type == "TBFMLED" ) {
+    TBFMLED *ptr = (TBFMLED *)sel_ptr;
+    ptr->Colour = BFMledColour->Brush->Color;
+    ptr->SizeX = BFMledX->Text.ToIntDef(4);
+    ptr->SizeY = BFMledY->Text.ToIntDef(4);
+    ptr->Spacing = BFMledSpacing->Text.ToIntDef(2);
   } else if ( type == "TReel" ) {
     TReel *ptr = (TReel *)sel_ptr;
     ptr->Tag = _ReelTag(Edit1->Text.ToIntDef(9));
-//    ptr->RHeight = Height->Text.ToIntDef(3);
-    ptr->RHeight = HeightAdjust->Position;
+    ptr->RHeight = Height->Text.ToIntDef(3);
     ptr->Offset = Edit3->Text.ToIntDef(0);
     ptr->Toggle = CheckBox1->Checked;
     ptr->WinLine = Edit7->Text.ToIntDef(0) > 0;
@@ -265,8 +263,7 @@ int Lamp, old_lamp, Button, old_button, Coin;
     TFancyReel *ptr = (TFancyReel *)sel_ptr;
     ptr->Stops = Edit5->Text.ToIntDef(16);
     ptr->Tag = _ReelTag(Edit1->Text.ToIntDef(9));
-//    ptr->RHeight = Height->Text.ToIntDef(3);
-    ptr->RHeight = HeightAdjust->Position;
+    ptr->RHeight = Height->Text.ToIntDef(3);
     ptr->Offset = Edit3->Text.ToIntDef(0);
     ptr->Toggle = CheckBox1->Checked;
 //    ptr->WinLine = Edit7->Text.ToIntDef(0) > 0;
@@ -276,9 +273,7 @@ int Lamp, old_lamp, Button, old_button, Coin;
     ptr->BorderWidth = BorderSize->Text.ToIntDef(1);
     ptr->BorderColour = ReelBorderColour->Brush->Color;
     ptr->Inverted = OptoInv->Checked;
-    ptr->Horizontal = Horizontal->Checked;
     ptr->Stops = Edit5->Text.ToIntDef(16);
-    ptr->StepsPerStop = StepsPerStop->Text.ToIntDef(0);
     ptr->Flag = Edit6->Text.ToIntDef(0);
     ptr->SetMask(LampMask->Picture->Bitmap);
 //    ptr->Hint = IntToStr(_ReelFromTag(ptr->Tag)) + " " + IntToStr(ptr->Stops);
@@ -318,7 +313,6 @@ int Lamp, old_lamp, Button, old_button, Coin;
     ptr->Vertical = Vertical->Checked;
     ptr->Stops = BRstops->Text.ToIntDef(16);
     ptr->SetMask(BRlampmask->Picture->Bitmap);
-    ptr->SetOverlay(BROverlay->Picture->Bitmap);
     ptr->Lamps = BRlamps->Checked;
     ptr->Reversed = BRreversespin->Checked;
     ptr->TotalSteps = BRmotorsteps->Text.ToIntDef(96);
@@ -361,13 +355,8 @@ int Lamp, old_lamp, Button, old_button, Coin;
   } else if ( type == "TCanvasPanel" ) {
     Form1->MainPanel->Background = BackgroundImage->OnImage1;
     Form1->MainPanel->Color = BackgroundColour->Brush->Color;
-    if ( AutoSize->Checked && BackgroundImage->OnImage1->Width > 0 && BackgroundImage->OnImage1->Height ) {
-      Form1->ClientWidth = BackgroundImage->OnImage1->Width;
-      Form1->ClientHeight = BackgroundImage->OnImage1->Height + Form1->MeterPanel->Height;
-    } else {
-      Form1->Width = PWidth->Text.ToInt();
-      Form1->Height = PHeight->Text.ToInt();
-    }
+    Form1->Width = PWidth->Text.ToIntDef(800);
+    Form1->Height = PHeight->Text.ToIntDef(600);
   } else if ( type == "TzcShapeBitColBtn" ) {
     TzcShapeBitColBtn *ptr = (TzcShapeBitColBtn *)sel_ptr;
     old_shortcut = _ShortcutFromTag(ptr->Tag);
@@ -384,7 +373,7 @@ int Lamp, old_lamp, Button, old_button, Coin;
       Form1->Buttons[old_button] = NULL;
     }
     ptr->Caption = Caption->Text;
-    ptr->Font = FontDialog1->Font;
+    ptr->Font = Caption->Font;
 //    ptr->Frame = ButFrame->Checked;
     ptr->Tag = 0;
     if ( Caption->Lines->Count > 1 )
@@ -424,7 +413,7 @@ int Lamp, old_lamp, Button, old_button, Coin;
     Form1->shortcuts[old_shortcut] = NULL;
     shortcut = StrToIntDef(Edit12->Text,0);
     if ( shortcut ) {
-//      Form1->shortcuts[shortcut] = (TComponent *)ptr;
+      Form1->shortcuts[shortcut] = (TComponent *)ptr;
       ptr->Tag |= (shortcut << 20);
     }
   } else if ( type == "TDiscReel" ) {
@@ -445,7 +434,6 @@ int Lamp, old_lamp, Button, old_button, Coin;
     ptr->Stops = DRStops->Text.ToIntDef(12);
     ptr->Steps = DRSteps->Text.ToIntDef(96);
     ptr->Inverted = DInvert->Checked;
-    ptr->Reversed = DReversed->Checked;
     Form1->Reels[ptr->Tag] = NULL;
     ptr->Tag = Nbr->Text.ToInt();
     Form1->Reels[ptr->Tag] = ptr;
@@ -461,19 +449,7 @@ int Lamp, old_lamp, Button, old_button, Coin;
   } else if ( type == "TDotmatrix" ) {
     TDotmatrix *ptr = (TDotmatrix *)sel_ptr;
     ptr->Size = DotMatrixSize->Text.ToIntDef(7);
-  } else if ( type == "TACELED" ) {
-    TACELED *ptr = (TACELED *)sel_ptr;
-    ptr->Size = DotMatrixSize->Text.ToIntDef(7);
-    ptr->Rotated = Rotated->Checked;
-  } else if ( type == "TVideo" ) {
-    TVideo *ptr = (TVideo *)sel_ptr;
-    Button = LeftMouse->Text.ToIntDef(128);
-    if ( Button < 128 ) {
-      ptr->Tag = _ButtonTag(Button);
-      Form1->Buttons[Button] = ptr;
-    }
   }
-
 }
 //---------------------------------------------------------------------------
 
@@ -486,10 +462,9 @@ void __fastcall TPropertiesForm::LampColourMouseDown(TObject *Sender,
       TMouseButton Button, TShiftState Shift, int X, int Y)
 {
   if ( Button == mbLeft ) {
-    Form1->ColorDialog1->Color = ((TShape *)Sender)->Brush->Color;
     if ( Form1->ColorDialog1->Execute() )
      ((TShape *)Sender)->Brush->Color = Form1->ColorDialog1->Color;
-  } else if ( Button == mbRight /*&& Sender == BackgroundColour */)
+  } else if ( Button == mbRight && Sender == BackgroundColour )
      ((TShape *)Sender)->Brush->Color = clBtnFace;
 }
 //---------------------------------------------------------------------------
@@ -573,33 +548,25 @@ TTabSheet *current_tab;
       Glamp2->Text = "";
       GColour2->Brush->Color = clWhite;
     }
-    if ( _HasCoin(ptr->Tag) ) {
-      ComboBox1->ItemIndex = ptr->Button+1;
-      LButton->Text = "";
-      LButton->Enabled = false;
-      ComboBox1->Enabled = true;
-    } else if ( _HasButton(ptr->Tag) ) {
-      Button = ptr->Button;
-      LButton->Text = IntToStr(Button);
-      LButton->Enabled = true;
-      ComboBox1->Enabled = false;
-      ComboBox1->ItemIndex = 0;
+    if ( _HasButton(ptr->Tag) ) {
+      if ( _HasCoin(ptr->Tag) ) {
+        ComboBox1->ItemIndex = ptr->Button+1;
+        LButton->Text = "";
+        LButton->Enabled = false;
+        ComboBox1->Enabled = true;
+      } else {
+        Button = ptr->Button;
+        LButton->Text = IntToStr(Button);
+        LButton->Enabled = true;
+        ComboBox1->Enabled = false;
+        ComboBox1->ItemIndex = 0;
+      }
     } else {
-      LButton->Enabled = true;
-      ComboBox1->Enabled = true;
       LButton->Text = "";
-      ComboBox1->ItemIndex = 0;
     }
-    key = _ShortcutFromTag(ptr->Tag);
-    if ( key ) {
-      sprintf(buffer,"0x%02x", key);
-      Edit4->Text = AnsiString(buffer);
-    } else
-      Edit4->Text = "";
     Caption->Text = ptr->Caption;
     Caption->Font = ptr->Font;
-    Caption->Font->Color = clBlack;
-    FontDialog1->Font = ptr->Font;
+    FontDialog1->Font = Caption->Font;
     OnImage1->OffImage->Assign(ptr->OnImage1);
     OnImage2->OffImage->Assign(ptr->OnImage2);
     OffImage->OffImage->Assign(ptr->OffImage);
@@ -609,11 +576,9 @@ TTabSheet *current_tab;
     current_tab = Labels;
     Caption->Text = ptr->Caption;
     Caption->Font = ptr->Font;
-//    Caption->Font->Color = clBlack;
-    FontDialog1->Font = ptr->Font;
     TransLabel->Checked = ptr->Transparent;
     BackColour->Brush->Color = ptr->Color;
-//    TextColour->Brush->Color = ptr->Font->Color;
+    TextColour->Brush->Color = ptr->Font->Color;
     Caption->Enabled = true;
     if ( _HasLamp(ptr->Tag) ) {
       Lamp = _LampFromTag(ptr->Tag);
@@ -626,8 +591,6 @@ TTabSheet *current_tab;
     CheckBox->Text = IntToStr(_ButtonFromTag(ptr->Tag));
     Caption->Text = ptr->Caption;
     Caption->Font = ptr->Font;
-    Caption->Font->Color = clBlack;
-    FontDialog1->Font = ptr->Font;
   } else if ( type == "TImage" ) {
     TImage *ptr = (TImage *)sel_ptr;
       if ( ptr->Tag == 0x10000 ) {
@@ -645,9 +608,7 @@ TTabSheet *current_tab;
     Seg16->Checked = ptr->Seg14;
     DPOn->Checked = ptr->DPOn;
     Programmable->Checked = ptr->Programmable;
-    OnColour->Brush->Color = ptr->OnColor;
-    OffColour->Brush->Color = ptr->OffColor;
-    BGColour->Brush->Color = ptr->Color;
+    SSColour->Brush->Color = ptr->OnColor;
     if ( !Programmable->Checked )
       DigitNumber->Text = IntToStr(ptr->Tag);
     else
@@ -657,7 +618,7 @@ TTabSheet *current_tab;
     VSpacing->Text = IntToStr(ptr->VertSpace);
     Spacing->Text = IntToStr(ptr->Space);
     for ( i = 0; i < 16; i++ )
-      if ( Programmable->Checked && ptr->GetMasks(i) < 256 )
+      if ( Programmable->Checked && ptr->GetMasks(i) < NBR_LAMPS )
         seg[i]->Text = IntToStr(ptr->GetMasks(i));
       else
         seg[i]->Text = "";
@@ -689,23 +650,27 @@ TTabSheet *current_tab;
   } else if ( type == "TAlpha" ) {
     current_tab = Alpha;
     TAlpha *ptr = (TAlpha *)sel_ptr;
-    DrawAlpha(ptr->GetBitmap(),ptr->DigitWidth);
+    DrawAlpha(ptr);
     AlphaNbr->Text = IntToStr(ptr->Tag);
     AlphaColour->Brush->Color = ptr->Colour;
 //    AlphaImage->Height = ptr->Height;
 //    AlphaImage->Width = ptr->Width/4;
     Reversed->Checked = ptr->Reversed;
     DigitWidth->Text = IntToStr(ptr->DigitWidth);
-  } else if ( type == "TBFMAlpha" ) {
-    current_tab = Alpha;
-    TBFMAlpha *ptr = (TBFMAlpha *)sel_ptr;
-    DrawAlpha(ptr->GetBitmap(),ptr->DigitWidth);
-    AlphaNbr->Text = IntToStr(ptr->Tag);
-    AlphaColour->Brush->Color = ptr->Colour;
-//    AlphaImage->Height = ptr->Height;
-//    AlphaImage->Width = ptr->Width/4;
-    Reversed->Checked = ptr->Reversed;
-    DigitWidth->Text = IntToStr(ptr->DigitWidth);
+  } else if ( type == "TDotAlpha" ) {
+    current_tab = DotAlpha;
+    TDotAlpha *ptr = (TDotAlpha *)sel_ptr;
+    DotNumber->Text = IntToStr(ptr->Tag);
+    DotColour->Brush->Color = ptr->Colour;
+    DotSizeX->Text = IntToStr(ptr->SizeX);
+    DotSizeY->Text = IntToStr(ptr->SizeY);
+  } else if ( type == "TBFMLED" ) {
+    current_tab = BFMled;
+    TBFMLED *ptr = (TBFMLED *)sel_ptr;
+    BFMledColour->Brush->Color = ptr->Colour;
+    BFMledX->Text = IntToStr(ptr->SizeX);
+    BFMledY->Text = IntToStr(ptr->SizeY);
+    BFMledSpacing->Text = IntToStr(ptr->Spacing);
   } else if ( type == "TReel" ) {
     TReel *ptr = (TReel *)sel_ptr;
     current_tab = Reel;
@@ -713,8 +678,7 @@ TTabSheet *current_tab;
     OptoInv->Checked = ptr->Inverted;
     Edit7->Text = IntToStr(ptr->WinLines);
     Edit1->Text = IntToStr(_ReelFromTag(ptr->Tag));
-//    Height->Text = IntToStr(ptr->RHeight);
-    HeightAdjust->Position = ptr->RHeight;
+    Height->Text = IntToStr(ptr->RHeight);
     Edit3->Text = IntToStr(ptr->Offset);
     BorderSize->Text = IntToStr(ptr->BorderWidth);
     Edit5->Text = IntToStr(ptr->Stops);
@@ -757,12 +721,10 @@ TTabSheet *current_tab;
     OptoInv->Checked = ptr->Inverted;
     Edit7->Text = IntToStr(ptr->WinLines);
     Edit1->Text = IntToStr(_ReelFromTag(ptr->Tag));
-//    Height->Text = IntToStr(ptr->RHeight);
-    HeightAdjust->Position = ptr->RHeight;
+    Height->Text = IntToStr(ptr->RHeight);
     Edit3->Text = IntToStr(ptr->Offset);
     BorderSize->Text = IntToStr(ptr->BorderWidth);
     Edit5->Text = IntToStr(ptr->Stops);
-    StepsPerStop->Text = IntToStr(ptr->StepsPerStop);
     Edit6->Text = IntToStr(ptr->Flag);
     Edit8->Text = IntToStr(ptr->WinLineWidth);
 //    Edit9->Text = IntToStr(ptr->Coverage);
@@ -774,8 +736,6 @@ TTabSheet *current_tab;
 //    Smooth->Checked = ptr->Smooth;
     Reverse->Checked = ptr->Reversed;
     Custom->Checked = ptr->CustomLamps;
-    Horizontal->Checked = ptr->Horizontal;
-    Smooth->Checked = true;
     if ( ptr->Lamp2 >= -1 )
       Lamp1->Text = IntToStr(ptr->Lamp2);
     else
@@ -809,7 +769,6 @@ TTabSheet *current_tab;
     BRlamps->Checked = ptr->Lamps;
     Vertical->Checked = ptr->Vertical;
     BRlampmask->Picture->Bitmap->Assign(ptr->GetMask());
-    BROverlay->Picture->Bitmap->Assign(ptr->GetOverlay());
     BRreversespin->Checked = ptr->Reversed;
     BRlamps->Checked = ptr->Lamps;
     if ( ptr->Lamp1 >= -1 )
@@ -884,8 +843,8 @@ TTabSheet *current_tab;
     }
     Caption->Text = ptr->Caption;
     Caption->Font = ptr->Font;
-    Caption->Font->Color = clBlack;
-    FontDialog1->Font = ptr->Font;
+//    ButFrame->Checked = ptr->Frame;
+    FontDialog1->Font = Caption->Font;
     ButtonOffBMP->OffImage->Assign(ptr->OffBitmap);
     ButtonOn1BMP->OffImage->Assign(ptr->OnBitmap);
     ButtonOn2BMP->OffImage->Assign(ptr->OnBitmap2);
@@ -903,12 +862,8 @@ TTabSheet *current_tab;
   } else if ( type == "TDiscReel" ) {
     current_tab = DiscReel;
     TDiscReel *ptr = (TDiscReel *)sel_ptr;
-    UpDown1->Position = ptr->OuterH;
-    UpDown2->Position = ptr->OuterL;
-//    OuterH->Text = IntToStr(ptr->OuterH);
-//    OuterL->Text = IntToStr(ptr->OuterL);
-    UpDown3->Position = ptr->InnerH;
-    UpDown4->Position = ptr->InnerL;
+    OuterH->Text = IntToStr(ptr->OuterH);
+    OuterL->Text = IntToStr(ptr->OuterL);
     InnerH->Text = IntToStr(ptr->InnerH);
     InnerL->Text = IntToStr(ptr->InnerL);
     LampSize->Text = IntToStr(ptr->Lampsize);
@@ -916,7 +871,6 @@ TTabSheet *current_tab;
     DRSteps->Text = IntToStr(ptr->Steps);
     DRStops->Text = IntToStr(ptr->Stops);
     DInvert->Checked = ptr->Inverted;
-    DReversed->Checked = ptr->Reversed;
     Image->Picture->Bitmap->Assign(ptr->Source);
     Overlay->Picture->Bitmap->Assign(ptr->Overlay);
     Mask->Picture->Bitmap->Assign(ptr->LampMask);
@@ -935,15 +889,6 @@ TTabSheet *current_tab;
     current_tab = DotMatrix;
     TDotmatrix *ptr = (TDotmatrix *)sel_ptr;
     DotMatrixSize->Text = IntToStr(ptr->Size);
-  } else if ( type == "TACELED" ) {
-    current_tab = DotMatrix;
-    TACELED *ptr = (TACELED *)sel_ptr;
-    DotMatrixSize->Text = IntToStr(ptr->Size);
-    Rotated->Checked = ptr->Rotated;
-  } else if ( type == "TVideo" ) {
-    current_tab = Video;
-    TVideo *ptr = (TVideo *)sel_ptr;
-    LeftMouse->Text = IntToStr(_ButtonFromTag(ptr->Tag));
   } else
     current_tab = None;
 
@@ -988,9 +933,9 @@ void __fastcall TPropertiesForm::PyChange(TObject *Sender)
 
 void __fastcall TPropertiesForm::FontClick(TObject *Sender)
 {
+  FontDialog1->Font = Caption->Font;
   if ( FontDialog1->Execute() ) {
     Caption->Font = FontDialog1->Font;
-    Caption->Font->Color = clBlack;
   }
 }
 //---------------------------------------------------------------------------
@@ -1331,18 +1276,19 @@ void __fastcall TPropertiesForm::AlphaImageMouseDown(TObject *Sender,
       TMouseButton Button, TShiftState Shift, int X, int Y)
 {
 Graphics::TBitmap *ptr;
-int nbr = sel_ptr->Tag;
+int nbr;
 
   if ( Button == mbLeft ) {
     if ( !Shift.Contains(ssShift) ) {
       OpenPictureDialog1->FileName = "";
       if ( OpenPictureDialog1->Execute() ) {
+        nbr = sel_ptr->Tag;
         ptr = new Graphics::TBitmap();
         ptr->LoadFromFile(OpenPictureDialog1->FileName);
 //        if ( ((ptr->Width/64) * 64) == ptr->Width ) {
           if ( Form1->display[nbr] ) {
             Form1->display[nbr]->SetBitmap(ptr);
-            DrawAlpha(Form1->display[nbr]->GetBitmap(),Form1->display[nbr]->DigitWidth);
+            DrawAlpha(Form1->display[nbr]);
           }
 //          AlphaImage->Picture->Bitmap->Assign(ptr);
 //          AlphaImage->Height = ptr->Height;
@@ -1352,6 +1298,7 @@ int nbr = sel_ptr->Tag;
       }
     } else {
       if ( SaveDialog1->Execute() ) {
+        nbr = ((TControl *)Sender)->Tag;
         ptr = new Graphics::TBitmap();
         ptr->Assign(Form1->display[nbr]->GetBitmap());
         ptr->SaveToFile(SaveDialog1->FileName);
@@ -1561,25 +1508,23 @@ void __fastcall TPropertiesForm::SpeedButton1MouseUp(TObject *Sender,
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TPropertiesForm::DrawAlpha(Graphics::TBitmap *ptr, int DigitWidth)
+void __fastcall TPropertiesForm::DrawAlpha(TAlpha *ptr)
 {
-//int Digits = bmp->Width / DigitWidth;
-
   Graphics::TBitmap *bmp = new Graphics::TBitmap();
-  bmp->Assign(ptr);
+  bmp->Assign(ptr->GetBitmap());
 //  AlphaImage->Width = ((bmp->Width / ptr->DigitWidth) / 8) * ptr->DigitWidth;
 //  AlphaImage->Height = bmp->Height * 8;
-  AlphaImage->Width = DigitWidth * 8;
-  AlphaImage->Height = bmp->Height * ((bmp->Width / DigitWidth) / 8);
+  AlphaImage->Width = (bmp->Width / 64) * 8;
+  AlphaImage->Height = bmp->Height * ((bmp->Width / ptr->DigitWidth) / 8);
   AlphaImage->Picture->Bitmap->Width = AlphaImage->Width;
   AlphaImage->Picture->Bitmap->Height = AlphaImage->Height;
-  for ( int i = 0; i < bmp->Width / DigitWidth; i++ ) {
-    TRect src = Rect( DigitWidth * i, 0, DigitWidth + DigitWidth * i, bmp->Height);
+  for ( int i = 0; i < bmp->Width / ptr->DigitWidth; i++ ) {
+    TRect src = Rect( ptr->DigitWidth * i, 0, ptr->DigitWidth + ptr->DigitWidth * i, bmp->Height);
     int X = i % 8;
     int Y = i / 8;
-    TRect dst = Rect( DigitWidth * X,
+    TRect dst = Rect( ptr->DigitWidth * X,
                       bmp->Height * Y,
-                      DigitWidth + DigitWidth * X,
+                      ptr->DigitWidth + ptr->DigitWidth * X,
                       bmp->Height + bmp->Height * Y);
     AlphaImage->Picture->Bitmap->Canvas->CopyRect( dst, bmp->Canvas, src);
   }
@@ -1631,8 +1576,6 @@ void __fastcall TPropertiesForm::HeightAdjustClick(TObject *Sender,
 {
   if ( sel_ptr->ClassNameIs("TFancyReel") )
     ((TFancyReel *)sel_ptr)->RHeight = HeightAdjust->Position;
-  else if ( sel_ptr->ClassNameIs("TReel") )
-    ((TReel *)sel_ptr)->RHeight = HeightAdjust->Position;
 }
 //---------------------------------------------------------------------------
 
@@ -1646,107 +1589,6 @@ void __fastcall TPropertiesForm::LButtonChange(TObject *Sender)
     ComboBox1->Enabled = true;
   else
     ComboBox1->Enabled = false;
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TPropertiesForm::OuterHClick(TObject *Sender,
-      TUDBtnType Button)
-{
-    TDiscReel *ptr = (TDiscReel *)sel_ptr;
-    ptr->OuterH = OuterH->Text.ToIntDef(0);
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TPropertiesForm::OuterLClick(TObject *Sender,
-      TUDBtnType Button)
-{
-    TDiscReel *ptr = (TDiscReel *)sel_ptr;
-    ptr->OuterL = OuterL->Text.ToIntDef(0);
-}
-//---------------------------------------------------------------------------
-
-
-void __fastcall TPropertiesForm::InnerHClick(TObject *Sender,
-      TUDBtnType Button)
-{
-    TDiscReel *ptr = (TDiscReel *)sel_ptr;
-    ptr->InnerH = InnerH->Text.ToIntDef(0);
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TPropertiesForm::InnerLClick(TObject *Sender,
-      TUDBtnType Button)
-{
-    TDiscReel *ptr = (TDiscReel *)sel_ptr;
-    ptr->InnerL = InnerL->Text.ToIntDef(0);
-}
-//---------------------------------------------------------------------------
-
-
-
-void __fastcall TPropertiesForm::Clear2Click(TObject *Sender)
-{
-  Edit4->Text = "";    
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TPropertiesForm::ImageMouseDown(TObject *Sender,
-      TMouseButton Button, TShiftState Shift, int X, int Y)
-{
-Graphics::TBitmap *ptr;
-
-    OpenPictureDialog1->FileName = "";
-    if ( !Shift.Contains(ssShift) ) {
-      if ( OpenPictureDialog1->Execute() ) {
-        ptr = new Graphics::TBitmap();
-        ptr->LoadFromFile(OpenPictureDialog1->FileName);
-        Image->Picture->Bitmap->Assign(ptr);
-        delete ptr;
-      }
-    } else {
-      if ( SaveDialog1->Execute() )
-        Image->Picture->Bitmap->SaveToFile(SaveDialog1->FileName);
-    }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TPropertiesForm::OverlayMouseDown(TObject *Sender,
-      TMouseButton Button, TShiftState Shift, int X, int Y)
-{
-Graphics::TBitmap *ptr;
-
-  OpenPictureDialog1->FileName = "";
-  if ( !Shift.Contains(ssShift) ) {
-    if ( OpenPictureDialog1->Execute() ) {
-      ptr = new Graphics::TBitmap();
-      ptr->LoadFromFile(OpenPictureDialog1->FileName);
-      Overlay->Picture->Bitmap->Assign(ptr);
-      delete ptr;
-    }
-  } else {
-      if ( SaveDialog1->Execute() )
-        Overlay->Picture->Bitmap->SaveToFile(SaveDialog1->FileName);
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TPropertiesForm::MaskMouseDown(TObject *Sender,
-      TMouseButton Button, TShiftState Shift, int X, int Y)
-{
-  Graphics::TBitmap *ptr;
-
-    OpenPictureDialog1->FileName = "";
-  if ( !Shift.Contains(ssShift) ) {
-    if ( OpenPictureDialog1->Execute() ) {
-      ptr = new Graphics::TBitmap();
-      ptr->LoadFromFile(OpenPictureDialog1->FileName);
-      Mask->Picture->Bitmap->Assign(ptr);
-      delete ptr;
-    }
-  } else {
-      if ( SaveDialog1->Execute() )
-       Mask->Picture->Bitmap->SaveToFile(SaveDialog1->FileName);
-  }
 }
 //---------------------------------------------------------------------------
 

@@ -66,7 +66,7 @@ void rs232::shiftbit()
 
 void rs232::write(int bit, int changed)
 {
-   RXComplete = false;
+
   switch ( frame ) {
     case 0:
       data = 0;
@@ -104,7 +104,6 @@ void rs232::write(int bit, int changed)
 //        printf("Bad Stop bit");
       } else {
 //        Fruit->do_pak();
-        RXComplete = true;
         timer = 1;
         in_data = 6;
       }

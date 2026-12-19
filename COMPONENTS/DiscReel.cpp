@@ -23,7 +23,7 @@ __fastcall TDiscReel::TDiscReel(TComponent* Owner)
     : TImage32(Owner)
 {
   drawn = false;
-//  onlist = new TImageList(this);
+  onlist = new TImageList(this);
   mask = new TBitmap32();
   mask->DrawMode=dmCustom;
   mask->OnPixelCombine=GetBlendMode(1);
@@ -40,30 +40,21 @@ __fastcall TDiscReel::TDiscReel(TComponent* Owner)
   Width = 160;
   ScaleMode = Gr32_image::smStretch;
   FLampMask = new Graphics::TBitmap();
-  FLampMask->Height = 40;
-  FLampMask->Width = 40;
   FSrc2 = new Graphics::TBitmap();
-  FSrc2->Height = 160;
-  FSrc2->Width = 160;
   FOverlay2 = new Graphics::TBitmap();
-  FOverlay2->Height = 160;
-  FOverlay2->Width = 160;
   FOffset = 0;
   FDrawn = false;
-  FReversed = false;
   for ( int i = 0; i < 24; i++ )
     lamps[i] = 256;
   Color = clWhite;
   FSteps = 96;
   FStops = 12;
   bg = new Graphics::TBitmap();
-  bg2 = new TBitmap32();
-  bg2->DrawMode = dmBlend;
 }
 //---------------------------------------------------------------------------
 __fastcall TDiscReel::~TDiscReel(void)
 {
-//  delete onlist;
+  delete onlist;
   delete mask;
   delete Dst;
   delete FSrc;
@@ -73,11 +64,6 @@ __fastcall TDiscReel::~TDiscReel(void)
   delete FSrc2;
   delete FOverlay2;
   delete bg;
-  delete bg2;
-  for ( int i = 0; i < 40; i++ ) {
-    if ( on[i] )
-      delete on[i];
-  }
 }
 //---------------------------------------------------------------------------
 
@@ -88,8 +74,6 @@ void __fastcall TDiscReel::Loaded(void)
     bg->Height = FSrc->Height;
     bg->Canvas->CopyMode = cmSrcPaint;
     bg->Canvas->Brush->Color = clBlack;
-    bg2->Width = FSrc->Width;
-    bg2->Height = FSrc->Height;
     FOverlay->Assign(FOverlay2);
     background = FLampMask->Canvas->Pixels[0][0];
     SetAlpha(FSrc, *FSrc->PixelPtr[0][0]);
@@ -98,8 +82,8 @@ void __fastcall TDiscReel::Loaded(void)
     Dst->Height = FSrc->Height;
     mask->Width = FSrc->Width;
     mask->Height = FSrc->Height;
-//    onlist->Width = FSrc->Width;
-//    onlist->Height = FSrc->Height;
+    onlist->Width = FSrc->Width;
+    onlist->Height = FSrc->Height;
     pos = FOffset + ((360 * FPosition)/FSteps);
     ScaleRot(pos);
     Draw();
@@ -122,9 +106,7 @@ void __fastcall TDiscReel::SetOuterH(int Value)
 {
   if ( Value != FOuterH ) {
     FOuterH = Value;
-    Draw();
-    DoLamps();
-    Invalidate();
+//    Draw();
   }
 }
 //---------------------------------------------------------------------------
@@ -133,9 +115,7 @@ void __fastcall TDiscReel::SetOuterL(int Value)
 {
   if ( Value != FOuterL ) {
     FOuterL = Value;
-    Draw();
-    DoLamps();
-    Invalidate();
+//    Draw();
   }
 }
 //---------------------------------------------------------------------------
@@ -144,9 +124,7 @@ void __fastcall TDiscReel::SetInnerH(int Value)
 {
   if ( Value != FInnerH ) {
     FInnerH = Value;
-    Draw();
-    DoLamps();
-    Invalidate();
+//    Draw();
   }
 }
 //---------------------------------------------------------------------------
@@ -155,9 +133,7 @@ void __fastcall TDiscReel::SetInnerL(int Value)
 {
   if ( Value != FInnerL ) {
     FInnerL = Value;
-    Draw();
-    DoLamps();
-    Invalidate();
+//    Draw();
   }
 }
 //---------------------------------------------------------------------------
@@ -184,10 +160,7 @@ void __fastcall TDiscReel::SetPosition(int Value)
 {
   if ( Value != FPosition ) {
     FPosition = Value;
-    if ( !FReversed )
-      pos = FOffset + ((360 * FPosition)/FSteps);
-    else
-      pos = FOffset + ((360 * (FSteps - FPosition))/FSteps);
+    pos = FOffset + ((360 * FPosition)/FSteps);
     ScaleRot(pos);
     Invalidate();
   }
@@ -208,11 +181,7 @@ void __fastcall TDiscReel::SetOffset(int Value)
 {
   if ( Value != FOffset ) {
     FOffset = Value;
-//    pos = FOffset + (3.75 * FPosition);
-    if ( !FReversed )
-      pos = FOffset + ((360 * FPosition)/FSteps);
-    else
-      pos = FOffset + ((360 * (FSteps - FPosition))/FSteps);
+    pos = FOffset + (3.75 * FPosition);
     ScaleRot(pos);
     Invalidate();
   }
@@ -260,41 +229,24 @@ void __fastcall TDiscReel::SetInverted(bool Value)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TDiscReel::SetReversed(bool Value)
-{
-  if ( Value != FReversed ) {
-    FReversed = Value;
-    if ( !FReversed )
-      pos = FOffset + ((360 * FPosition)/FSteps);
-    else
-      pos = FOffset + ((360 * (FSteps - FPosition))/FSteps);
-    ScaleRot(pos);
-    Invalidate();
-  }
-}
-//---------------------------------------------------------------------------
 
 void __fastcall TDiscReel::SetSrc(Graphics::TBitmap *ptr)
 {
   FSrc->Assign(ptr);
   FSrc2->Assign(ptr);
-  if ( FSrc->Width && FSrc->Height )
-    SetAlpha(FSrc, *FSrc->PixelPtr[0][0]);
+  SetAlpha(FSrc, *FSrc->PixelPtr[0][0]);
   Dst->Width = FSrc->Width;
   Dst->Height = FSrc->Height;
   mask->Width = FSrc->Width;
   mask->Height = FSrc->Height;
-//  onlist->Width = FSrc->Width;
-//  onlist->Height = FSrc->Height;
+  onlist->Width = FSrc->Width;
+  onlist->Height = FSrc->Height;
   bg->Width = FSrc->Width;
   bg->Height = FSrc->Height;
   bg->Canvas->CopyMode = cmSrcPaint;
   bg->Canvas->Brush->Color = clBlack;
-  bg2->Width = FSrc->Width;
-  bg2->Height = FSrc->Height;
-//  pos = FOffset + ((360 * FPosition)/FSteps);
-//  ScaleRot(pos);
-//  ScaleRot(0);
+
+  ScaleRot(0);
   Draw();
   DoLamps();
   Invalidate();
@@ -305,8 +257,7 @@ void __fastcall TDiscReel::SetOverlay(Graphics::TBitmap *ptr)
 {
   FOverlay->Assign(ptr);
   FOverlay2->Assign(ptr);
-  if ( FOverlay->Width && FOverlay->Height )
-    SetAlpha(FOverlay, *FOverlay->PixelPtr[0][0]);
+  SetAlpha(FOverlay, *FOverlay->PixelPtr[0][0]);
   Invalidate();
 }
 //---------------------------------------------------------------------------
@@ -351,7 +302,7 @@ TAffineTransformation *T;
     // move the origin to a center for scaling and rotation
     T->Translate(-SrcR / 2, -SrcB / 2);
     T->Rotate(0, 0, Alpha);
-//    Alpha = Alpha * 3.14159265358979 / 180;
+    Alpha = Alpha * 3.14159265358979 / 180;
 
 
     // move the origin back
@@ -381,19 +332,17 @@ int msk = 1;
 //  bg->Canvas->CopyMode = cmSrcPaint;
 //  bg->Canvas->Brush->Color = clBlack;
   bg->Canvas->FillRect(Rect(0,0,mask->Width,mask->Height));
-  bg2->Clear();
 //  bg->Canvas->Brush->Color = background;
 //  bg->Canvas->Ellipse(Rect(dix-FOuterH,diy-FOuterH,dix+FOuterH,diy+FOuterH));
 //  mask->FillRect(0,0,mask->Width,mask->Height, clBlack32);
   for ( int i = 0; i < (FStops * 2); i++ ) {
-    if ( (FState & msk ) && on[i] ) {
-//      onlist->GetBitmap(i, ptr);
-//      bg->Canvas->Draw(0,0, ptr);
-      bg2->Draw(0,0,on[i]);
+    if ( (FState & msk ) && i < onlist->Count ) {
+      onlist->GetBitmap(i, ptr);
+      bg->Canvas->Draw(0,0, ptr);
     }
     msk <<= 1;
   }
-  mask->Draw(0,0,bg2);
+  mask->Assign(bg);
 //  SetAlpha( mask, clBlack32);
   delete ptr;
 //  delete bg;
@@ -423,9 +372,8 @@ float start;
 int dix, diy;
 Graphics::TBitmap *ptr = new Graphics::TBitmap();
 Graphics::TBitmap *ptr2 = new Graphics::TBitmap();
-TBitmap32 *new_ptr;
 
-//  onlist->Clear();
+  onlist->Clear();
   ptr->Width = FSrc->Width;
   ptr->Height = FSrc->Height;
   ptr2->Width = FSrc->Width;
@@ -435,12 +383,7 @@ TBitmap32 *new_ptr;
   diy = FSrc->Height/2;
   ptr->Canvas->Pen->Width = FOutline;
   ptr->Canvas->FillRect(Rect(0,0,ptr->Width,ptr->Height));
-  for ( int i = 0; i < 40; i++ ) {
-    if ( on[i] ) {
-      delete on[i];
-      on[i] = NULL;
-    }
-  }
+
   start = ((FLampOffset * 2 * M_PI)/360) + ((M_PI/(FStops*2)) * 2);
   for ( loop = 0; loop < FStops; loop++ ) {
     x = dix + (sin(start) * dix);
@@ -462,14 +405,7 @@ TBitmap32 *new_ptr;
     ptr2->Canvas->StretchDraw(rect, FLampMask);
     ptr->Canvas->CopyMode = cmSrcAnd;
     ptr->Canvas->Draw(0,0,ptr2);
-    new_ptr = new TBitmap32();
-    new_ptr->DrawMode = dmBlend;
-    new_ptr->Width = FSrc->Width;
-    new_ptr->Height = FSrc->Height;
-    new_ptr->Assign(ptr);
-    SetAlpha(new_ptr, clBlack);
-    on[loop] = new_ptr;
-//    onlist->Add(ptr,NULL);
+    onlist->Add(ptr,NULL);
     start += (M_PI/(FStops/2));
   }
   if ( FInnerH ) {
@@ -494,14 +430,8 @@ TBitmap32 *new_ptr;
       ptr2->Canvas->StretchDraw(rect, FLampMask);
       ptr->Canvas->CopyMode = cmSrcAnd;
       ptr->Canvas->Draw(0,0,ptr2);
-      new_ptr = new TBitmap32();
-      new_ptr->DrawMode = dmBlend;
-      new_ptr->Width = FSrc->Width;
-      new_ptr->Height = FSrc->Height;
-      new_ptr->Assign(ptr);
-      SetAlpha(new_ptr, clBlack);
-      on[FStops + loop] = new_ptr;
-//      onlist->Add(ptr,NULL);
+      onlist->Add(ptr,NULL);
+
       start += (M_PI/(FStops/2));
     }
   }

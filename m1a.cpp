@@ -10,7 +10,9 @@
 #include "debug.h"
 #include "iomonitor.h"
 #include "m1a.h"
+#include "diag.h"
 #include "shared.h"
+
 
 extern Byte lookup[8][256];
 extern char buffer[];
@@ -33,46 +35,31 @@ __fastcall TM1A::TM1A(String AGame, String AGamePath, TStringList *AROM_list)
 	: TSystem(AGame, AGamePath, AROM_list)
 {
   board_type = MAYGAY_M1A;
-  MainDebug->SetProcess(this,board_type);
-  board.parent = this;
-//  Suspended = false;
+  MainDebug->SetProcess(this,1);
+  board.setparent(this);
+  Suspended = false;
 }
 //---------------------------------------------------------------------------
 void __fastcall TM1A::Run()
 {
-int cycles = 0;
+int cycles;
 
   SetReels(&board.reel, NBR_REELS, 7);
   CreateAutoLamp();
 
   while ( !Terminated ) {
-    board.execute();
-    cycles += 2;
+    cycles += board.execute();
     if ( cycles > Speed ) {
       Sleep(1);
-//      do_bitmap();
       cycles = 0;
     }
   }
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TM1A::Run2()
+void M1A::setparent(TM1A *Aparent)
 {
-int cycles = 0;
-
-  SetReels(&board.reel, NBR_REELS, 7);
-  CreateAutoLamp();
-
-  while ( !Terminated ) {
-    board.execute();
-    cycles += 2;
-    if ( cycles > Speed ) {
-      for ( int i = 0; i < 1500000; i++ )
-        ;
-      cycles = 0;
-    }
-  }
+  parent = Aparent;
 }
 //---------------------------------------------------------------------------
 
@@ -133,8 +120,6 @@ void __fastcall TM1A::hard_reset(void)
   board.meter.reset();
   board.display.reset();
   board.duart.reset();
-  board.yamaha.reset();
-  board.gi.reset();
   board.hoppr.reset();
   board.ramen = 0;
   board.alarmen = 0;
@@ -182,44 +167,14 @@ int M1A::execute(void)
               busy = false;
           }
         }
-//        if ( (refresh % 30000) == 0 ) {
-//          parent->do_bitmap();
-//        }
         if ( (refresh % 1000) == 0 ) {
-          if ( wdog ) {
-            wdog--;
-            if ( !wdog ) {
-              parent->hard_reset();
-              break;
-            }
-          }
           seg7.update();
           hoppr.update();
-//          if ( meter.update() )
-//            parent->do_meter();
-          if ( cointimer ) {
-            cointimer--;
-            if ( cointimer == 15 ) {
-              matrix[0] &= ~coinTag;
-            }
-          }
-        }
-        if ( parent->reeltimer ) {
-          parent->reeltimer--;
-          if ( !parent->reeltimer )
-            parent->do_reel();
+          if ( meter.update() )
+            parent->do_meter();
         }
         parent->sts = ++parent->sts % TRACE_SIZE;
-        if ( pc.w.l < 0x2000 )
-          parent->trace[parent->sts].pc = pc.w.l;
-        else if ( pc.w.l >= 0x2800 ) {
-          if ( !srsel )
-            parent->trace[parent->sts].pc = pc.w.l;
-          else if ( pc.w.l >= 0xc400 + 0xd00 )
-            parent->trace[parent->sts].pc = pc.w.l;
-          else
-            parent->trace[parent->sts].pc = pc.w.l + 0x10000;
-        }
+        parent->trace[parent->sts].pc = pc.w.l + page * 0x10000;
         cycles = mc6809::execute();
         parent->Total_cycles += cycles;
         vmmctr += cycles;
@@ -252,7 +207,7 @@ int M1A::execute(void)
         parent->trace[parent->sts].y  = y.w.l;
         parent->trace[parent->sts].u  = u.w.l;
         parent->trace[parent->sts].s  = s.w.l;
-        if ( parent->state == MS_READ_BP )
+        if ( parent->state == 2 )
           break;
 	    if ( do_nmi ) {
           irq_state[M6809_NMI_LINE] = M6809_ASSERT_LINE;
@@ -267,20 +222,11 @@ int M1A::execute(void)
 		  interrupt();
         }
         if ( pc.w.l == parent->bp )
-          parent->state = MS_READ_BP;
+          parent->state = 2;
         break;
       case MS_STEPPING:
         parent->sts = ++parent->sts % TRACE_SIZE;
-        if ( pc.w.l < 0x2000 )
-          parent->trace[parent->sts].pc = pc.w.l;
-        else if ( pc.w.l >= 0x2800 ) {
-          if ( !srsel )
-            parent->trace[parent->sts].pc = pc.w.l;
-          else if ( pc.w.l >= 0xc400 + 0xd00 )
-            parent->trace[parent->sts].pc = pc.w.l;
-          else
-            parent->trace[parent->sts].pc = pc.w.l + 0x10000;
-        }
+        parent->trace[parent->sts].pc = pc.w.l + page * 0x10000;
 	    cycles = mc6809::execute();
         duart.tick(cycles);
         parent->Total_cycles += cycles;
@@ -299,7 +245,7 @@ int M1A::execute(void)
       case MS_EXECUTE_BP:
         parent->do_debug();
         MainDebug->Halt();
-        parent->state = MS_HALTED;
+        parent->state = 10;
         break;
       case MS_RESET:
         parent->hard_reset();
@@ -326,14 +272,14 @@ Word pos;
 Byte old_page;
 char args[50];
 
-//  old_page = board.page;
+  old_page = board.page;
   MainDebug->Code->Items->Clear();
   pos = sts + 1;
   for ( count = 0; count < TRACE_SIZE; count++ ) {
     addr = trace[pos].pc;
-//    board.page = (addr & 0x30000) >> 16;
-//    addr &= 0xFFFF;
-    board.dasm( addr, 0, buffer);
+    board.page = (addr & 0x30000) >> 16;
+    addr &= 0xFFFF;
+    board.dasm( addr, buffer);
     strncat( buffer, "                                        ", 40 - strlen(buffer));
     sprintf( args, "   %02x %02x %04x %04x %04X %04X",
              trace[pos].a, trace[pos].b,trace[pos].x,trace[pos].y,trace[pos].u,trace[pos].s);
@@ -341,7 +287,8 @@ char args[50];
     MainDebug->Code->Items->Add(buffer);
     pos = ( pos + 1 ) % TRACE_SIZE;
   }
-//  board.page = old_page;
+
+  board.page = old_page;
 
 }
 //---------------------------------------------------------------------------
@@ -355,13 +302,11 @@ Byte		ret = 0;
   else if ( addr >= 0x2800 ) {
     if ( !srsel )
       ret = memory[addr];
-//    else if ( addr >= 0xc400 + 0xd00 )
-//      ret = memory[addr];
-    else if ( addr >= 0xe000 )
+    else if ( addr >= 0xc400 + 0xd00 )
       ret = memory[addr];
     else
       ret = memory[addr + 0x10000];
-  } else {
+  } else
 	switch ( addr & 0xfff0 ) {
         case 0x2000: // RDS 0
           break;
@@ -370,19 +315,10 @@ Byte		ret = 0;
         case 0x2020: // RDS 2
           break;
         case 0x2030: // 8279
-          if ( (Hoppers & 0x50) != 0x50 ) {
-            if ( hoppr.opto() ) {
-              if ( (Hoppers & 0x50) == 0x40 )
-                matrix[3] &= ~0x80;
-              else
-                matrix[3] &= ~0x14;
-            } else {
-              if ( (Hoppers & 0x50) == 0x40 )
-                matrix[3] |= 0x80;
-              else
-                matrix[3] |= 0x14;
-            }
-          }
+          if ( hoppr.opto() )
+            matrix[3] &= ~0x80;
+          else
+            matrix[3] |= 0x80;
           ret = io1.read(addr & 1, true);
           break;
         case 0x2040: // 8051
@@ -451,16 +387,15 @@ Byte		ret = 0;
           break;
         default:
           if ( parent->errors )
-            parent->state = MS_EXECUTE_BP;
+            parent->state = 4;
         break;
 	}
-  }
   if ( (addr & parent->read_mask) == parent->read_bp ) {
     if ( (ret & parent->read_value_mask) == parent->read_value_bp ) {
       parent->read_addr = addr;
       parent->read_value = ret;
       if ( parent->readbp )
-        parent->state = MS_READ_BP;
+        parent->state = 2;
     }
   }
 
@@ -472,15 +407,13 @@ void M1A::write(Word addr, Byte x)
 {
     if ( addr < 0x2000 )
       memory[addr] = x;
-    else {
+    else
 	  switch ( addr & 0xfff0 ) {
         case 0x2000: // Reel 1 & 2
           reel.writex(x);
           if ( reel.changed[0] || reel.changed[1] ) {
             if ( MonitorActive )
               IOMonitor->UpdateReel1(0, reel.reels[0].pos, reel.reels[1].pos);
-//            if ( !parent->reeltimer )
-//              parent->reeltimer = 50;
             parent->do_reel();
           }
           break;
@@ -489,8 +422,6 @@ void M1A::write(Word addr, Byte x)
           if ( reel.changed[2] || reel.changed[3] ) {
             if ( MonitorActive )
               IOMonitor->UpdateReel2(0, reel.reels[2].pos, reel.reels[3].pos);
-//            if ( !parent->reeltimer )
-//              parent->reeltimer = 50;
             parent->do_reel();
           }
           break;
@@ -499,8 +430,6 @@ void M1A::write(Word addr, Byte x)
           if ( reel.changed[4] || reel.changed[5] ) {
             if ( MonitorActive )
               IOMonitor->UpdateReel3(0, reel.reels[4].pos, reel.reels[5].pos);
-//            if ( !parent->reeltimer )
-//              parent->reeltimer = 50;
             parent->do_reel();
           }
           break;
@@ -524,29 +453,22 @@ void M1A::write(Word addr, Byte x)
           break;
 		case 0x2070: // 68681
           duart.write( addr & 0xf, x);
-          if ( duart.op_changed & 0x30 ) {
-            if ( (Hoppers & 0x50) == 0x40 )
-              hoppr.enable(duart.op & 0x10, duart.op & 0x20, 0);
-          }
+          if ( duart.op_changed & 0x30 )
+            hoppr.enable(duart.op & 0x10, duart.op & 0x20, 0);
           break;
         case 0x2080: // 68681 IntAck
           break;
         case 0x2090: // PSG
           gi.write_data(x, 1, 1, addr & 1);
-          if ( gi.porta_changed ) {
-            if ( (gi.porta_changed & 0x44) && ((Hoppers & 0x50) == 0x10) ) {
-              hoppr.enable(gi.porta & 0x40, gi.porta & 0x4, 1);
-            }
-            if ( meter.write(gi.porta) )
-              parent->do_meter();
-          }
+          if ( gi.porta_changed )
+            meter.write(gi.porta);
           break;
         case 0x20a0: // PIA
           pia.write( addr & 0x3, x);
-          if ( pia.ora_changed & 0x70 ) {
-            display.write_all(pia.ora & 0x40, pia.ora & 0x20, pia.ora & 0x10);
-            if ( display.display_changed || display.intensity_changed )
-              parent->do_display();
+            if ( pia.ora_changed & 0x70 ) {
+              display.write_all(pia.ora & 0x40, pia.ora & 0x20, pia.ora & 0x10);
+              if ( display.display_changed || display.intensity_changed )
+                parent->do_display();
           }
           if ( pia.orb_changed ) {
             triac.write(pia.orb);
@@ -575,8 +497,7 @@ void M1A::write(Word addr, Byte x)
               psurelay = x & 1;
               break;
             case 5: // WDog
-              wdog = 50;
-//              wdog = x & 1;
+              wdog = x & 1;
               break;
             case 6: // Srsel
               srsel = x & 1;
@@ -619,16 +540,15 @@ void M1A::write(Word addr, Byte x)
           break;
 	  default:
         if ( parent->errors )
-          parent->state = MS_EXECUTE_BP;
+          parent->state = 4;
 		break;
 	}
-  }
   if ( (addr & parent->write_mask) == parent->write_bp ) {
     if ((x & parent->write_value_mask) == parent->write_value_bp ) {
       parent->write_addr = addr;
       parent->write_value = x;
       if ( parent->writebp )
-        parent->state = MS_WRITE_BP;
+        parent->state = 3;
     }
   }
 }
@@ -714,7 +634,7 @@ void __fastcall TM1A::setmemory(int address, Byte value)
 //---------------------------------------------------------------------------
 int __fastcall TM1A::dasm(int pc, char *buffer)
 {
-  return board.dasm(pc,0,buffer);
+  return board.dasm(pc,buffer);
 }
 //---------------------------------------------------------------------------
 void __fastcall TM1A::ClearRAM(void)

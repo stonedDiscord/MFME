@@ -7,18 +7,17 @@
 
 //---------------------------------------------------------------------------
 
-System::Byte matrix[16];
-System::Byte Character[72];
+Byte matrix[16];
+Byte Character[72];
 bool HasSampledSound;
 bool CharLoaded;
 bool loading;
-System::Byte Stake;
-System::Byte Jackpot;
-System::Byte Percent;
+Byte Stake;
+Byte Jackpot;
+Byte Percent;
 int M1SampType;
 int Speed;
 int Speed2;
-int Throttle;
 int CharAddr;
 int Hopper_Type;
 int Extender_Type;
@@ -31,7 +30,6 @@ int Char_Type;
 int LVD_Type;
 int DoorSwitch;
 int CashSwitch;
-int RefillSwitch;
 int MPU3_AUX;
 int TotalIn;
 int TotalOut;
@@ -47,7 +45,8 @@ int ReelLamp2;
 int Auxinvert;
 int DoorInvert;
 int IRQType;
-int Rotary;
+int HopperMPU5;
+int RotaryMPS2;
 int TotalInTriacMult[10];
 int TotalOutTriacMult[10];
 int TotalInMeterMult[10];
@@ -59,16 +58,14 @@ int TriacSense;
 int MeterMask;
 int TriacMask;
 int SampleFreq;
-int SYS5_SND;
-int MPU4_TYPE;
 bool MonitorActive;
 bool NoSound;
-System::Byte DIP1;
-System::Byte DIP2;
-System::Byte DIP3;
-System::Byte PCkey;
-System::Byte STkey;
-System::Byte JPkey;
+Byte DIP1;
+Byte DIP2;
+Byte DIP3;
+Byte PCkey;
+Byte STkey;
+Byte JPkey;
 int Hoppers;
 int MechType;
 int SampleRate;
@@ -79,20 +76,15 @@ int coinTag;
 char SEC_Strings[31][8];
 int SEC_Counters[31];
 char GameName[101];
-char RealName[101];
 char GameVersion[8];
 struct sys80_io sys80io[512];
-//int jump_lo;
-//int jump_hi;
-int CursorX;
-int CursorY;
 
 //---------------------------------------------------------------------------
-System::Byte StrToBin(char * s)
+Byte StrToBin(char * s)
 {
-System::Byte value;
+Byte value;
 char *ch_ptr;
-System::Byte mask;
+Byte mask;
 
   value = 0;
   mask = 1;

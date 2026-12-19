@@ -42,7 +42,6 @@ private:
   TRect rects[3];
   int FBWidth;
   int FReel;
-  int FPosition2;
   Graphics::TBitmap *FMask;
   Graphics::TBitmap *FBackground;
   Graphics::TBitmap *dest;
@@ -103,7 +102,7 @@ __published:
   __property int Darkness = { read = FDarkness, write = SetDarkness, default = 50 };
   __property int Stops = { read = FStops, write = SetStops, default = 16 };
   __property bool ReelLamps = { read = FLamps, write = SetReelLamps, default = false };
-  __property int Position = { read = FPosition2, write = SetPosition, default = 0 };
+  __property int Position = { read = FPosition, write = SetPosition, default = 0 };
   __property int View = { read = FView, write = SetView, default = 3 };
   __property bool WinLine = { read = FWinLine, write = SetLine, default = true };
   __property int WinLineWidth = { read = FWinLineWidth, write = SetLineWidth, default = 1 };

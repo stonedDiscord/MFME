@@ -7,30 +7,30 @@
 #include "machdep.h"
 #include "mc6800.h"
 
-#define	pPPC	ppc
-#define pPC 	pc
-#define pS		s
-#define pX		x
-#define pD		d
+#define	pPPC	m6800.ppc
+#define pPC 	m6800.pc
+#define pS		m6800.s
+#define pX		m6800.x
+#define pD		m6800.d
 
-#define PC		pc.w.l
-#define PCD		pc.d
-#define S		s.w.l
-#define SD		s.d
-#define X		x.w.l
-#define D		d.w.l
-#define A		d.b.h
-#define B		d.b.l
-#define CC		cc
+#define PC		m6800.pc.w.l
+#define PCD		m6800.pc.d
+#define S		m6800.s.w.l
+#define SD		m6800.s.d
+#define X		m6800.x.w.l
+#define D		m6800.d.w.l
+#define A		m6800.d.b.h
+#define B		m6800.d.b.l
+#define CC		m6800.cc
 
-#define CT		counter.w.l
-#define CTH		counter.w.h
-#define CTD		counter.d
-#define OC		output_compare.w.l
-#define OCH		output_compare.w.h
-#define OCD		output_compare.d
-#define TOH		timer_over.w.l
-#define TOD		timer_over.d
+#define CT		m6800.counter.w.l
+#define CTH		m6800.counter.w.h
+#define CTD		m6800.counter.d
+#define OC		m6800.output_compare.w.l
+#define OCH		m6800.output_compare.w.h
+#define OCD		m6800.output_compare.d
+#define TOH		m6800.timer_over.w.l
+#define TOD		m6800.timer_over.d
 
 static PAIR ea; 		/* effective address */
 #define EAD ea.d
@@ -43,10 +43,10 @@ int m6800_ICount=50000;
 static UINT32 timer_next;
 
 /* DS -- THESE ARE RE-DEFINED IN h TO RAM, ROM or FUNCTIONS IN cpuintrf.c */
-#define RM(Addr)		read2(Addr)
-#define WM(Addr,Value)	write2(Addr,Value)
-#define M_RDOP(Addr)		read2(Addr)
-#define M_RDOP_ARG(Addr)	read2(Addr)
+#define RM(Addr)		read(Addr)
+#define WM(Addr,Value)	write(Addr,Value)
+#define M_RDOP(Addr)		read(Addr)
+#define M_RDOP_ARG(Addr)	read(Addr)
 
 /* macros to access memory */
 #define IMMBYTE(b)	b = M_RDOP_ARG(PCD); PC++
@@ -58,7 +58,7 @@ static UINT32 timer_next;
 #define PULLWORD(w) S++; w.d = RM(SD)<<8; S++; w.d |= RM(SD)
 
 #define MODIFIED_tcsr {	\
-	irq2 = (tcsr&(tcsr<<3))&(TCSR_ICF|TCSR_OCF|TCSR_TOF); \
+	m6800.irq2 = (m6800.tcsr&(m6800.tcsr<<3))&(TCSR_ICF|TCSR_OCF|TCSR_TOF); \
 }
 
 #define SET_TIMRE_EVENT {					\
@@ -88,19 +88,19 @@ static UINT32 timer_next;
 
 /* check IRQ2 (internal irq) */
 #define CHECK_IRQ2 {											\
-	if(irq2&(TCSR_ICF|TCSR_OCF|TCSR_TOF))					\
+	if(m6800.irq2&(TCSR_ICF|TCSR_OCF|TCSR_TOF))					\
 	{															\
-		if(irq2&TCSR_ICF)									\
+		if(m6800.irq2&TCSR_ICF)									\
 		{														\
 			TAKE_ICI;											\
-			if( irq_callback )							\
-				(void)(*irq_callback)(M6800_TIN_LINE);	\
+			if( m6800.irq_callback )							\
+				(void)(*m6800.irq_callback)(M6800_TIN_LINE);	\
 		}														\
-		else if(irq2&TCSR_OCF)							\
+		else if(m6800.irq2&TCSR_OCF)							\
 		{														\
 			TAKE_OCI;											\
 		}														\
-		else if(irq2&TCSR_TOF)							\
+		else if(m6800.irq2&TCSR_TOF)							\
 		{														\
 			TAKE_TOI;											\
 		}														\
@@ -113,19 +113,19 @@ static UINT32 timer_next;
 	pPPC = pPC; 							\
 	ireg=M_RDOP(PCD);						\
 	PC++;									\
-	(*insn[ireg])();					\
-	INCREMENT_COUNTER(cycles[ireg]);	\
+	(*m6800.insn[ireg])();					\
+	INCREMENT_COUNTER(m6800.cycles[ireg]);	\
 }
 
 /* check the IRQ lines for pending interrupts */
 #define CHECK_IRQ_LINES() {										\
 	if( !(CC & 0x10) )											\
 	{															\
-		if( irq_state[M6800_IRQ_LINE] != M6800_CLEAR_LINE )		\
+		if( m6800.irq_state[M6800_IRQ_LINE] != M6800_CLEAR_LINE )		\
 		{	/* stanadrd IRQ */									\
 			ENTER_INTERRUPT(0xfff8);		\
-			if( irq_callback )							\
-				(void)(*irq_callback)(M6800_IRQ_LINE);	\
+			if( m6800.irq_callback )							\
+				(void)(*m6800.irq_callback)(M6800_IRQ_LINE);	\
 		}														\
 		else													\
 			CHECK_IRQ2;											\
@@ -227,7 +227,7 @@ static const UINT8 flags8d[256]= /* decrement */
 #define SEI CC|=0x10
 #define CLI CC&=~0x10
 
-/* mnemonics for the Timer Control and Status Register bits */
+/* mnemonicos for the Timer Control and Status Register bits */
 #define TCSR_OLVL 0x01
 #define TCSR_IEDG 0x02
 #define TCSR_ETOI 0x04
@@ -239,7 +239,7 @@ static const UINT8 flags8d[256]= /* decrement */
 
 #define INCREMENT_COUNTER(amount)	\
 {									\
-	m6800_ICount += amount;			\
+	m6800_ICount -= amount;			\
 	CTD += amount;					\
 	if( CTD >= timer_next)			\
 		check_timer_event();		\
@@ -665,13 +665,13 @@ void mc6800::ins (void)
 /* $32 PULA inherent ----- */
 void mc6800::pula (void)
 {
-	PULLBYTE(d.b.h);
+	PULLBYTE(m6800.d.b.h);
 }
 
 /* $33 PULB inherent ----- */
 void mc6800::pulb (void)
 {
-	PULLBYTE(d.b.l);
+	PULLBYTE(m6800.d.b.l);
 }
 
 /* $34 DES inherent ----- */
@@ -689,13 +689,13 @@ void mc6800::txs (void)
 /* $36 PSHA inherent ----- */
 void mc6800::psha (void)
 {
-	PUSHBYTE(d.b.h);
+	PUSHBYTE(m6800.d.b.h);
 }
 
 /* $37 PSHB inherent ----- */
 void mc6800::pshb (void)
 {
-	PUSHBYTE(d.b.l);
+	PUSHBYTE(m6800.d.b.l);
 }
 
 /* $38 PULX inherent ----- */
@@ -751,14 +751,14 @@ void mc6800::wai( void )
 	 * WAI stacks the entire machine state on the
 	 * hardware stack, then waits for an interrupt.
 	 */
-	wai_state |= M6808_WAI;
+	m6800.wai_state |= M6808_WAI;
 	PUSHWORD(pPC);
 	PUSHWORD(pX);
 	PUSHBYTE(A);
 	PUSHBYTE(B);
 	PUSHBYTE(CC);
 	CHECK_IRQ_LINES();
-	if (wai_state & M6808_WAI) EAT_CYCLES;
+	if (m6800.wai_state & M6808_WAI) EAT_CYCLES;
 }
 
 /* $3f SWI absolute indirect ----- */
@@ -1292,13 +1292,13 @@ void mc6800::sbca_im( void )
 /* $83 SUBD immediate -**** */
 void mc6800::subd_im( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	IMMWORD(b);
-	dst = D;
-	r = dst - b.d;
+	d = D;
+	r = d - b.d;
 	CLR_NZVC;
-	SET_FLAGS16(dst,b.d,r);
+	SET_FLAGS16(d,b.d,r);
 	D = r;
 }
 
@@ -1370,24 +1370,24 @@ void mc6800::adda_im( void )
 /* $8c CMPX immediate -***- */
 void mc6800::cmpx_im( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	IMMWORD(b);
-	dst = X;
-	r = dst - b.d;
+	d = X;
+	r = d - b.d;
 	CLR_NZV;
-	SET_NZ16(r); SET_V16(dst,b.d,r);
+	SET_NZ16(r); SET_V16(d,b.d,r);
 }
 
 /* $8c CPX immediate -**** (6803) */
 void mc6800::cpx_im( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	IMMWORD(b);
-	dst = X;
-	r = dst - b.d;
-	CLR_NZVC; SET_FLAGS16(dst,b.d,r);
+	d = X;
+	r = d - b.d;
+	CLR_NZVC; SET_FLAGS16(d,b.d,r);
 }
 
 
@@ -1404,7 +1404,7 @@ void mc6800::bsr( void )
 /* $8e LDS immediate -**0- */
 void mc6800::lds_im( void )
 {
-	IMMWORD(s);
+	IMMWORD(m6800.s);
 	CLR_NZV;
 	SET_NZ16(S);
 }
@@ -1415,7 +1415,7 @@ void mc6800::sts_im( void )
 	CLR_NZV;
 	SET_NZ16(S);
 	IMM16;
-	WM16(EAD,&s);
+	WM16(EAD,&m6800.s);
 }
 
 /* $90 SUBA direct ?**** */
@@ -1447,13 +1447,13 @@ void mc6800::sbca_di( void )
 /* $93 SUBD direct -**** */
 void mc6800::subd_di( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	DIRWORD(b);
-	dst = D;
-	r = dst - b.d;
+	d = D;
+	r = d - b.d;
 	CLR_NZVC;
-	SET_FLAGS16(dst,b.d,r);
+	SET_FLAGS16(d,b.d,r);
 	D=r;
 }
 
@@ -1524,24 +1524,24 @@ void mc6800::adda_di( void )
 /* $9c CMPX direct -***- */
 void mc6800::cmpx_di( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	DIRWORD(b);
-	dst = X;
-	r = dst - b.d;
+	d = X;
+	r = d - b.d;
 	CLR_NZV;
-	SET_NZ16(r); SET_V16(dst,b.d,r);
+	SET_NZ16(r); SET_V16(d,b.d,r);
 }
 
 /* $9c CPX direct -**** (6803) */
 void mc6800::cpx_di( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	DIRWORD(b);
-	dst = X;
-	r = dst - b.d;
-	CLR_NZVC; SET_FLAGS16(dst,b.d,r);
+	d = X;
+	r = d - b.d;
+	CLR_NZVC; SET_FLAGS16(d,b.d,r);
 }
 
 /* $9d JSR direct ----- */
@@ -1556,7 +1556,7 @@ void mc6800::jsr_di( void )
 /* $9e LDS direct -**0- */
 void mc6800::lds_di( void )
 {
-	DIRWORD(s);
+	DIRWORD(m6800.s);
 	CLR_NZV;
 	SET_NZ16(S);
 }
@@ -1567,7 +1567,7 @@ void mc6800::sts_di( void )
 	CLR_NZV;
 	SET_NZ16(S);
 	DIRECT;
-	WM16(EAD,&s);
+	WM16(EAD,&m6800.s);
 }
 
 /* $a0 SUBA indexed ?**** */
@@ -1599,13 +1599,13 @@ void mc6800::sbca_ix( void )
 /* $a3 SUBD indexed -**** */
 void mc6800::subd_ix( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	IDXWORD(b);
-	dst = D;
-	r = dst - b.d;
+	d = D;
+	r = d - b.d;
 	CLR_NZVC;
-	SET_FLAGS16(dst,b.d,r);
+	SET_FLAGS16(d,b.d,r);
 	D = r;
 }
 
@@ -1676,24 +1676,24 @@ void mc6800::adda_ix( void )
 /* $ac CMPX indexed -***- */
 void mc6800::cmpx_ix( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	IDXWORD(b);
-	dst = X;
-	r = dst - b.d;
+	d = X;
+	r = d - b.d;
 	CLR_NZV;
-	SET_NZ16(r); SET_V16(dst,b.d,r);
+	SET_NZ16(r); SET_V16(d,b.d,r);
 }
 
 /* $ac CPX indexed -**** (6803)*/
 void mc6800::cpx_ix( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	IDXWORD(b);
-	dst = X;
-	r = dst - b.d;
-	CLR_NZVC; SET_FLAGS16(dst,b.d,r);
+	d = X;
+	r = d - b.d;
+	CLR_NZVC; SET_FLAGS16(d,b.d,r);
 }
 
 /* $ad JSR indexed ----- */
@@ -1708,7 +1708,7 @@ void mc6800::jsr_ix( void )
 /* $ae LDS indexed -**0- */
 void mc6800::lds_ix( void )
 {
-	IDXWORD(s);
+	IDXWORD(m6800.s);
 	CLR_NZV;
 	SET_NZ16(S);
 }
@@ -1719,7 +1719,7 @@ void mc6800::sts_ix( void )
 	CLR_NZV;
 	SET_NZ16(S);
 	INDEXED;
-	WM16(EAD,&s);
+	WM16(EAD,&m6800.s);
 }
 
 /* $b0 SUBA extended ?**** */
@@ -1751,13 +1751,13 @@ void mc6800::sbca_ex( void )
 /* $b3 SUBD extended -**** */
 void mc6800::subd_ex( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	EXTWORD(b);
-	dst = D;
-	r = dst - b.d;
+	d = D;
+	r = d - b.d;
 	CLR_NZVC;
-	SET_FLAGS16(dst,b.d,r);
+	SET_FLAGS16(d,b.d,r);
 	D=r;
 }
 
@@ -1828,24 +1828,24 @@ void mc6800::adda_ex( void )
 /* $bc CMPX extended -***- */
 void mc6800::cmpx_ex( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	EXTWORD(b);
-	dst = X;
-	r = dst - b.d;
+	d = X;
+	r = d - b.d;
 	CLR_NZV;
-	SET_NZ16(r); SET_V16(dst,b.d,r);
+	SET_NZ16(r); SET_V16(d,b.d,r);
 }
 
 /* $bc CPX extended -**** (6803) */
 void mc6800::cpx_ex( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	EXTWORD(b);
-	dst = X;
-	r = dst - b.d;
-	CLR_NZVC; SET_FLAGS16(dst,b.d,r);
+	d = X;
+	r = d - b.d;
+	CLR_NZVC; SET_FLAGS16(d,b.d,r);
 }
 
 /* $bd JSR extended ----- */
@@ -1860,7 +1860,7 @@ void mc6800::jsr_ex( void )
 /* $be LDS extended -**0- */
 void mc6800::lds_ex( void )
 {
-	EXTWORD(s);
+	EXTWORD(m6800.s);
 	CLR_NZV;
 	SET_NZ16(S);
 }
@@ -1871,7 +1871,7 @@ void mc6800::sts_ex( void )
 	CLR_NZV;
 	SET_NZ16(S);
 	EXTENDED;
-	WM16(EAD,&s);
+	WM16(EAD,&m6800.s);
 }
 
 /* $c0 SUBB immediate ?**** */
@@ -1903,13 +1903,13 @@ void mc6800::sbcb_im( void )
 /* $c3 ADDD immediate -**** */
 void mc6800::addd_im( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	IMMWORD(b);
-	dst = D;
-	r = dst + b.d;
+	d = D;
+	r = d + b.d;
 	CLR_NZVC;
-	SET_FLAGS16(dst,b.d,r);
+	SET_FLAGS16(d,b.d,r);
 	D = r;
 }
 
@@ -1981,7 +1981,7 @@ void mc6800::addb_im( void )
 /* $CC LDD immediate -**0- */
 void mc6800::ldd_im( void )
 {
-	IMMWORD(d);
+	IMMWORD(m6800.d);
 	CLR_NZV;
 	SET_NZ16(D);
 }
@@ -1993,13 +1993,13 @@ void mc6800::std_im( void )
 	IMM16;
 	CLR_NZV;
 	SET_NZ16(D);
-	WM16(EAD,&d);
+	WM16(EAD,&m6800.d);
 }
 
 /* $ce LDX immediate -**0- */
 void mc6800::ldx_im( void )
 {
-	IMMWORD(x);
+	IMMWORD(m6800.x);
 	CLR_NZV;
 	SET_NZ16(X);
 }
@@ -2010,7 +2010,7 @@ void mc6800::stx_im( void )
 	CLR_NZV;
 	SET_NZ16(X);
 	IMM16;
-	WM16(EAD,&x);
+	WM16(EAD,&m6800.x);
 }
 
 /* $d0 SUBB direct ?**** */
@@ -2042,13 +2042,13 @@ void mc6800::sbcb_di( void )
 /* $d3 ADDD direct -**** */
 void mc6800::addd_di( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	DIRWORD(b);
-	dst = D;
-	r = dst + b.d;
+	d = D;
+	r = d + b.d;
 	CLR_NZVC;
-	SET_FLAGS16(dst,b.d,r);
+	SET_FLAGS16(d,b.d,r);
 	D = r;
 }
 
@@ -2119,7 +2119,7 @@ void mc6800::addb_di( void )
 /* $dc LDD direct -**0- */
 void mc6800::ldd_di( void )
 {
-	DIRWORD(d);
+	DIRWORD(m6800.d);
 	CLR_NZV;
 	SET_NZ16(D);
 }
@@ -2130,13 +2130,13 @@ void mc6800::std_di( void )
 	DIRECT;
 	CLR_NZV;
 	SET_NZ16(D);
-	WM16(EAD,&d);
+	WM16(EAD,&m6800.d);
 }
 
 /* $de LDX direct -**0- */
 void mc6800::ldx_di( void )
 {
-	DIRWORD(x);
+	DIRWORD(m6800.x);
 	CLR_NZV;
 	SET_NZ16(X);
 }
@@ -2147,7 +2147,7 @@ void mc6800::stx_di( void )
 	CLR_NZV;
 	SET_NZ16(X);
 	DIRECT;
-	WM16(EAD,&x);
+	WM16(EAD,&m6800.x);
 }
 
 /* $e0 SUBB indexed ?**** */
@@ -2179,13 +2179,13 @@ void mc6800::sbcb_ix( void )
 /* $e3 ADDD indexed -**** */
 void mc6800::addd_ix( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	IDXWORD(b);
-	dst = D;
-	r = dst + b.d;
+	d = D;
+	r = d + b.d;
 	CLR_NZVC;
-	SET_FLAGS16(dst,b.d,r);
+	SET_FLAGS16(d,b.d,r);
 	D = r;
 }
 
@@ -2256,7 +2256,7 @@ void mc6800::addb_ix( void )
 /* $ec LDD indexed -**0- */
 void mc6800::ldd_ix( void )
 {
-	IDXWORD(d);
+	IDXWORD(m6800.d);
 	CLR_NZV;
 	SET_NZ16(D);
 }
@@ -2267,13 +2267,13 @@ void mc6800::std_ix( void )
 	INDEXED;
 	CLR_NZV;
 	SET_NZ16(D);
-	WM16(EAD,&d);
+	WM16(EAD,&m6800.d);
 }
 
 /* $ee LDX indexed -**0- */
 void mc6800::ldx_ix( void )
 {
-	IDXWORD(x);
+	IDXWORD(m6800.x);
 	CLR_NZV;
 	SET_NZ16(X);
 }
@@ -2284,7 +2284,7 @@ void mc6800::stx_ix( void )
 	CLR_NZV;
 	SET_NZ16(X);
 	INDEXED;
-	WM16(EAD,&x);
+	WM16(EAD,&m6800.x);
 }
 
 /* $f0 SUBB extended ?**** */
@@ -2316,13 +2316,13 @@ void mc6800::sbcb_ex( void )
 /* $f3 ADDD extended -**** */
 void mc6800::addd_ex( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	EXTWORD(b);
-	dst = D;
-	r = dst + b.d;
+	d = D;
+	r = d + b.d;
 	CLR_NZVC;
-	SET_FLAGS16(dst,b.d,r);
+	SET_FLAGS16(d,b.d,r);
 	D = r;
 }
 
@@ -2398,7 +2398,7 @@ void mc6800::addb_ex( void )
 /* $fc LDD extended -**0- */
 void mc6800::ldd_ex( void )
 {
-	EXTWORD(d);
+	EXTWORD(m6800.d);
 	CLR_NZV;
 	SET_NZ16(D);
 }
@@ -2406,13 +2406,13 @@ void mc6800::ldd_ex( void )
 /* $fc ADDX extended -****    NSC8105 only.  Flags are a guess */
 void mc6800::addx_ex( void )
 {
-	UINT32 r,dst;
+	UINT32 r,d;
 	PAIR b;
 	EXTWORD(b);
-	dst = X;
-	r = dst + b.d;
+	d = X;
+	r = d + b.d;
 	CLR_NZVC;
-	SET_FLAGS16(dst,b.d,r);
+	SET_FLAGS16(d,b.d,r);
 	X = r;
 }
 
@@ -2422,13 +2422,13 @@ void mc6800::std_ex( void )
 	EXTENDED;
 	CLR_NZV;
 	SET_NZ16(D);
-	WM16(EAD,&d);
+	WM16(EAD,&m6800.d);
 }
 
 /* $fe LDX extended -**0- */
 void mc6800::ldx_ex( void )
 {
-	EXTWORD(x);
+	EXTWORD(m6800.x);
 	CLR_NZV;
 	SET_NZ16(X);
 }
@@ -2439,7 +2439,7 @@ void mc6800::stx_ex( void )
 	CLR_NZV;
 	SET_NZ16(X);
 	EXTENDED;
-	WM16(EAD,&x);
+	WM16(EAD,&m6800.x);
 }
 
 //
@@ -2462,11 +2462,11 @@ void mc6800::WM16( UINT32 Addr, PAIR *p )
 /* IRQ enter */
 void mc6800::ENTER_INTERRUPT(UINT16 irq_vector)
 {
-	if( wai_state & (M6800_WAI|M6800_SLP) )
+	if( m6800.wai_state & (M6800_WAI|M6800_SLP) )
 	{
-		if( wai_state & M6800_WAI )
-			extra_cycles += 4;
-		wai_state &= ~(M6800_WAI|M6800_SLP);
+		if( m6800.wai_state & M6800_WAI )
+			m6800.extra_cycles += 4;
+		m6800.wai_state &= ~(M6800_WAI|M6800_SLP);
 	}
 	else
 	{
@@ -2475,7 +2475,7 @@ void mc6800::ENTER_INTERRUPT(UINT16 irq_vector)
 		PUSHBYTE(A);
 		PUSHBYTE(B);
 		PUSHBYTE(CC);
-		extra_cycles += 12;
+		m6800.extra_cycles += 12;
 	}
 	SEI;
 	PCD = RM16( irq_vector );
@@ -2489,10 +2489,10 @@ void mc6800::check_timer_event(void)
 	if( CTD >= OCD)
 	{
 		OCH++;	// next IRQ point
-		tcsr |= TCSR_OCF;
-		pending_tcsr |= TCSR_OCF;
+		m6800.tcsr |= TCSR_OCF;
+		m6800.pending_tcsr |= TCSR_OCF;
 		MODIFIED_tcsr;
-		if ( !(CC & 0x10) && (tcsr & TCSR_EOCI))
+		if ( !(CC & 0x10) && (m6800.tcsr & TCSR_EOCI))
 			TAKE_OCI;
 	}
 	/* TOI */
@@ -2502,10 +2502,10 @@ void mc6800::check_timer_event(void)
 #if 0
 		CLEANUP_conters;
 #endif
-		tcsr |= TCSR_TOF;
-		pending_tcsr |= TCSR_TOF;
+		m6800.tcsr |= TCSR_TOF;
+		m6800.pending_tcsr |= TCSR_TOF;
 		MODIFIED_tcsr;
-		if ( !(CC & 0x10) && (tcsr & TCSR_ETOI))
+		if ( !(CC & 0x10) && (m6800.tcsr & TCSR_ETOI))
 			TAKE_TOI;
 	}
 	/* set next event */
@@ -2524,25 +2524,24 @@ void mc6800::reset(void)
 	/* HJB 990417 set CPU subtype (other reset functions override this) */
 //	subtype   = SUBTYPE_M6800;
 //	m6800.insn = m6800_insn;
-	cycles = cycles_6800;
+	m6800.cycles = (m6800_subtype == M6800_TYPE_6800 ? cycles_6800 : cycles_6303);
 
-	wai_state = 0;
-	nmi_state = 0;
-	irq_state[M6800_IRQ_LINE] = 0;
-	irq_state[M6800_TIN_LINE] = 0;
-	ic_eddge = 0;
+	m6800.wai_state = 0;
+	m6800.nmi_state = 0;
+	m6800.irq_state[M6800_IRQ_LINE] = 0;
+	m6800.irq_state[M6800_TIN_LINE] = 0;
+	m6800.ic_eddge = 0;
 
-	port1_ddr = 0x00;
-	port2_ddr = 0x00;
+	m6800.port1_ddr = 0x00;
+	m6800.port2_ddr = 0x00;
 	/* TODO: on reset port 2 should be read to determine the operating mode (bits 0-2) */
-	tcsr = 0x00;
-	pending_tcsr = 0x00;
-	irq2 = 0;
+	m6800.tcsr = 0x00;
+	m6800.pending_tcsr = 0x00;
+	m6800.irq2 = 0;
 	CTD = 0x0000;
 	OCD = 0xffff;
 	TOD = 0xffff;
-	ram_ctrl |= 0x40;
-    m6800_subtype = M6800_TYPE_6800;
+	m6800.ram_ctrl |= 0x40;
 }
 
 
@@ -2551,28 +2550,30 @@ void mc6800::reset(void)
  ****************************************************************************/
 int mc6800::execute(void)
 {
-int cycles = 0;
+int cycles;
 
 	UINT8 ireg;
-	m6800_ICount = 0;
+	m6800_ICount = cycles;
 
 	CLEANUP_conters;
-	INCREMENT_COUNTER(extra_cycles);
-	extra_cycles = 0;
+	INCREMENT_COUNTER(m6800.extra_cycles);
+	m6800.extra_cycles = 0;
 
 
 //	do
 //	{
-	if( wai_state & M6800_WAI )
+	if( m6800.wai_state & M6800_WAI )
 	{
 		EAT_CYCLES;
         ireg = 1; // Dummy
 		//goto getout;
-	} else {
+	} else
+  {
 		pPPC = pPC;
 		ireg=M_RDOP(PCD);
 		PC++;
 
+    if (m6800_subtype == M6800_TYPE_6800) {
 		switch( ireg )
 		{
 			case 0x00: illegal(); break;
@@ -2833,361 +2834,8 @@ int cycles = 0;
 			case 0xff: stx_ex(); break;
 		}
 		INCREMENT_COUNTER(cycles_6800[ireg]);
-
-  }
-//	} while( m6800_ICount>0 );
-
-getout:
-	INCREMENT_COUNTER(extra_cycles);
-	extra_cycles = 0;
-
-	return m6800_ICount;
-}
-
-mc6800::mc6800(void)
-{
-  m6800_subtype = M6800_TYPE_6800;
-}
-mc6800::~mc6800(void)
-{
-}
-
-UINT8 mc6800::read2(UINT16 address)
-{
-  return read(address);
-}
-
-void mc6800::write2(UINT16 address,UINT8 data)
-{
-  write( address, data);
-}
-
-/****************************************************************************
- * Return a specific register
- ****************************************************************************/
-unsigned mc6800::m6800_get_reg(int regnum)
-{
-	switch( regnum )
-	{
-		case M6800_PC: return pc.w.l;
-		case M6800_S: return s.w.l;
-		case M6800_CC: return cc;
-		case M6800_A: return d.b.h;
-		case M6800_B: return d.b.l;
-		case M6800_X: return x.w.l;
-		case M6800_NMI_STATE: return nmi_state;
-		case M6800_IRQ_STATE: return irq_state[M6800_IRQ_LINE];
-		case REG_PREVIOUSPC: return ppc.w.l;
-		default:
-			if( regnum <= REG_SP_CONTENTS )
-			{
-				unsigned offset = S + 2 * (REG_SP_CONTENTS - regnum);
-				if( offset < 0xffff )
-					return ( RM( offset ) << 8 ) | RM( offset+1 );
-			}
-	}
-	return 0;
-}
-
-
-
-
-
-/*
-
-READ_HANDLER( m6803_internal_registers_r )
-{
-	switch (offset)
-	{
-		case 0x00:
-			return m6800.port1_ddr;
-		case 0x01:
-			return m6800.port2_ddr;
-		case 0x02:
-			return (cpu_readport16(M6803_PORT1) & (m6800.port1_ddr ^ 0xff))
-					| (m6800.port1_data & m6800.port1_ddr);
-		case 0x03:
-			return (cpu_readport16(M6803_PORT2) & (m6800.port2_ddr ^ 0xff))
-					| (m6800.port2_data & m6800.port2_ddr);
-		case 0x04:
-		case 0x05:
-		case 0x06:
-		case 0x07:
-			logerror("CPU #%d PC %04x: warning - read from unsupported internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),offset);
-			return 0;
-		case 0x08:
-			m6800.pending_tcsr = 0;
-//logerror("CPU #%d PC %04x: warning - read TCSR register\n",cpu_getactivecpu(),activecpu_get_pc());
-			return m6800.tcsr;
-		case 0x09:
-			if(!(m6800.pending_tcsr&TCSR_TOF))
-			{
-				m6800.tcsr &= ~TCSR_TOF;
-				MODIFIED_tcsr;
-			}
-			return m6800.counter.b.h;
-		case 0x0a:
-			return m6800.counter.b.l;
-		case 0x0b:
-			if(!(m6800.pending_tcsr&TCSR_OCF))
-			{
-				m6800.tcsr &= ~TCSR_OCF;
-				MODIFIED_tcsr;
-			}
-			return m6800.output_compare.b.h;
-		case 0x0c:
-			if(!(m6800.pending_tcsr&TCSR_OCF))
-			{
-				m6800.tcsr &= ~TCSR_OCF;
-				MODIFIED_tcsr;
-			}
-			return m6800.output_compare.b.l;
-		case 0x0d:
-			if(!(m6800.pending_tcsr&TCSR_ICF))
-			{
-				m6800.tcsr &= ~TCSR_ICF;
-				MODIFIED_tcsr;
-			}
-			return (m6800.input_capture >> 0) & 0xff;
-		case 0x0e:
-			return (m6800.input_capture >> 8) & 0xff;
-		case 0x0f:
-		case 0x10:
-		case 0x11:
-		case 0x12:
-		case 0x13:
-			logerror("CPU #%d PC %04x: warning - read from unsupported internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),offset);
-			return 0;
-		case 0x14:
-			logerror("CPU #%d PC %04x: read RAM control register\n",cpu_getactivecpu(),activecpu_get_pc());
-			return m6800.ram_ctrl;
-		case 0x15:
-		case 0x16:
-		case 0x17:
-		case 0x18:
-		case 0x19:
-		case 0x1a:
-		case 0x1b:
-		case 0x1c:
-		case 0x1d:
-		case 0x1e:
-		case 0x1f:
-		default:
-			logerror("CPU #%d PC %04x: warning - read from reserved internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),offset);
-			return 0;
-	}
-}
-
-WRITE_HANDLER( m6803_internal_registers_w )
-{
-	static int latch09;
-
-	switch (offset)
-	{
-		case 0x00:
-			if (m6800.port1_ddr != data)
-			{
-				m6800.port1_ddr = data;
-				if(m6800.port1_ddr == 0xff)
-					cpu_writeport16(M6803_PORT1,m6800.port1_data);
-				else
-					cpu_writeport16(M6803_PORT1,(m6800.port1_data & m6800.port1_ddr)
-						| (cpu_readport16(M6803_PORT1) & (m6800.port1_ddr ^ 0xff)));
-			}
-			break;
-		case 0x01:
-			if (m6800.port2_ddr != data)
-			{
-				m6800.port2_ddr = data;
-				if(m6800.port2_ddr == 0xff)
-					cpu_writeport16(M6803_PORT2,m6800.port2_data);
-				else
-					cpu_writeport16(M6803_PORT2,(m6800.port2_data & m6800.port2_ddr)
-						| (cpu_readport16(M6803_PORT2) & (m6800.port2_ddr ^ 0xff)));
-
-				if (m6800.port2_ddr & 2)
-					logerror("CPU #%d PC %04x: warning - port 2 bit 1 set as output (OLVL) - not supported\n",cpu_getactivecpu(),activecpu_get_pc());
-			}
-			break;
-		case 0x02:
-			m6800.port1_data = data;
-			if(m6800.port1_ddr == 0xff)
-				cpu_writeport16(M6803_PORT1,m6800.port1_data);
-			else
-				cpu_writeport16(M6803_PORT1,(m6800.port1_data & m6800.port1_ddr)
-					| (cpu_readport16(M6803_PORT1) & (m6800.port1_ddr ^ 0xff)));
-			break;
-		case 0x03:
-			m6800.port2_data = data;
-			m6800.port2_ddr = data;
-			if(m6800.port2_ddr == 0xff)
-				cpu_writeport16(M6803_PORT2,m6800.port2_data);
-			else
-				cpu_writeport16(M6803_PORT2,(m6800.port2_data & m6800.port2_ddr)
-					| (cpu_readport16(M6803_PORT2) & (m6800.port2_ddr ^ 0xff)));
-			break;
-		case 0x04:
-		case 0x05:
-		case 0x06:
-		case 0x07:
-			logerror("CPU #%d PC %04x: warning - write %02x to unsupported internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data,offset);
-			break;
-		case 0x08:
-			m6800.tcsr = data;
-			m6800.pending_tcsr &= m6800.tcsr;
-			MODIFIED_tcsr;
-			if( !(CC & 0x10) )
-				CHECK_IRQ2;
-//logerror("CPU #%d PC %04x: TCSR = %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data);
-			break;
-		case 0x09:
-			latch09 = data & 0xff;	// 6301 only
-			CT  = 0xfff8;
-			TOH = CTH;
-			MODIFIED_counters;
-			break;
-		case 0x0a:	// 6301 only
-			CT = (latch09 << 8) | (data & 0xff);
-			TOH = CTH;
-			MODIFIED_counters;
-			break;
-		case 0x0b:
-			if( m6800.output_compare.b.h != data)
-			{
-				m6800.output_compare.b.h = data;
-				MODIFIED_counters;
-			}
-			break;
-		case 0x0c:
-			if( m6800.output_compare.b.l != data)
-			{
-				m6800.output_compare.b.l = data;
-				MODIFIED_counters;
-			}
-			break;
-		case 0x0d:
-		case 0x0e:
-			logerror("CPU #%d PC %04x: warning - write %02x to read only internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data,offset);
-			break;
-		case 0x0f:
-		case 0x10:
-		case 0x11:
-		case 0x12:
-		case 0x13:
-			logerror("CPU #%d PC %04x: warning - write %02x to unsupported internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data,offset);
-			break;
-		case 0x14:
-			logerror("CPU #%d PC %04x: write %02x to RAM control register\n",cpu_getactivecpu(),activecpu_get_pc(),data);
-			m6800.ram_ctrl = data;
-			break;
-		case 0x15:
-		case 0x16:
-		case 0x17:
-		case 0x18:
-		case 0x19:
-		case 0x1a:
-		case 0x1b:
-		case 0x1c:
-		case 0x1d:
-		case 0x1e:
-		case 0x1f:
-		default:
-			logerror("CPU #%d PC %04x: warning - write %02x to reserved internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data,offset);
-			break;
-	}
-}
-
-*/
-void mc6803::reset(void)
-{
-	SEI;				/* IRQ disabled */
-	PCD = RM16( 0xfffe );
-	CHANGE_PC();
-
-	/* HJB 990417 set CPU subtype (other reset functions override this) */
-//	subtype   = SUBTYPE_M6800;
-//	m6800.insn = m6800_insn;
-	cycles = cycles_6303;
-
-	wai_state = 0;
-	nmi_state = 0;
-	irq_state[M6800_IRQ_LINE] = 0;
-	irq_state[M6800_TIN_LINE] = 0;
-	ic_eddge = 0;
-
-	port1_ddr = 0x00;
-	port2_ddr = 0x00;
-	/* TODO: on reset port 2 should be read to determine the operating mode (bits 0-2) */
-	tcsr = 0x00;
-	pending_tcsr = 0x00;
-	irq2 = 0;
-	CTD = 0x0000;
-	OCD = 0xffff;
-	TOD = 0xffff;
-	ram_ctrl |= 0x40;
-    m6800_subtype = M6800_TYPE_6303;
-    p1ddr = 0xfe;
-    p2ddr = 0;
-//    port1 = ;
-//    port2 = ;
-    p3ddr = 0xfe;
-    p4ddr = 0;
-//    port3 = ;
-//    port4 = ;
-    tcsr1 = 0;
-    frch = 0;
-    frcl = 0;
-    ocr1h = 0xff;
-    ocr1l = 0xff;
-    icrh = 0;
-    icrl = 0;
-    tcsr2 = 0x10;
-    rmcr = 0;
-    trcsr1 = 0x20;
-    rdr = 0;
-    tdr;
-    rp5cr = 0xf8;
-//    port5 = ;
-    p6ddr = 0;
-//    port6 = ;
-//    port7 = ;
-    ocr2h = 0xff;
-    ocr2l = 0xff;
-    tcsr3 = 0x00;
-    tconr = 0xff;
-    t2cnt = 0;
-    trcsr2 = 0x28;
-//    tstreg = ;
-    p5ddr = 0;
-    p6csr = 7;
-    TxDelay = 0;
-}
-
-int mc6803::execute(void)
-{
-int cycles = 0;
-
-	UINT8 ireg;
-	m6800_ICount = 0;
-
-	CLEANUP_conters;
-	INCREMENT_COUNTER(extra_cycles);
-	extra_cycles = 0;
-
-
-//	do
-//	{
-	if( wai_state & M6800_WAI )
-	{
-//		EAT_CYCLES;
-        ireg = 1; // Dummy
-		//goto getout;
     } else
     {
-		pPPC = pPC;
-		ireg=M_RDOP(PCD);
-		PC++;
-
 			switch( ireg )
 			{
 				case 0x00: illegal(); break;
@@ -3449,277 +3097,261 @@ int cycles = 0;
 			}
 			INCREMENT_COUNTER(cycles_6303[ireg]);
     }
+  }
 //	} while( m6800_ICount>0 );
 
 getout:
-	INCREMENT_COUNTER(extra_cycles);
-    doserial(m6800_ICount);
-	extra_cycles = 0;
+	INCREMENT_COUNTER(m6800.extra_cycles);
+	m6800.extra_cycles = 0;
 
-    return m6800_ICount;
+  if (m6800_subtype == M6800_TYPE_6800) {
+	return cycles_6800[ireg];
+  } else {
+    return cycles_6303[ireg];
+  }
 }
 
-UINT8 mc6803::read2(UINT16 address)
+mc6800::mc6800(void)
 {
-UINT8 value;
+  m6800_subtype = M6800_TYPE_6800;
+}
+mc6800::~mc6800(void)
+{
+}
 
-  if ( address < 0x28 ) {
-    switch ( address ) {
-      case 0:
-      case 2:
-      case 4:
-      case 5:
-      case 6:
-      case 7:
-      case 0x18:
-        value = read( address );
-        break;
-      case 3:
-        value = readport(2);
-        break;
-      case 8:
-        value = tcsr1;
-        break;
-      case 9:
-        value = frch;
-        break;
-      case 0xa:
-        value = frcl;
-        break;
-      case 0xb:
-        value = ocr1h;
-        break;
-      case 0xc:
-        value = ocr1l;
-        break;
-      case 0xd:
-        value = icrh;
-        break;
-      case 0xe:
-        value = icrl;
-        break;
-      case 0xf:
-        value = tcsr2;
-        break;
+/****************************************************************************
+ * Return a specific register
+ ****************************************************************************/
+unsigned mc6800::m6800_get_reg(int regnum)
+{
+	switch( regnum )
+	{
+		case M6800_PC: return m6800.pc.w.l;
+		case M6800_S: return m6800.s.w.l;
+		case M6800_CC: return m6800.cc;
+		case M6800_A: return m6800.d.b.h;
+		case M6800_B: return m6800.d.b.l;
+		case M6800_X: return m6800.x.w.l;
+		case M6800_NMI_STATE: return m6800.nmi_state;
+		case M6800_IRQ_STATE: return m6800.irq_state[M6800_IRQ_LINE];
+		case REG_PREVIOUSPC: return m6800.ppc.w.l;
+		default:
+			if( regnum <= REG_SP_CONTENTS )
+			{
+				unsigned offset = S + 2 * (REG_SP_CONTENTS - regnum);
+				if( offset < 0xffff )
+					return ( RM( offset ) << 8 ) | RM( offset+1 );
+			}
+	}
+	return 0;
+}
+
+
+
+
+
+/*
+
+READ_HANDLER( m6803_internal_registers_r )
+{
+	switch (offset)
+	{
+		case 0x00:
+			return m6800.port1_ddr;
+		case 0x01:
+			return m6800.port2_ddr;
+		case 0x02:
+			return (cpu_readport16(M6803_PORT1) & (m6800.port1_ddr ^ 0xff))
+					| (m6800.port1_data & m6800.port1_ddr);
+		case 0x03:
+			return (cpu_readport16(M6803_PORT2) & (m6800.port2_ddr ^ 0xff))
+					| (m6800.port2_data & m6800.port2_ddr);
+		case 0x04:
+		case 0x05:
+		case 0x06:
+		case 0x07:
+			logerror("CPU #%d PC %04x: warning - read from unsupported internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),offset);
+			return 0;
+		case 0x08:
+			m6800.pending_tcsr = 0;
+//logerror("CPU #%d PC %04x: warning - read TCSR register\n",cpu_getactivecpu(),activecpu_get_pc());
+			return m6800.tcsr;
+		case 0x09:
+			if(!(m6800.pending_tcsr&TCSR_TOF))
+			{
+				m6800.tcsr &= ~TCSR_TOF;
+				MODIFIED_tcsr;
+			}
+			return m6800.counter.b.h;
+		case 0x0a:
+			return m6800.counter.b.l;
+		case 0x0b:
+			if(!(m6800.pending_tcsr&TCSR_OCF))
+			{
+				m6800.tcsr &= ~TCSR_OCF;
+				MODIFIED_tcsr;
+			}
+			return m6800.output_compare.b.h;
+		case 0x0c:
+			if(!(m6800.pending_tcsr&TCSR_OCF))
+			{
+				m6800.tcsr &= ~TCSR_OCF;
+				MODIFIED_tcsr;
+			}
+			return m6800.output_compare.b.l;
+		case 0x0d:
+			if(!(m6800.pending_tcsr&TCSR_ICF))
+			{
+				m6800.tcsr &= ~TCSR_ICF;
+				MODIFIED_tcsr;
+			}
+			return (m6800.input_capture >> 0) & 0xff;
+		case 0x0e:
+			return (m6800.input_capture >> 8) & 0xff;
+		case 0x0f:
 		case 0x10:
-        value = rmcr;
-        break;
 		case 0x11:
-        value = trcsr1;
-        break;
 		case 0x12:
-        value = rdr;
-        break;
-		case 0x14:
-        value = rp5cr;
-        break;
-		case 0x15:
-        value = readport(5);
-        break;
-		case 0x17:
-        value = readport(6);
-        break;
-		case 0x19:
-        value = ocr2h;
-        break;
-		case 0x1a:
-        value = ocr2l;
-        break;
-		case 0x1b:
-        value = tcsr3;
-        break;
-		case 0x1c:
-        value = tconr;
-        break;
-		case 0x1d:
-        value = t2cnt;
-        break;
-		case 0x1e:
-        value = trcsr2;
-        break;
-      case 0x21:
-        value = p6csr;
-        break;
-      case 0x22:
-      case 0x23:
-      case 0x24:
-      case 0x25:
-      case 0x26:
-      case 0x27:
-        break;
-	}
-    value = readinternal(address, value);
-  } else if ( address >= 0x40 && address <= 0x13f && (rp5cr & 0x40) )
-      value = ram[address-0x40];
-    else
-      value = read( address );
-
-  return value;
-}
-
-void mc6803::write2(UINT16 address,UINT8 data)
-{
-  if ( address < 0x28 ) {
-    switch ( address ) {
-      case 0:
-      case 2:
-      case 4:
-      case 5:
-      case 6:
-      case 7:
-      case 0x18:
-        write(address,data);
-        return;
-			break;
-      case 1:
-        p2ddr = data;
-			break;
-      case 3:
-        writeport( 2, data, data ^ port2);
-        port2 = data;
-			break;
-      case 8:
-        tcsr1 = (tcsr1 & 0xe0) | ( data & 0x1f);
-			break;
-      case 9:
-        tmpfrch = data;
-        frch = 0xff;
-        frcl = 0xf8;
-        tcsr1 &= ~0x20; // TOF
-			break;
-      case 0xa:
-        frch = tmpfrch;
-        frcl = data;
-			break;
-      case 0xb:
-        ocr1h = data;
-        tcsr1 &= ~0x40; // OCF1
-        tcsr2 &= ~0x40; // OCF1
-			break;
-      case 0xc:
-        ocr1l = data;
-        tcsr1 &= ~0x40; // OCF1
-        tcsr2 &= ~0x40; // OCF1
-			break;
-      case 0xf:
-        tcsr2 = (tcsr2 & 0xf0) | ( data & 0xf);
-			break;
-      case 0x10:
-        rmcr = data;
-			break;
-      case 0x11:
-        trcsr1 = (trcsr1 & 0xe0 ) | ( data & 0x1f);;
-			break;
 		case 0x13:
-        tdr = data;
-        trcsr1 &= ~0x20;
-        TxDelay = 2000;
-        tdsr = tdr;
+			logerror("CPU #%d PC %04x: warning - read from unsupported internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),offset);
+			return 0;
+		case 0x14:
+			logerror("CPU #%d PC %04x: read RAM control register\n",cpu_getactivecpu(),activecpu_get_pc());
+			return m6800.ram_ctrl;
+		case 0x15:
+		case 0x16:
+		case 0x17:
+		case 0x18:
+		case 0x19:
+		case 0x1a:
+		case 0x1b:
+		case 0x1c:
+		case 0x1d:
+		case 0x1e:
+		case 0x1f:
+		default:
+			logerror("CPU #%d PC %04x: warning - read from reserved internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),offset);
+			return 0;
+	}
+}
+
+WRITE_HANDLER( m6803_internal_registers_w )
+{
+	static int latch09;
+
+	switch (offset)
+	{
+		case 0x00:
+			if (m6800.port1_ddr != data)
+			{
+				m6800.port1_ddr = data;
+				if(m6800.port1_ddr == 0xff)
+					cpu_writeport16(M6803_PORT1,m6800.port1_data);
+				else
+					cpu_writeport16(M6803_PORT1,(m6800.port1_data & m6800.port1_ddr)
+						| (cpu_readport16(M6803_PORT1) & (m6800.port1_ddr ^ 0xff)));
+			}
+			break;
+		case 0x01:
+			if (m6800.port2_ddr != data)
+			{
+				m6800.port2_ddr = data;
+				if(m6800.port2_ddr == 0xff)
+					cpu_writeport16(M6803_PORT2,m6800.port2_data);
+				else
+					cpu_writeport16(M6803_PORT2,(m6800.port2_data & m6800.port2_ddr)
+						| (cpu_readport16(M6803_PORT2) & (m6800.port2_ddr ^ 0xff)));
+
+				if (m6800.port2_ddr & 2)
+					logerror("CPU #%d PC %04x: warning - port 2 bit 1 set as output (OLVL) - not supported\n",cpu_getactivecpu(),activecpu_get_pc());
+			}
+			break;
+		case 0x02:
+			m6800.port1_data = data;
+			if(m6800.port1_ddr == 0xff)
+				cpu_writeport16(M6803_PORT1,m6800.port1_data);
+			else
+				cpu_writeport16(M6803_PORT1,(m6800.port1_data & m6800.port1_ddr)
+					| (cpu_readport16(M6803_PORT1) & (m6800.port1_ddr ^ 0xff)));
+			break;
+		case 0x03:
+			m6800.port2_data = data;
+			m6800.port2_ddr = data;
+			if(m6800.port2_ddr == 0xff)
+				cpu_writeport16(M6803_PORT2,m6800.port2_data);
+			else
+				cpu_writeport16(M6803_PORT2,(m6800.port2_data & m6800.port2_ddr)
+					| (cpu_readport16(M6803_PORT2) & (m6800.port2_ddr ^ 0xff)));
+			break;
+		case 0x04:
+		case 0x05:
+		case 0x06:
+		case 0x07:
+			logerror("CPU #%d PC %04x: warning - write %02x to unsupported internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data,offset);
+			break;
+		case 0x08:
+			m6800.tcsr = data;
+			m6800.pending_tcsr &= m6800.tcsr;
+			MODIFIED_tcsr;
+			if( !(CC & 0x10) )
+				CHECK_IRQ2;
+//logerror("CPU #%d PC %04x: TCSR = %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data);
+			break;
+		case 0x09:
+			latch09 = data & 0xff;	// 6301 only
+			CT  = 0xfff8;
+			TOH = CTH;
+			MODIFIED_counters;
+			break;
+		case 0x0a:	// 6301 only
+			CT = (latch09 << 8) | (data & 0xff);
+			TOH = CTH;
+			MODIFIED_counters;
+			break;
+		case 0x0b:
+			if( m6800.output_compare.b.h != data)
+			{
+				m6800.output_compare.b.h = data;
+				MODIFIED_counters;
+			}
+			break;
+		case 0x0c:
+			if( m6800.output_compare.b.l != data)
+			{
+				m6800.output_compare.b.l = data;
+				MODIFIED_counters;
+			}
+			break;
+		case 0x0d:
+		case 0x0e:
+			logerror("CPU #%d PC %04x: warning - write %02x to read only internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data,offset);
+			break;
+		case 0x0f:
+		case 0x10:
+		case 0x11:
+		case 0x12:
+		case 0x13:
+			logerror("CPU #%d PC %04x: warning - write %02x to unsupported internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data,offset);
 			break;
 		case 0x14:
-        rp5cr = data;
+			logerror("CPU #%d PC %04x: write %02x to RAM control register\n",cpu_getactivecpu(),activecpu_get_pc(),data);
+			m6800.ram_ctrl = data;
 			break;
 		case 0x15:
-        writeport( 5, data, data ^ port5);
-        port5 = data;
-        break;
 		case 0x16:
-        p6ddr = data;
-        break;
 		case 0x17:
-        writeport( 6, data, data ^ port6);
-        port6 = data;
-        break;
+		case 0x18:
 		case 0x19:
-        ocr2h = data;
-        tcsr2 &= ~0x20; // OCF2
-        break;
 		case 0x1a:
-        ocr2l = data;
-        tcsr2 &= ~0x20; // OCF2
-        break;
 		case 0x1b:
-        tcsr3 = (tcsr3 & 0x80 ) | ( data & 0x7f);
-        break;
 		case 0x1c:
-        tconr = data;
-        break;
 		case 0x1d:
-        t2cnt = data;
-        break;
 		case 0x1e:
-        trcsr2 = (trcsr2 & 0xe0 ) | ( data & 0x1f);
-        break;
-      case 0x20:
-        p5ddr = data;
-        break;
-      case 0x21:
-        p6csr = data;
-        break;
-      case 0x22:
-      case 0x23:
-      case 0x24:
-      case 0x25:
-      case 0x26:
-      case 0x27:
+		case 0x1f:
+		default:
+			logerror("CPU #%d PC %04x: warning - write %02x to reserved internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data,offset);
 			break;
 	}
-    writeinternal( address, data);
-  } else if ( address >= 0x40 && address <= 0x13f && (rp5cr & 0x40) )
-      ram[address-0x40] = data;
-    else
-      write(address,data);
 }
 
-void mc6803::writeport(UINT8 port,UINT8 data,UINT8 changed)
-{
-}
-
-void mc6803::writeinternal(UINT8 port,UINT8 data)
-{
-}
-
-UINT8 mc6803::readport(UINT8 port)
-{
-}
-
-UINT8 mc6803::readinternal(UINT8 addr, UINT8 value)
-{
-  return value;
-}
-
-void mc6803::doserial(int clks)
-{
-  if ( TxDelay ) {
-    TxDelay -= clks;
-    if ( TxDelay <= 0 ) {
-      TxDelay = 0;
-      trcsr1 |= 0x20;
-    }
-  }
-  while ( clks-- ) {
-    frcl++;
-    if ( frcl == 0 ) {
-      frch++;
-      if ( frch == 0 )
-        tcsr1 |= 0x20; // TOF
-    }
-    if ( frcl == ocr1l && frch == ocr1h ) {
-      tcsr1 |= 0x40; // OCF1
-      tcsr2 |= 0x40; // OCF1
-    }
-    if ( frcl == ocr2l && frch == ocr2h )
-      tcsr2 |= 0x20; // OCF2
-    if ( tcsr3 & 0x10 ) { // Timer 2 enable
-      t2cnt++;
-      if ( t2cnt == tconr ) {
-        t2cnt = 0;
-        tcsr3 |= 0x80; // CMF
-      }
-    }
-  }
-}
-
-
-
-
+*/

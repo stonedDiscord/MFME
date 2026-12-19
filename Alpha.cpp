@@ -4,22 +4,17 @@
 //
 //	(C) C.J.Wren 2000
 //
-#include <classes.hpp>
-#pragma hdrstop
 
-//#include "typedefs.h"
-#include <stdio.h>
-#include "system.h"
+#include "typedefs.h"
 #include "alpha.h"
 
-//#define LOG_ALPHA
+#define LOG_ALPHA
 
 #ifdef LOG_ALPHA
 #include <stdio.h>
 FILE *stream;
+char alphaconv[] = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_ !\"#$%&'()*+,-./0123456789:;<=>?";
 #endif
-
-extern char buffer[];
 
 alpha::alpha()
 {
@@ -102,7 +97,7 @@ void alpha::write_all(Byte Reset, Byte Clock, Byte Data)
 void alpha::write_clock(Byte c, Byte data)
 {
 
-  if ( clk != c && enabled ) {
+  if ( clk != c ) {
     if ( !c ) {
       ch = ( ch << 1 ) | data;
       clks++;
@@ -175,7 +170,7 @@ bool update = false;
 		  case 0xA0:  // Set RAM Position
             ch_pos = x & 0x0f;
 #ifdef LOG_ALPHA
-            fprintf( stream, "Position %d\n", new_pos);
+            fprintf( stream, "Position %d\n", ch_pos);
 #endif
 			break;
         case 0x80:      // Test Mode
@@ -190,15 +185,9 @@ bool update = false;
             break;
 		default:
           x = x & 0x3f;
-#ifdef LOG_ALPHA
-          fprintf( stream, "Character %d\n", x);
-#endif
           if ( !x )
             x = 64;
           if ( x == '.' || x == ',' ) {
-#ifdef LOG_ALPHA
-              fprintf( stream, "dp\n");
-#endif
             if ( !(chs[ch_pos] & 0xff00) )
               update = true;
             chs[ch_pos] |= x << 8;
@@ -207,9 +196,11 @@ bool update = false;
             if ( (chs[ch_pos] & 0xff ) != x )
               update = true;
             chs[ch_pos] = x;
-
 #ifdef LOG_ALPHA
-              fprintf( stream, "Position now %d\n", ch_pos);
+            for (int i = 0x0f; i >= 0; i--) {
+              fprintf( stream, "%c", alphaconv[chs[i] & 0x3f]);
+            }
+            fprintf(stream, "\n");
 #endif
           }
           break;

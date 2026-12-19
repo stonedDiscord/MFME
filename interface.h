@@ -24,11 +24,9 @@
 #include "Frame2.h"
 #include "sample.h"
 #include "matrixdisplay.h"
+#include "matrixalpha.h"
 #include "alphadisplay.h"
-#include "newalpha.h"
-#include "acedisplay.h"
-#include "procondisplay.h"
-#include "video.h"
+#include "bfmleddisplay.h"
 //#include "Ledgadgt.hpp"
 #include "GR32_Image.hpp"
 #include <Buttons.hpp>
@@ -39,14 +37,13 @@
 #include <ExtDlgs.hpp>
 #include <Menus.hpp>
 #include <StdCtrls.hpp>
-#include <Grids.hpp>
 
 #define NBR_REELS 10
 #define NBR_STOPS 25
 #define NBR_LAMPS 320
 #define NBR_BUTTONS 128
 #define BUFFLEN 6000
-#define SAMPLERATE 64000
+#define SAMPLERATE 44100
 #define UNLOCKEDSN 0x12345678
 
 #define LENGTH(x) ( sizeof(x) / sizeof(x[0]) )
@@ -168,6 +165,7 @@ __published:	// IDE-managed Components
     TMenuItem *Configuration;
         TMenuItem *Monitor;
     TMenuItem *LED;
+    TMenuItem *ExtractBitmap;
     TMenuItem *Swap;
     TMenuItem *Spacing1;
     TMenuItem *TopBottom;
@@ -185,16 +183,42 @@ __published:	// IDE-managed Components
     TMenuItem *LampLED;
     TMenuItem *NewReel;
     TPanel *Manager;
+    TListView *ListView1;
     TPanel *Panel2;
+    TButton *Scan;
+    TButton *RunGame;
+    TLabel *Label8;
+    TEdit *RootDir;
+    TButton *Browse;
+    TButton *Hide;
+    TPanel *Panel3;
+    TLabel *Label6;
+    TLabel *GamePath;
     TMenuItem *All1;
     TMenuItem *Frame;
     TMenuItem *N9;
     TMenuItem *Properties1;
     TMenuItem *BitmapButton;
+    TMenuItem *N10;
     TMenuItem *N11;
     TMenuItem *NewLayout1;
     TMenuItem *Debug1;
+    TLabel *Label9;
+    TLabel *Files;
     TMenuItem *Samples1;
+    TButton *Setvtp;
+    TButton *BackupRAM;
+    TLabel *Label3;
+    TLabel *NbrGames;
+    TLabel *Label2;
+    TLabel *MTotalIn;
+    TLabel *Label4;
+    TLabel *MTotalOut;
+    TLabel *Label5;
+    TLabel *MPAndL;
+    TLabel *Label7;
+    TLabel *MTotPercentage;
+    TImage *Thumbnail;
     TMenuItem *ButtonMatrixJPM1;
     TMenuItem *LampMatrixJPM1;
     TLabel *Label1;
@@ -212,6 +236,7 @@ __published:	// IDE-managed Components
     TMenuItem *SaveLockedLayout;
     TMenuItem *LoadMPU3ROM;
     TMenuItem *LoadMPU4ROM;
+    TMenuItem *LoadMPU5ROM;
     TMenuItem *LoadIMPACTROM;
     TMenuItem *LoadCharacter;
     TMenuItem *EditCharacter;
@@ -226,10 +251,13 @@ __published:	// IDE-managed Components
     TMenuItem *LoadIMPACTSoundROM;
     TMenuItem *SaveGame;
     TShape *Status;
+    TMenuItem *LoadSCORPION4ROM;
     TCheckBox *CashDoor;
     TMenuItem *SendToback;
     TMenuItem *DeleteCharacter;
     TMenuItem *SetBackground;
+    TMenuItem *LampMatrixMUX5;
+    TMenuItem *LampMatrixMPU5;
     TMenuItem *N8;
     TMenuItem *H2;
     TMenuItem *H1;
@@ -241,12 +269,15 @@ __published:	// IDE-managed Components
     TMenuItem *H8;
     TMenuItem *H9;
     TMenuItem *H10;
+    TButton *ResetHistory;
 //    TMenuItem *DiscReel1;
     TMenuItem *LoadM1AROM;
+    TMenuItem *LampMatrixMUX51;
     TMenuItem *ChangeToGraphic1;
     TMenuItem *LoadM1ASoundROM1;
     TMenuItem *LampMatrixM1A1;
     TMenuItem *LoadMPS2ROM;
+    TMenuItem *Diag1;
     TMenuItem *FancyReel;
   TMenuItem *LoadSYS1ROM1;
     TMenuItem *DiscReel;
@@ -257,93 +288,19 @@ __published:	// IDE-managed Components
     TMenuItem *MainBoard1;
     TMenuItem *DotMatrixBoard1;
     TMenuItem *N12;
+    TMenuItem *LoadState1;
+    TMenuItem *SaveState1;
+    TMenuItem *LoadSCORPION4SoundROM;
     TMenuItem *LoadSYSTEM80ROM1;
+    TMenuItem *SEC;
+    TMenuItem *DotAlpha1;
+    TMenuItem *BFMLEDDisplay1;
+    TMenuItem *LoadspACEROM1;
         TMenuItem *BandReel1;
+    TMenuItem *LoadProconnROM1;
     TMenuItem *ButtonMatrixBFM;
-    TMenuItem *LoadSYS5ROM1;
-    TMenuItem *LoadMPU4VideoROM;
-    TMenuItem *VideoScreen;
-    TMenuItem *VideoBoard1;
-    TMenuItem *LoadSCORPION1ROM;
-    TMenuItem *LoadSCORPION1SoundROM1;
-    TMenuItem *LoadSYS5SoundROM;
-    TMenuItem *Notes1;
-    TTimer *Timer2;
-    TMenuItem *N10;
-    TMenuItem *Preferences1;
-    TMainMenu *MainMenu2;
-    TMenuItem *LaunchGame1;
-    TMenuItem *AddNotes1;
-    TMenuItem *ExitManager;
-    TMenuItem *Directory1;
-    TMenuItem *Scan1;
-    TPanel *Panel1;
-    TPanel *Panel3;
-    TListView *ListView1;
-    TMemo *Notes;
-    TLabel *Label2;
-    TLabel *Label3;
-    TLabel *Label4;
-    TLabel *Label5;
-    TLabel *Label6;
-    TLabel *Label7;
-    TLabel *Label8;
-    TLabel *Manufacturer;
-    TLabel *ReleaseDate;
-    TLabel *MachineType;
-    TLabel *Technology;
-    TLabel *Stakes;
-    TLabel *Prizes;
-    TMenuItem *Tools1;
-    TMenuItem *SetVTP1;
-    TMenuItem *BackupRAM1;
-    TMenuItem *ResetFileHistory1;
-    TMenuItem *Filter;
-    TMenuItem *ClearAll;
-    TMenuItem *SelectAll;
-    TMenuItem *N13;
-    TLabel *Label14;
-    TLabel *Name;
-    TPanel *Panel4;
-    TLabel *Label9;
-    TLabel *NbrGames;
-    TLabel *Label10;
-    TLabel *MTotalIn;
-    TLabel *Label11;
-    TLabel *MTotalOut;
-    TLabel *Label12;
-    TLabel *MPAndL;
-    TLabel *Label13;
-    TLabel *MTotPercentage;
-    TMenuItem *Extract1;
-    TMenuItem *Import1;
-    TMenuItem *ExtractOn1Bitmap1;
-    TMenuItem *ExtractOn2Bitmap2;
-    TMenuItem *ExtractOffBitmap1;
-    TMenuItem *ImportOn1Bitmap1;
-    TMenuItem *ImportOn2Bitmap1;
-    TMenuItem *ImportOffBitmap1;
-    TMenuItem *N14;
-    TMenuItem *ChangeToGraphic2;
-    TMenuItem *Spacing11;
-    TMenuItem *ExtractOn2LampImages1;
-    TMenuItem *Spacing01;
-    TMenuItem *ButtonLamp;
-    TMenuItem *SEC1;
-    TMenuItem *ExportOffLampImages1;
-    TMenuItem *Lamps1;
-    TMenuItem *Buttons1;
-    TMenuItem *Displays1;
-    TMenuItem *Reels1;
-    TMenuItem *LEDs1;
-    TMenuItem *Misc1;
-    TMenuItem *AceDisplay1;
-    TMenuItem *ProconnDisplay1;
-    TMenuItem *BFMAlphaDisplay1;
-    TMenuItem *LoadProconnROM;
-    TMenuItem *LoadSPACEROM;
-    TMenuItem *LoadPROCONNSoundROM;
-    TMenuItem *LoadSPACESoundROM;
+  TMenuItem *DesignLoadECoinSnd;
+  TMenuItem *LoadElectrocoinBarXROM1;
 	void __fastcall CheckBoxClick(TObject *Sender);
 	void __fastcall ShapeMouseDown(TObject *Sender, TMouseButton Button,
 	TShiftState Shift, int X, int Y);
@@ -458,56 +415,50 @@ __published:	// IDE-managed Components
     void __fastcall ButtonMatrixJPM1Click(TObject *Sender);
     void __fastcall LampMatrixJPM1Click(TObject *Sender);
     void __fastcall SnapToGridClick(TObject *Sender);
+    void __fastcall LoadMPU5ROMClick(TObject *Sender);
     void __fastcall LoadIMPACTROMClick(TObject *Sender);
     void __fastcall MaskOffImagesClick(TObject *Sender);
     void __fastcall ExtractOffImagesClick(TObject *Sender);
     void __fastcall LoadJPMSoundClick(TObject *Sender);
     void __fastcall ChangetocheckboxClick(TObject *Sender);
+    void __fastcall LoadSCORPION4ROMClick(TObject *Sender);
     void __fastcall CashDoorClick(TObject *Sender);
+    void __fastcall DiagClick(TObject *Sender);
     void __fastcall SendTobackClick(TObject *Sender);
     void __fastcall DeleteCharacterClick(TObject *Sender);
     void __fastcall SetBackgroundClick(TObject *Sender);
+    void __fastcall LampMatrixMUX5Click(TObject *Sender);
+    void __fastcall LampMatrixMPU5Click(TObject *Sender);
     void __fastcall LoadHistory(TObject *Sender);
     void __fastcall ResetHistoryClick(TObject *Sender);
     void __fastcall DiscReelClick(TObject *Sender);
     void __fastcall LoadM1AROMClick(TObject *Sender);
+    void __fastcall LampMatrixMUX51Click(TObject *Sender);
     void __fastcall ChangeToGraphic1Click(TObject *Sender);
     void __fastcall LoadM1ASoundROM1Click(TObject *Sender);
     void __fastcall LampMatrixM1A1Click(TObject *Sender);
     void __fastcall LoadMPS2ROMClick(TObject *Sender);
+    void __fastcall Diag1Click(TObject *Sender);
     void __fastcall FancyReelClick(TObject *Sender);
-    void __fastcall LoadSYS1ROM1Click(TObject *Sender);
+  void __fastcall LoadSYS1ROM1Click(TObject *Sender);
     void __fastcall LoadSCORPION2ROMClick(TObject *Sender);
     void __fastcall LoadSCORPION2SoundROMClick(TObject *Sender);
     void __fastcall LoadBFMDotmatrixROM1Click(TObject *Sender);
     void __fastcall DotMatrixDisplayClick(TObject *Sender);
+    void __fastcall LoadState1Click(TObject *Sender);
+    void __fastcall SaveState1Click(TObject *Sender);
     void __fastcall DotMatrixBoard1Click(TObject *Sender);
+    void __fastcall LoadSCORPION4SoundROMClick(TObject *Sender);
     void __fastcall LoadSYSTEM80ROM1Click(TObject *Sender);
-    void __fastcall BandReel1Click(TObject *Sender);
-    void __fastcall ButtonMatrixBFMClick(TObject *Sender);
-    void __fastcall LoadSYS5ROM1Click(TObject *Sender);
-    void __fastcall LoadMPU4VideoROMClick(TObject *Sender);
-    void __fastcall VideoScreenClick(TObject *Sender);
-    void __fastcall VideoBoard1Click(TObject *Sender);
-    void __fastcall LoadSCORPION1ROMClick(TObject *Sender);
-    void __fastcall LoadSCORPION1SoundROM1Click(TObject *Sender);
-    void __fastcall LoadSYS5SoundROMClick(TObject *Sender);
-    void __fastcall Notes1Click(TObject *Sender);
-    void __fastcall Timer2Timer(TObject *Sender);
-    void __fastcall GeneralClick(TObject *Sender);
-    void __fastcall AddNotes1Click(TObject *Sender);
-    void __fastcall ClearAllClick(TObject *Sender);
-    void __fastcall SelectAllClick(TObject *Sender);
-    void __fastcall ImportOneClick(TObject *Sender);
-    void __fastcall ChangeToGraphic2Click(TObject *Sender);
+    void __fastcall SECClick(TObject *Sender);
+    void __fastcall DotAlpha1Click(TObject *Sender);
+    void __fastcall BFMLEDDisplay1Click(TObject *Sender);
+    void __fastcall LoadspACEROM1Click(TObject *Sender);
+        void __fastcall BandReel1Click(TObject *Sender);
     void __fastcall LoadProconnROMClick(TObject *Sender);
-    void __fastcall ACELEDDisplayClick(TObject *Sender);
-    void __fastcall BFMAlphaDisplayClick(TObject *Sender);
-    void __fastcall ProconnAlphaClick(TObject *Sender);
-    void __fastcall SEC1Click(TObject *Sender);
-    void __fastcall LoadSPACEROMClick(TObject *Sender);
-    void __fastcall LoadPROCONNSoundROMClick(TObject *Sender);
-    void __fastcall LoadSPACESoundROMClick(TObject *Sender);
+    void __fastcall ButtonMatrixBFMClick(TObject *Sender);
+  void __fastcall DesignLoadECoinSndClick(TObject *Sender);
+  void __fastcall LoadElectrocoinBarXROM1Click(TObject *Sender);
 private:	// User declarations
     void __fastcall DoNewLayout(void);
     bool __fastcall LoadResourceFile(String Filename);
@@ -533,10 +484,11 @@ private:	// User declarations
     void __fastcall LoadSound(void);
     void __fastcall DoApply(TControl *ptr, bool group);
     void __fastcall BinToStr(Byte value, Char *ptr);
+    void __fastcall MatrixChange(TObject *Sender, bool state);
     void __fastcall LampColour(int lamp, TObject *ptr, TColor Colour);
     void __fastcall reset(Byte Channel);
     void __fastcall SaveGameFile(String name);
-    void __fastcall ExtractBitmapClick(TLamp2 *ptr, int which);
+    void __fastcall ExtractBitmapClick(TLamp2 *ptr, bool both=true);
     TControl * __fastcall TForm1::ButtonCheckBox(TControl *ptr);
     enum Arch_Types SystemType(char *name);
     void __fastcall LoadJPMSound(int rate);
@@ -560,36 +512,42 @@ public:		// User declarations
     String CurrGamePath;
     String ROMname;
     String DOTROMname;
-    String VIDROMname;
     String RAMname;
     String ScanDir;
     String CharName;
     String Editing;
-    String Muted;
+//    String Saving;
+//    bool CharLoaded;
     String ResName;
+//    char GameName[101];
+//    char GameVersion[8];
     String Game;
     bool Layout_Changed;
     bool Terminated;
     bool EditMode;
     bool LampMode;
+    bool DatFormat;
     int BiasX;
     int BiasY;
     Boolean Move;
     Boolean left, right, top, bottom;
     TControl *menu_ptr, *source_ptr;
     TAlpha *display[3];
+    TDotAlpha *dotalpha;
     TDotmatrix *dotmatrix;
-    TACELED *aceled;
-    TPROCONLED *proconnled;
-    TBFMAlpha *bfmalpha;
-    TVideo *screen;
+    TBFMLED *bfmled;
     struct led_type led_display[40];
     TControl *Reels[NBR_REELS];
     enum Reel_Types ReelType[NBR_REELS];
     struct lamp *Lamps[NBR_LAMPS];
     TControl *Buttons[128];
     Byte ReelStops;
-    bool FDrawing, FMove, FFirstLine, FResizing, MovingGroup;
+//    Byte matrix[16];
+//    Byte Stake;
+//    Byte Jackpot;
+//    Byte Percent;
+//    Byte Character[72];
+    bool FDrawing, FMove, FFirstLine, FResizing;
     Byte FResize;
     TRect RBox;
     struct Group group;
@@ -597,7 +555,6 @@ public:		// User declarations
     TStringList *SoundList;
     TStringList *ROMList;
     TStringList *DOTROMList;
-    TStringList *VIDROMList;
     int CopyType;
     int XGrid;
     int YGrid;
@@ -619,7 +576,6 @@ public:		// User declarations
     unsigned long layoutsn;
     String ID;
     String User;
-    String Organisation;
     int scanned;
     int done;
     Byte *save_ptr;
@@ -628,27 +584,18 @@ public:		// User declarations
     int historynbr;
     TCanvas *MainCanvas;
     bool resized;
-    FILE *db_fp;
-    int reelpos;
-    bool reeldrag;
-    int reeldragX;
-    String GameImage;
-    int GameImageNumber;
-    int savedwidth, savedheight;
-    int spacing;
-    bool MeterPanelVisible;
-    TImage32* Thumbnail;
-    TStringList *filters;
-    TList *games;
     __fastcall TForm1(TComponent* Owner);
     String __fastcall IntToBin(unsigned char value);
     String __fastcall IntToBin(unsigned short value);
     void __fastcall play(int nbr, int Channel);
     void __fastcall play2(int nbr, int Channel);
+    void __fastcall PlayMPU5(int address, int channel);
+    void __fastcall StopMPU5(int channel);
+    void __fastcall StopAllMPU5(void);
+     int __fastcall StatusMPU5(void);
     void __fastcall UpdateMeters(void);
     void __fastcall FruitTerminated(TObject *Sender);
     void __fastcall DisplayTerminated(TObject *Sender);
-    void __fastcall VideoTerminated(TObject *Sender);
     void __fastcall InsertLamp(int nbr, TObject *ptr, TColor Colour, int type, int mask = 0);
     void __fastcall RemoveLamp(int lamp, TObject *ptr);
     void __fastcall LayoutChanged(void);
@@ -671,13 +618,15 @@ public:		// User declarations
     void __fastcall CheckFile(String Path);
     void __fastcall EnableConfig(bool state);
     void __fastcall CompEnable(TWinControl *ptr, bool state);
-    void __fastcall ReadHeader(String Filename, char *name, char *version, char *realname);
+    void __fastcall ReadHeader(String Filename, char *name, char *version);
     void __fastcall DumpScreen(void);
     void __fastcall Shutdown(void);
     void __fastcall ChangeVolume(void);
     void __fastcall UpdateCaption(void);
     void __fastcall UpdateStatus(int state);
+    void __fastcall UpdateLog(void);
     void __fastcall DefaultShortcuts(void);
+    void __fastcall LoadMPU5Sound(int length);
     void __fastcall UpdateHistory(bool updateregistry = false);
     void __fastcall SaveDat(bool prompt);
     void __fastcall TImageMouseDown(TObject *Sender,
@@ -689,38 +638,9 @@ public:		// User declarations
       TMouseButton Button, TShiftState Shift, int X, int Y,
       TCustomLayer *Layer);
     void __fastcall SendChar(Byte value);
-    void __fastcall WriteCharToVideo(char ch);
-    void __fastcall WriteCharToMPU4(char ch);
-    void __fastcall VideoCharReceived();
-    void __fastcall MPU4CharReceived();
-    void __fastcall SetMPU4DCD(Byte value);
-    void __fastcall SetMPU4CTS(Byte value);
     int __fastcall LatchState(void);
     void __fastcall ResetMatrix(void);
-    void __fastcall OpenMouse();
-    void __fastcall FreeDirectInput();
-    void __fastcall UpdateMouse();
-    void __fastcall UpdateMouse2();
-    void __fastcall AddToList(String Name, String Version, String System, String Status, String Path, int Plays, int Totali, int Totalo);
-    char * __fastcall ReadString(void);
-    void __fastcall UpdateTotals(void);
-    void __fastcall DoScan(void);
-    void __fastcall SwitchImage();
-    void __fastcall ReadDBFile(String Name);
-    void __fastcall DisplayScreenShot(String Name);
-    void __fastcall SaveGameDB();
-    TStringList * __fastcall FindGame();
-    TListItem * __fastcall GameInView();
-    void __fastcall LoadGameDB();
-    void __fastcall UpdateGameData();
-    void __fastcall ToggleMeterPanel();
-    void __fastcall FilterItemClick(TObject *Sender);
-    void __fastcall FilterList(String Name);
-    void __fastcall PopulateListView();
-    void __fastcall CreateFilterMenu();
-    void __fastcall ClearGameList();
-    void __fastcall MatrixChange(TObject *Sender, bool state);
-    void __fastcall MoveGroup(int XShift, int YShift);
+    void __fastcall LoadScorp4Sound(void);
 };
 
 

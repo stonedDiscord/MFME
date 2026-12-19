@@ -74,34 +74,34 @@ static const char *op_name_str[] = {
 };
 
 enum {
-  EA_NONE,        /* no EA mode */
-  EA_VALUE,       /* immediate value */
-  EA_ABS_PC,      /* change PC absolute (JMP or CALL type opcodes) */
-  EA_REL_PC,      /* change PC relative (BRA or JR type opcodes) */
-	EA_ZPG_RD,		  /* read zero page memory */
-  EA_ZPG_WR,		  /* write zero page memory */
-	EA_ZPG_RDWR,	  /* read then write zero page memory */
-  EA_MEM_RD,      /* read memory */
-  EA_MEM_WR,      /* write memory */
-  EA_MEM_RDWR,    /* read then write memory */
-  EA_PORT_RD,     /* read i/o port */
-  EA_PORT_WR,     /* write i/o port */
-  EA_COUNT
+    EA_NONE,        /* no EA mode */
+    EA_VALUE,       /* immediate value */
+    EA_ABS_PC,      /* change PC absolute (JMP or CALL type opcodes) */
+    EA_REL_PC,      /* change PC relative (BRA or JR type opcodes) */
+	EA_ZPG_RD,		/* read zero page memory */
+	EA_ZPG_WR,		/* write zero page memory */
+	EA_ZPG_RDWR,	/* read then write zero page memory */
+    EA_MEM_RD,      /* read memory */
+    EA_MEM_WR,      /* write memory */
+    EA_MEM_RDWR,    /* read then write memory */
+    EA_PORT_RD,     /* read i/o port */
+    EA_PORT_WR,     /* write i/o port */
+    EA_COUNT
 };
 /* Size of the data element accessed (or the immediate value) */
 enum {
-  EA_DEFAULT,
-  EA_INT8,
-  EA_UINT8,
-  EA_INT16,
-  EA_UINT16,
-  EA_INT32,
-  EA_UINT32,
-  EA_SIZE
+    EA_DEFAULT,
+    EA_INT8,
+    EA_UINT8,
+    EA_INT16,
+    EA_UINT16,
+    EA_INT32,
+    EA_UINT32,
+    EA_SIZE
 };
 enum {
-  EA_DST,
-  EA_SRC
+    EA_DST,
+    EA_SRC
 };
 
 
@@ -214,10 +214,10 @@ int mc6800::dasm(int pc,char *buf)
 	int invalid_mask;
 	int code = read(pc);
 	UINT8 opcode, args, access, size, invalid;
-  char buff2[30];
-  char * buf2 = buff2;
-  int nbr_bytes;
-  int i;
+    char buff2[30];
+    char * buf2 = buff2;
+    int nbr_bytes;
+    int i;
 
   if (m6800_subtype == M6800_TYPE_6303)
     invalid_mask = 0;
@@ -237,6 +237,7 @@ int mc6800::dasm(int pc,char *buf)
 	}
 
 	buf += sprintf(buf, "%04X  ", pc);
+
 	buf2 += sprintf(buf2, "%-5s", op_name_str[opcode]);
 
 	switch( args )
@@ -244,56 +245,62 @@ int mc6800::dasm(int pc,char *buf)
 		case rel:  /* relative */
 			sprintf (buf2, "$%04X", pc + (INT8)ARG1 + 2);
 			nbr_bytes = 2;
-      break;
+            break;
 		case imm:  /* immediate (byte or word) */
 			if( size == B )
 			{
 				sprintf (buf2, "#%02X", ARG1);
                 nbr_bytes = 2;
 			}
-      else
-      {
-		  	sprintf (buf2, "#%04X", ARGW);
-		   	nbr_bytes = 3;
-      }
-      break;
+            else
+            {
+		    	sprintf (buf2, "#%04X", ARGW);
+		     	nbr_bytes = 3;
+            }
+            break;
 		case idx:  /* indexed + byte offset */
+//			symbol = set_ea_info( 1, ARG1, EA_UINT8, EA_VALUE );
+//			symbol2 = set_ea_info( 0, (m6800_get_reg(M6800_X) + ARG1), size, access);
 			sprintf (buf2, "[x+%02X]", ARG1 );
-      nbr_bytes = 2;
-      break;
+            nbr_bytes = 2;
+            break;
 		case imx:  /* immediate, indexed + byte offset */
+//			symbol = set_ea_info( 1, ARG1, EA_UINT8, EA_VALUE);
+//			symbol2 = set_ea_info( 0, (m6800_get_reg(M6800_X) + ARG2), size, access);
 			sprintf (buf2, "#%02X,[x+$%02X]", ARG1, ARG2 );
 			nbr_bytes = 3;
-      break;
+            break;
 		case dir:  /* direct address */
+//			symbol = set_ea_info( 1, ARG1, size, access);
 			sprintf (buf2, "$%04X", ARG1 );
 			nbr_bytes = 2;
-      break;
+            break;
 		case imd:  /* immediate, direct address */
+//          symbol = set_ea_info( 1, ARG1, EA_UINT8, EA_VALUE );
+//			symbol2 = set_ea_info( 0, ARG2, size, access);
 			sprintf (buf2, "#%02X,%02X", ARG1, ARG2);
-      nbr_bytes = 3;
-      break;
+            nbr_bytes = 3;
+            break;
 		case ext:  /* extended address */
+//			symbol = set_ea_info( 0, ARGW, size, access);
 			sprintf (buf2, "$%04X", ARGW);
 			nbr_bytes = 3;
-      break;
+            break;
 		case sx1:  /* byte from address (s + 1) */
-      sprintf (buf2, "[s+1]");
-      nbr_bytes = 1;
-      break;
-    default:
+//			symbol = set_ea_info( 0, m6800_get_reg(M6800_S) + 1, EA_UINT8, access);
+            sprintf (buf2, "[s+1]");
+            nbr_bytes = 1;
+            break;
+        default:
 			nbr_bytes = 1;
-      break;
+            break;
 	}
+    for ( i = 0; i < nbr_bytes; i++ )
+      buf += sprintf(buf, "%02X ", read(pc+i));
+    for ( ; i < 4; i++ )
+      buf += sprintf(buf, "   ");
+    buf += sprintf(buf, "%s",buff2);
 
-  for ( i = 0; i < nbr_bytes; i++ )
-    buf += sprintf(buf, "%02X ", read(pc+i));
-
-  for ( ; i < 4; i++ )
-    buf += sprintf(buf, "   ");
-
-  buf += sprintf(buf, "%s",buff2);
-
-  return nbr_bytes;
+    return nbr_bytes;
 }
 

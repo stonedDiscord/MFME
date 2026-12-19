@@ -27,7 +27,7 @@ void hopper::reset()
   motor = 0;
   coin_on_period = 5;
   coin_off_period = 15;
-  start_delay = 50;
+  start_delay = 400;
   opto_drive = false;
   state = 0;
 }
@@ -40,7 +40,7 @@ void hopper::update()
       switch ( state ) {
         case 0:
           coin = 1;
-          timer = 10;
+          timer = 700;
           state = 1;
           break;
         case 1:
@@ -50,7 +50,7 @@ void hopper::update()
           break;
         case 2:
           coin = 0;
-          timer = 10;
+          timer = 700;
           state = 3;
           break;
         case 3:
@@ -140,14 +140,6 @@ Byte hopper::motorread(Byte x)
     return x;
   else
     return 0;
-}
-
-void hopper::stopcoin(void)
-{
-  coin = 0;
-  coin2 = 0;
-  timer = coin_off_period;
-  state = 3;
 }
 
 void hopper::SaveToStream(Byte *&ptr)

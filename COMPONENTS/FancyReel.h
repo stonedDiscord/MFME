@@ -51,9 +51,7 @@ private:
     int Expanded;
     bool FToggle;
     bool FInverted;
-    bool FHorizontal;
     int FFlag;
-    int FStepsPerStop;
     void __fastcall SetAlpha(TBitmap32 *ptr, TColor32 Colour);
     void __fastcall ConstructLampMask(void);
     void __fastcall InitArray(void);
@@ -86,7 +84,6 @@ public:
     void __fastcall SetExpand(bool FValue);
     void __fastcall SetToggle(bool FValue);
     void __fastcall SetInverted(bool FValue);
-    void __fastcall SetHorizontal(bool FValue);
     void __fastcall SetBand(Graphics::TBitmap *ptr);
     void __fastcall SetOverlay(Graphics::TBitmap *ptr);
     void __fastcall SetMask(Graphics::TBitmap *ptr);
@@ -115,7 +112,6 @@ __published:
   __property bool CustomLamps = { read = FCustom, write = SetCustom, default = false };
   __property bool Toggle = { read = FToggle, write = SetToggle };
   __property bool Inverted = { read = FInverted, write = SetInverted };
-  __property bool Horizontal = { read = FHorizontal, write = SetHorizontal, default = false };
   __property Graphics::TBitmap *Band = { read = GetBand, write = SetBand };
   __property Graphics::TBitmap *Overlay = { read = GetOverlay, write = SetOverlay };
   __property Graphics::TBitmap *LampMask = { read = GetMask, write = SetMask };
@@ -124,7 +120,6 @@ __published:
   __property int Lamp3 = { read = GetLampNumber, write = SetLampNumber, index = 2 };
   __property int Lamp4 = { read = GetLampNumber, write = SetLampNumber, index = 3 };
   __property int Lamp5 = { read = GetLampNumber, write = SetLampNumber, index = 4 };
-  __property int StepsPerStop = { read = FStepsPerStop, write = FStepsPerStop, default = 1 };
   __property OnMouseMove;
   __property OnMouseUp;
   __property OnMouseDown;
