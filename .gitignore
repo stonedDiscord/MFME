@@ -34,6 +34,9 @@ __history/
 __recovery/
 __astcache/
 
+*.~cpp
+*.~h
+
 # Castalia statistics file (since XE7 Castalia is distributed with Delphi)
 *.stat
 
