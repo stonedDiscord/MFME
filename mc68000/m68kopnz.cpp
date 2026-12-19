@@ -2760,6 +2760,7 @@ void mc68000::m68000_rst(void)
 {
 	if (CPU_S)
 	{
+        CPU_RESET = 1;
 		m68ki_output_reset();		   /* auto-disable (see m68kcpu.h) */
 		USE_CLKS(132);
 		return;

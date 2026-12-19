@@ -32,7 +32,7 @@ int i;
   Trans = new TBitmap32();
   Trans->DrawMode = dmBlend;
   FIntensity = 0;
-  FOff = 80;
+  FOff = 70;
   FColumns = 16;
   FColour = clLime;
   FDigitWidth = 17;
@@ -41,7 +41,7 @@ int i;
     oldbuffer[i] = 0;
   }
   ScaleMode = Gr32_image::smStretch;
-  TImage32::Bitmap->StretchFilter = sfNearest;
+  TImage32::Bitmap->StretchFilter = sfLinear;
 }
 //---------------------------------------------------------------------------
 __fastcall TAlpha::~TAlpha()
@@ -121,10 +121,23 @@ void __fastcall TAlpha::SetDisplay2(int *ptr)
 //---------------------------------------------------------------------------
 void __fastcall TAlpha::SetIntensity(int AIntensity)
 {
+/*static int intensities[32] = {
+7,   15,  23,  31,  39,  47,  55,  63,
+71,  79,  87,  95,  103, 111, 119, 127,
+135, 143, 151, 159, 167, 175, 183, 191,
+199, 207, 215, 223, 231, 239, 247, 255
+}; */
+
+static int intensities[32] = {
+15,   39,  70,  95, 110, 125, 135, 145,
+169, 175, 181, 187, 193, 198, 203, 208,
+213, 218, 222, 226, 230, 234, 237, 240,
+243, 246, 248, 250, 252, 253, 254, 255
+};
 
   if ( FIntensity != AIntensity ) {
     FIntensity = AIntensity;
-    Src->MasterAlpha = 7 + FIntensity * 8;
+    Src->MasterAlpha = intensities[FIntensity];//7 + FIntensity * 8;
     Invalidate();
   }
 }
@@ -251,6 +264,7 @@ void __fastcall TAlpha::Setup(void)
 {
 int i;
 
+  FDigitWidth = Fbmp->Width / 64;
   Mask->Width = FDigitWidth * FColumns;
   Mask->Height = Fbmp->Height;
   OffMask->Width = Mask->Width;
@@ -260,11 +274,16 @@ int i;
   Mask->Clear(clBlack32);
   Trans->Assign(Fbmp);
   GenerateOff(Mask);
+  SetColor(Mask, Color32(FColour));
+//  Mask->SaveToFile("mask.bmp");
   SetMask(Trans, clWhite32);
+//  Trans->SaveToFile("trans2.bmp");
   SetColor(Trans, Color32(FColour));
+//  Trans->SaveToFile("trans.bmp");
   Mask->MasterAlpha = FOff;
   OffMask->Clear(clBlack32);
   OffMask->Draw(0,0,Mask);
+//  OffMask->SaveToFile("offmask.bmp");
 }
 //---------------------------------------------------------------------------
 void __fastcall TAlpha::DrawCustom(int value, int pos)

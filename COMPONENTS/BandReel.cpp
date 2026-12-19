@@ -35,6 +35,9 @@ __fastcall TBandReel::TBandReel(TComponent* Owner)
   Width = 200;
   FBorderWidth = 1;
   FLampMask2 = new Graphics::TBitmap();
+  FLampMask2->Height = 190;
+  FLampMask2->Width = 190;
+  FLampMask2->Canvas->Brush->Color = clWhite;
   FBand2 = new Graphics::TBitmap();
   FOverlay2 = new Graphics::TBitmap();
   FOffset = 0;
@@ -44,6 +47,7 @@ __fastcall TBandReel::TBandReel(TComponent* Owner)
   FBand2->Height = FStops * 56;
   FReversed = false;
   FState = 0;
+  FVertical = false;
   FBorderColour = clBlack;
   for ( int i = 0; i < 5; i++ )
     lamps[i] = -2;
@@ -107,7 +111,6 @@ int offset, offset2;
 void __fastcall TBandReel::Draw(void)
 {
 int j;
-TColor32Array *big2, *reel2;
 
   if ( FBand->Height ) {
     int start = (bandwidth * (pos % FSteps)) / FSteps;
@@ -257,7 +260,8 @@ void __fastcall TBandReel::SetOverlay(Graphics::TBitmap *ptr)
 {
   FOverlay->Assign(ptr);
   FOverlay2->Assign(ptr);
-  SetAlpha(FOverlay, *FOverlay->PixelPtr[FOverlay->Width/2][FOverlay->Height/2]);
+  if ( FOverlay->Width && FOverlay->Height )
+    SetAlpha(FOverlay, *FOverlay->PixelPtr[FOverlay->Width/2][FOverlay->Height/2]);
   Invalidate();
 }
 //---------------------------------------------------------------------------
@@ -350,7 +354,7 @@ int fR, fG, fB, bR, bG, bB;
 //---------------------------------------------------------------------------
 void __fastcall TBandReel::DrawBand(void)
 {
-int width, height, symbol, i;
+int width, height, i;
 TRect src, dst;
 TBitmap32 *cpy = new TBitmap32();
 
@@ -404,5 +408,6 @@ TBitmap32 *cpy = new TBitmap32();
 void __fastcall TBandReel::Flip(void)
 {
   DrawBand();
-  SetBounds(Left, Top, Height, Width);
+  if ( (FVertical && Width > Height) || (!FVertical && Height > Width) )
+    SetBounds(Left, Top, Height, Width);
 }

@@ -204,7 +204,7 @@ void tms99xx::reset(void *param, int Type)
 
 int tms99xx::execute(void)
 {
-int cycles = 200;
+int cycles = 2000;
 
 	TMS99XX_ICOUNT = cycles;
 

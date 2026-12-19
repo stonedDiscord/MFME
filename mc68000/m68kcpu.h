@@ -5,15 +5,6 @@
 #include "m68k.h"
 #include <limits.h>
 
-class sim40_module;
-class timer_module;
-class serial_module;
-class timer307;
-class serial307;
-class mbus_module;
-class dma_module;
-
-class sim_module;
 /* ======================================================================== */
 /* ==================== ARCHITECTURE-DEPENDANT DEFINES ==================== */
 /* ======================================================================== */
@@ -310,6 +301,7 @@ int MAKE_INT_32(int value)
 #define CPU_INT_CYCLES   m68k_cpu.int_cycles /* ASG */
 #define CPU_PREF_ADDR    m68k_cpu.pref_addr
 #define CPU_PREF_DATA    m68k_cpu.pref_data
+#define CPU_RESET        m68k_cpu.reset
 
 #define CPU_INT_ACK_CALLBACK     m68k_cpu.int_ack_callback
 #define CPU_BKPT_ACK_CALLBACK    m68k_cpu.bkpt_ack_callback
@@ -588,7 +580,8 @@ uint* m68k_movem_pd_table[16];
    uint pref_addr;   /* Last prefetch address */
    uint pref_data;   /* Data in the prefetch queue */
    uint fc;
-   
+   uint reset;
+
    /* Callbacks to host */
    int  (*int_ack_callback)(int int_line);  /* Interrupt Acknowledge */
    void (*bkpt_ack_callback)(int data);     /* Breakpoint Acknowledge */
@@ -600,10 +593,6 @@ uint* m68k_movem_pd_table[16];
 } m68k_cpu_core;
 
 m68k_cpu_core m68k_cpu;
-//sim40_module *sim40;
-//timer_module *timer;
-//serial_module *serial;
-//dma_module *dma;
 uint num_clks;
 
 private:
@@ -618,21 +607,21 @@ public:
     int     dasm(int pc,char* str_buff);
     uint    getccr(void);
 
-virtual int  m68k_read_immediate_8(int address, int cs) = 0;
-virtual int  m68k_read_immediate_16(int address, int cs) =0;
-virtual int  m68k_read_immediate_32(int address, int cs) =0;
+virtual int  m68k_read_immediate_8(uint address, int cs) = 0;
+virtual int  m68k_read_immediate_16(uint address, int cs) =0;
+virtual int  m68k_read_immediate_32(uint address, int cs) =0;
 
 /* Read an instruction (16-bit word immeditately after PC) */
-virtual int  m68k_read_instruction(int address, int cs) =0;
+virtual int  m68k_read_instruction(uint address, int cs) =0;
 
 /* Write to anywhere */
-virtual void m68k_write_memory_8(int address, int value, int cs)=0;
-virtual void m68k_write_memory_16(int address, int value, int cs)=0;
-virtual void m68k_write_memory_32(int address, int value, int cs)=0;
+virtual void m68k_write_memory_8(uint address, int value, int cs)=0;
+virtual void m68k_write_memory_16(uint address, int value, int cs)=0;
+virtual void m68k_write_memory_32(uint address, int value, int cs)=0;
 
-virtual int m68k_read_memory_8(int address, int cs)=0;
-virtual int m68k_read_memory_16(int address, int cs)=0;
-virtual int m68k_read_memory_32(int address, int cs)=0;
+virtual int m68k_read_memory_8(uint address, int cs)=0;
+virtual int m68k_read_memory_16(uint address, int cs)=0;
+virtual int m68k_read_memory_32(uint address, int cs)=0;
 
 virtual uint m68ki_read_8  (uint address);
 virtual uint m68ki_read_16 (uint address);
@@ -665,10 +654,6 @@ virtual void m68ki_write_32_fc(uint address, uint fc, uint value);
 virtual void padat_updated(uint changed, uint value);
 virtual void pbdat_updated(uint changed, uint value);
 
-/* MBUS changes */
-virtual void mbus_write(int device, int address, uint8 data);
-virtual uint8 mbus_read(int device, int address);
-
 void m68k_set_int_ack_callback(int  (*callback)(int int_level));
 void m68k_set_bkpt_ack_callback(void  (*callback)(int data));
 void m68k_set_reset_instr_callback(void  (*callback)(void));
@@ -678,7 +663,7 @@ void m68k_set_instr_hook_callback(void  (*callback)(void));
 void m68k_set_cpu_mode(int cpu_mode);
 void m68k_assert_irq(int int_line);
 void m68k_clear_irq(int int_line);
-void reset(void);
+void reset(int mode);
 void m68k_pulse_halt(void);
 unsigned m68k_get_context(void* dst);
 void m68k_set_context(void* src);
@@ -2990,124 +2975,6 @@ void m68020_unpk_mm_ax7(void);
 void m68020_unpk_mm_ay7(void);
 void m68020_unpk_mm_axy7(void);
 void m68020_unpk_mm(void);
-};
-
-class mc68340 : public mc68000 {
-public:
-  sim40_module *sim40;
-  timer_module *timer;
-  serial_module *serial;
-  dma_module *dma;
-  uint mbar;        /* Module Base Address Register*/
-  bool mbar_valid;
-  uint amask;
-  uint getcs(uint address, uint fc);
-  virtual int execute(void);
-  void reset(void);
-  virtual int  m68k_read_immediate_8(int address, int cs) =0;
-  virtual int  m68k_read_immediate_16(int address, int cs) =0;
-  virtual int  m68k_read_immediate_32(int address, int cs) =0;
-
-/* Read an instruction (16-bit word immeditately after PC) */
-  virtual int  m68k_read_instruction(int address, int cs) =0;
-
-/* Write to anywhere */
-  virtual void m68k_write_memory_8(int address, int value, int cs)=0;
-  virtual void m68k_write_memory_16(int address, int value, int cs)=0;
-  virtual void m68k_write_memory_32(int address, int value, int cs)=0;
-
-  virtual int m68k_read_memory_8(int address, int cs)=0;
-  virtual int m68k_read_memory_16(int address, int cs)=0;
-  virtual int m68k_read_memory_32(int address, int cs)=0;
-
-  virtual uint m68ki_read_8  (uint address);
-  virtual uint m68ki_read_16 (uint address);
-  virtual uint m68ki_read_32 (uint address);
-
-/* Write to memory */
-  virtual void m68ki_write_8 (uint address, uint value);
-  virtual void m68ki_write_16(uint address, uint value);
-  virtual void m68ki_write_32(uint address, uint value);
-
-/* Read data immediately after the program counter */
-  virtual uint m68ki_read_imm_8(void);
-  virtual uint m68ki_read_imm_16(void);
-  virtual uint m68ki_read_imm_32(void);
-
-/* Reads the next word after the program counter */
-  virtual uint m68ki_read_instruction(void);
-
-/* Read data with specific function code */
-  virtual uint m68ki_read_8_fc  (uint address, uint fc);
-  virtual uint m68ki_read_16_fc (uint address, uint fc);
-  virtual uint m68ki_read_32_fc (uint address, uint fc);
-
-/* Write data with specific function code */
-  virtual void m68ki_write_8_fc (uint address, uint fc, uint value);
-  virtual void m68ki_write_16_fc(uint address, uint fc, uint value);
-  virtual void m68ki_write_32_fc(uint address, uint fc, uint value);
-
-  mc68340();
-};
-
-class mc68307 : public mc68000 {
-public:
-  sim_module *sim;
-  timer307 *timer;
-  serial307 *serial;
-  mbus_module *mbus;
-  uint16 mbar_real;
-  uint mbar;        /* Module Base Address Register*/
-  uint scr;         /* System Configuration Register */
-  bool mbar_valid;
-  uint amask;
-  uint getcs(uint address, uint fc);
-  virtual int execute(void);
-  void reset(void);
-  virtual int  m68k_read_immediate_8(int address, int cs) =0;
-  virtual int  m68k_read_immediate_16(int address, int cs) =0;
-  virtual int  m68k_read_immediate_32(int address, int cs) =0;
-
-/* Read an instruction (16-bit word immeditately after PC) */
-  virtual int  m68k_read_instruction(int address, int cs) =0;
-
-/* Write to anywhere */
-  virtual void m68k_write_memory_8(int address, int value, int cs)=0;
-  virtual void m68k_write_memory_16(int address, int value, int cs)=0;
-  virtual void m68k_write_memory_32(int address, int value, int cs)=0;
-
-  virtual int m68k_read_memory_8(int address, int cs)=0;
-  virtual int m68k_read_memory_16(int address, int cs)=0;
-  virtual int m68k_read_memory_32(int address, int cs)=0;
-
-  virtual uint m68ki_read_8  (uint address);
-  virtual uint m68ki_read_16 (uint address);
-  virtual uint m68ki_read_32 (uint address);
-
-/* Write to memory */
-  virtual void m68ki_write_8 (uint address, uint value);
-  virtual void m68ki_write_16(uint address, uint value);
-  virtual void m68ki_write_32(uint address, uint value);
-
-/* Read data immediately after the program counter */
-  virtual uint m68ki_read_imm_8(void);
-  virtual uint m68ki_read_imm_16(void);
-  virtual uint m68ki_read_imm_32(void);
-
-/* Reads the next word after the program counter */
-  virtual uint m68ki_read_instruction(void);
-
-/* Read data with specific function code */
-  virtual uint m68ki_read_8_fc  (uint address, uint fc);
-  virtual uint m68ki_read_16_fc (uint address, uint fc);
-  virtual uint m68ki_read_32_fc (uint address, uint fc);
-
-/* Write data with specific function code */
-  virtual void m68ki_write_8_fc (uint address, uint fc, uint value);
-  virtual void m68ki_write_16_fc(uint address, uint fc, uint value);
-  virtual void m68ki_write_32_fc(uint address, uint fc, uint value);
-
-  mc68307();
 };
 
 extern int           m68k_clks_left;

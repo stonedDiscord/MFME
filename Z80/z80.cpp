@@ -3076,7 +3076,7 @@ int z80cpu::Z80_Execute (void)
   R.PC.W.l++;
   Z80_ICount-=cycles_main[opcode];
   callZ80Function(this, opcode_main[opcode])();
-  if (Z80_InstHook(oldcycs-Z80_ICount))
+//  if (Z80_InstHook(oldcycs-Z80_ICount))
     Interrupt(Z80_Interrupt());
  }
  while (Z80_ICount>0);

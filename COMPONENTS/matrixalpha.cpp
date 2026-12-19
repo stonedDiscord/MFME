@@ -193,7 +193,6 @@ void __fastcall TDotAlpha::SetDisplay(int *ptr)
 //---------------------------------------------------------------------------
 void __fastcall TDotAlpha::SetChar(Byte *ptr)
 {
-Byte index = ptr[0];
 int chr   = ptr[1]; // - 1;  ??
 
   for ( int i = 0; i < 5; i++ )
@@ -297,7 +296,6 @@ void __fastcall TDotAlpha::Init(void)
 void __fastcall TDotAlpha::GenerateCharSet(void)
 {
 int i;
-int xpos, ypos;
 
   chars->Clear();
   for ( i = 0; i < 0x80; i++ )

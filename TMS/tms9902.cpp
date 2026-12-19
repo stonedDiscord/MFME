@@ -5,9 +5,6 @@
 #include <stdio.h>
 #include <string.h>
 #include "tms9902.h"
-#ifdef DUART_DEBUG
-#include "diag.h"
-#endif
 //---------------------------------------------------------------------------
 
 // Equivalent to Baud Rate of Channel
@@ -91,7 +88,7 @@ void TMS9902::write(int offset, int x)
     case 10:
       if ( (control & 0xe) == 2) {
         rx_rate = value;
-        rx_speed = divider * 4 * 2 * rx_rate * 8;
+        rx_speed = divider * 4 * 2 * rx_rate * 8; //8
 #ifdef DUART_DEBUG
           {
           char buffer[50];
@@ -103,7 +100,7 @@ void TMS9902::write(int offset, int x)
       }
       if ( (control & 0xd) == 1) {
         tx_rate = value;
-        tx_speed = divider * 4 * 2 * tx_rate * 8;
+        tx_speed = divider * 4 * 2 * tx_rate * 8; //8
 #ifdef DUART_DEBUG
           {
           char buffer[50];
@@ -396,17 +393,13 @@ void TMS9902::reset(int Anbr)
   receive_buffer = 0;
   rx_buffer[0] = 0x76;
   rx_count = 0;
-  tx_count = 0;
-  RxMessage = false;
-  for ( int i = 0; i < 4; i++ )
-    position[i] = 3;
 }
 
 void TMS9902::tick(int cycles)
 {
   if ( timer && ( (control & 4) == 0) ) {
     prescaler += cycles;
-    if ( prescaler >= clk ) {
+    while ( prescaler >= clk ) {
       timer--;
       prescaler -= clk;
       if ( !timer ) {
@@ -430,27 +423,14 @@ void TMS9902::tick(int cycles)
     }
     tx_delay-=cycles;
     if ( tx_delay <= 0 ) {
-      if ( tx_count && nbr == 1 ) {
-        *tx_ptr++ = tx_register;
-        tx_count--;
-        if ( !tx_count ) {
-          *tx_ptr = 0;
-          RxMessage = true;
 #ifdef DUART_DEBUG
-          print_message();
-#endif
+        {
+          char buffer[50];
+          sprintf(buffer,"tx timeout (%d) %02x", nbr, tx_register);
+          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
         }
-      }
-      if ( (tx_register & 0xf0) == 0x40 && nbr == 1 ) {
-        tx_count = ( tx_register & 0xf ) << 1;
-        tx_count++;
-        tx_buffer[0] = tx_register;
-        tx_ptr = &tx_buffer[1];
-      } else if ( (tx_register == 0x67 || tx_register == 0x68 || tx_register == 0x69) && nbr == 1 ) {
-        tx_buffer[0] = tx_register;
-        tx_buffer[1] = 0;
-        RxMessage = true;
-      }
+#endif
+      RxChar = true;
       if ( event & TRANSMIT_BUFFER_EMPTY ) {
         event |= TRANSMIT_SHIFT_REG_EMPTY;
         rx_char(tx_register);
@@ -472,23 +452,6 @@ void TMS9902::tick(int cycles)
     rx_char(*rx_ptr++);
     rx_delay = rx_speed;
   }
-}
-
-void TMS9902::print_message(void)
-{
-char buffer[100];
-char buff2[10];
-int i;
-int length = (tx_buffer[0] & 0xf) << 1;
-
-  sprintf(buffer, "MSG Length %d : ", length);
-  for ( i = 0; i <= length; i++ ) {
-    sprintf( buff2, "%02X ", tx_buffer[i+1]);
-    strcat( buffer, buff2);
-  }
-#ifdef DUART_DEBUG
-  DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-#endif
 }
 
 void TMS9902::TxReply(char *ptr)

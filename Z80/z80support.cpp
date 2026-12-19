@@ -44,8 +44,8 @@ typedef struct
 #define INTERRUPT			0x80
 #define PRESCALER			0x20
 #define CONSTANT			0x04
-#define RESET				  0x02
-#define CONTROL			  0x01
+#define RESET				0x02
+#define CONTROL			0x01
 
 /* interrupt request callback with daisy-chain circuit */
 int __fastcall Z80CTC::interrupt_check()
@@ -55,13 +55,16 @@ int __fastcall Z80CTC::interrupt_check()
 
 	for( ch = 0; ch <= 3; ch++ )
 	{
-    /* if IEO disable , same and lower IRQ is masking */
-    /* ASG: changed this line because this state could have an interrupt pending as well! */
-    /*		if( int_state[ch] & Z80_INT_IEO ) state  = Z80_INT_IEO;*/
+		/* if IEO disable , same and lower IRQ is masking */
+/* ASG: changed this line because this state could have an interrupt pending as well! */
+/*		if( int_state[ch] & Z80_INT_IEO ) state  = Z80_INT_IEO;*/
 		if( int_state[ch] ) {
 		  if( int_state[ch] & Z80_INT_REQ ) {
+//            if (  int_state[ch] & Z80_INT_IEO )
+//              state = int_state[ch];
+		    if( (int_state[ch] & (Z80_INT_REQ | Z80_INT_IEO)) == Z80_INT_REQ )
         state = int_state[ch];
-      }
+	}
       break;
     }
 	}
@@ -78,7 +81,7 @@ void __fastcall Z80CTC::reset ()
 		mode[i] = RESET;
 		tconst[i] = 0x100;
 		int_state[i] = 0;
-    prescaler[i] = 0;
+                prescaler[i] = 0;
 	}
 }
 
@@ -145,8 +148,8 @@ int __fastcall Z80CTC::r (int ch)
 	/* keep channel within range */
 	ch &= 3;
 
-  return down[ch];
-}
+		return down[ch];
+	}
 
 int __fastcall Z80CTC::interrupt()
 {
@@ -193,17 +196,17 @@ void __fastcall Z80CTC::tick(unsigned int cycles)
     down[i] -= (prescaler[i] / scaler);
     prescaler[i] %= scaler;
     if (down[i] <= 0) {
-	    /* down counter has reached zero - see if we should interrupt */
+	/* down counter has reached zero - see if we should interrupt */
 	    if (mode[i] & INTERRUPT) {
 //		    if( !(int_state[i] & Z80_INT_REQ) )	{
 			    int_state[i] |= Z80_INT_REQ;
-//		    }
-	    }
+//	}
+			}
 
 	    /* reset the down counter */
 	    down[i] += tconst[i];
-    }
-  }
+		}
+	}
 }
 /*---------------------- Z80 PIO ---------------------------------*/
 

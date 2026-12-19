@@ -1,9 +1,6 @@
 #ifndef M68KCONF__HEADER
 #define M68KCONF__HEADER
 
-//#include "osd_cpu.h"
-//#include "mamedbg.h"
-
 /* ======================================================================== */
 /* ============================= CONFIGURATION ============================ */
 /* ======================================================================== */
@@ -33,7 +30,7 @@
 /* If on, CPU will call the output reset callback when it encounters a reset
  * instruction.
  */
-#define M68K_OUTPUT_RESET  0
+#define M68K_OUTPUT_RESET  1
 
 /* If on, CPU will call the pc changed callback when it changes the PC by a
  * large value.  This allows host programs to be nicer when it comes to

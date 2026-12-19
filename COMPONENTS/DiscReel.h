@@ -19,7 +19,7 @@ private:
     bool col;
     Single pos;
     bool drawn;
-    TImageList *onlist;
+//    TImageList *onlist;
     TBitmap32 *mask;
     TBitmap32 *Dst;
     TBitmap32 *FSrc;
@@ -29,6 +29,8 @@ private:
     Graphics::TBitmap *FSrc2;
     Graphics::TBitmap *FOverlay2;
     Graphics::TBitmap *bg;
+    TBitmap32 *bg2;
+    TBitmap32 *on[40];
     int lamps[24];
     int FState;
     TColor background;
@@ -44,6 +46,7 @@ private:
     int FDarkness;
     bool FDrawn;
     bool FInverted;
+    bool FReversed;
     int FSteps;
     int FStops;
     void __fastcall ScaleRot(Single Alpha);
@@ -70,6 +73,7 @@ public:
     void __fastcall SetSteps(int FValue);
     void __fastcall SetStops(int FValue);
     void __fastcall SetInverted(bool FValue);
+    void __fastcall SetReversed(bool FValue);
     void __fastcall SetSrc(Graphics::TBitmap *ptr);
     void __fastcall SetOverlay(Graphics::TBitmap *ptr);
     void __fastcall SetMask(Graphics::TBitmap *ptr);
@@ -94,6 +98,7 @@ __published:
   __property int Stops = { read = FStops, write = SetStops, default = 12 };
   __property int Steps = { read = FSteps, write = SetSteps, default = 96 };
   __property bool Inverted = { read = FInverted, write = SetInverted, default = false };
+  __property bool Reversed = { read = FReversed, write = SetReversed, default = false };
   __property Graphics::TBitmap *Source = { read = GetSrc, write = SetSrc };
   __property Graphics::TBitmap *Overlay = { read = GetOverlay, write = SetOverlay };
   __property Graphics::TBitmap *LampMask = { read = GetMask, write = SetMask };
