@@ -23,7 +23,7 @@
       MC68000\mbus.obj sec.obj sys80.obj bfmhopper.obj secmeter.obj 
       serialhopper.obj Components\matrixalpha.obj Components\bfmleddisplay.obj 
       BFMColourLED.obj space.obj Components\BandReel.obj shared.obj proconn.obj 
-      Z80\z80support.obj ecoinsnd.obj electrocoin.obj"/>
+      Z80\z80support.obj ecoinsnd.obj electrocoin.obj xmlwriter.obj"/>
     <RESFILES value="MFME.res"/>
     <IDLFILES value=""/>
     <IDLGENFILES value=""/>

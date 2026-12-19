@@ -13,7 +13,7 @@
 //---------------------------------------------------------------------------
 class PACKAGE TDiscReel : public TImage32
 {
-private:
+public:
     int step;
     int angle;
     bool col;

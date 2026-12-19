@@ -1,6 +1,7 @@
 //---------------------------------------------------------------------------
 #include <vcl\vcl.h>
 #pragma hdrstop
+
 //---------------------------------------------------------------------------
 USEFORM("interface.cpp", Form1);
 USERES("MFME.res");
@@ -102,9 +103,12 @@ USEUNIT("ecoinsnd.cpp");
 USELIB("C:\Source\dx8libs\dxguid.lib");
 USELIB("C:\Source\dx8libs\dsound.lib");
 USEUNIT("electrocoin.cpp");
+USEUNIT("xmlwriter.cpp");
 //---------------------------------------------------------------------------
 WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {
+    static const int SAVE_MAME_LAYOUT = 1;
+
     HANDLE mHandle = CreateMutex(NULL,true,"MFME");
     if ( GetLastError() == ERROR_ALREADY_EXISTS )
       return 0;
@@ -113,16 +117,19 @@ WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 	{
 		Application->Initialize();
         Application->Title = "MFME";
+        //if(!SAVE_MAME_LAYOUT)
+        {
+            Application->CreateForm(__classid(TForm1), &Form1);
+         Application->CreateForm(__classid(TConfig), &Config);
+         Application->CreateForm(__classid(TIOMonitor), &IOMonitor);
+         Application->CreateForm(__classid(TSnapForm), &SnapForm);
+         Application->CreateForm(__classid(TLoadBandForm), &LoadBandForm);
+         Application->CreateForm(__classid(TCreateBandForm), &CreateBandForm);
+         Application->CreateForm(__classid(TDataWindow), &DataWindow);
+         Application->CreateForm(__classid(TSECForm), &SECForm);
          Application->CreateForm(__classid(TForm1), &Form1);
-     Application->CreateForm(__classid(TPropertiesForm), &PropertiesForm);
-     Application->CreateForm(__classid(TConfig), &Config);
-     Application->CreateForm(__classid(TIOMonitor), &IOMonitor);
-     Application->CreateForm(__classid(TSnapForm), &SnapForm);
-     Application->CreateForm(__classid(TLoadBandForm), &LoadBandForm);
-     Application->CreateForm(__classid(TCreateBandForm), &CreateBandForm);
-     Application->CreateForm(__classid(TDataWindow), &DataWindow);
-     Application->CreateForm(__classid(TSECForm), &SECForm);
-     Application->Run();
+         }
+        Application->Run();
 	}
 	catch (Exception &exception)
 	{

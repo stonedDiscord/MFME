@@ -37,6 +37,7 @@
 #include <ExtDlgs.hpp>
 #include <Menus.hpp>
 #include <StdCtrls.hpp>
+#include "xmlwriter.h"
 
 #define NBR_REELS 10
 #define NBR_STOPS 25
@@ -408,6 +409,266 @@ __published:	// IDE-managed Components
     void __fastcall SaveDatLayout(TObject *Sender);
     void __fastcall EditCharacteriserClick(TObject *Sender);
     void __fastcall SaveCharacteriserClick(TObject *Sender);
+
+
+
+
+    void __fastcall SaveMAMELayout();
+
+    void __fastcall SaveMAMELayoutReadCommandLineParameters();
+
+    void __fastcall SaveMAMELayoutShowGamFileDialog();
+    void __fastcall SaveMAMELayoutReadGamFileData();
+    void __fastcall SaveMAMELayoutReadDatFile();
+    
+    void __fastcall SaveMAMELayoutStoreButtonNumbers();
+    void __fastcall SaveMAMELayoutStoreButtonNumber(TControl *control, int controlIndex);
+
+    void __fastcall SaveMAMELayoutCreateDirectory();
+
+    void __fastcall SaveMAMELayoutImages();
+    void __fastcall SaveMAMELayoutImagesBackground();
+    void __fastcall SaveMAMELayoutImagesBackgroundResized();        
+    void __fastcall SaveMAMELayoutImagesBackgroundFillInPanels();
+    void __fastcall SaveMAMELayoutImagesBackgroundFillInPanelsReels();
+    void __fastcall SaveMAMELayoutImagesBackgroundFillInPanelsReel(int reelIndex);
+
+    void __fastcall SaveMAMELayoutImagesLamps();
+    void __fastcall SaveMAMELayoutImagesLamp(TControl *control, int controlIndex);
+    void __fastcall SaveMAMELayoutImagesLampMask(Graphics::TBitmap *bitmap, String fullFilename);
+    void __fastcall SaveMAMELayoutImagesReels();
+    void __fastcall SaveMAMELayoutImagesReel(int reelIndex);
+
+    void __fastcall SaveMAMELayoutXML();
+
+    void __fastcall SaveMAMELayoutXMLInitialise(XMLWriter &xmlWriter);
+
+    void __fastcall SaveMAMELayoutXMLElements(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementBackdrop(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementLamps(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementLamp(XMLWriter &xmlWriter,
+        String elementName, String filenameOn, String filenameOnMask,
+        String filenameOff, String filenameOffMask);
+
+    void __fastcall SaveMAMELayoutXMLElementLampsNoGraphics(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementLampNoGraphics(XMLWriter &xmlWriter,
+        int controlIndex, bool border);
+    void __fastcall SaveMAMELayoutXMLElementLampNoGraphicsShape(XMLWriter &xmlWriter,
+        int state, int colour, bool rectangle);
+    void __fastcall SaveMAMELayoutXMLElementLampNoGraphicsStrings(XMLWriter &xmlWriter,
+        int controlIndex);
+    void __fastcall SaveMAMELayoutXMLElementString(XMLWriter &xmlWriter,
+        String text, bool rect, bool forceWhite);
+    void __fastcall SaveMAMELayoutXMLElementStringRow(XMLWriter &xmlWriter,
+        String text, int row, int rowCount, bool rect, bool forceWhite);
+
+    int __fastcall  SaveMAMELayoutGetRowCount(const String &string);
+    String __fastcall  SaveMAMELayoutGetRowString(const String &string, const int row);
+    void __fastcall SaveMAMELayoutReplaceCharacter(
+        String &string, const String findCharacter, const String replaceCharacter);
+
+
+    void __fastcall SaveMAMELayoutXMLElementColourButtons(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementColourButton(XMLWriter &xmlWriter,
+        int controlIndex, bool border);
+    void __fastcall SaveMAMELayoutXMLElementColourButtonRect(XMLWriter &xmlWriter,
+        int state, int colour);
+    void __fastcall SaveMAMELayoutXMLElementColourButtonStrings(XMLWriter &xmlWriter,
+        int controlIndex);
+
+    void __fastcall SaveMAMELayoutXMLElementLabels(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementLabel(XMLWriter &xmlWriter,
+        int controlIndex);
+    void __fastcall SaveMAMELayoutXMLElementLabelRect(XMLWriter &xmlWriter,
+        int colour);
+    void __fastcall SaveMAMELayoutXMLElementLabelStrings(XMLWriter &xmlWriter,
+        int controlIndex);
+
+
+    int __fastcall SaveMAMELayoutGetDarkerColour(int brightColour, bool border);
+
+    void __fastcall SaveMAMELayoutXMLElementReelsNoGraphicsBackground(XMLWriter &xmlWriter);
+
+    void __fastcall SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookup();
+    void __fastcall SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupReadFiles();    
+    void __fastcall SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupReplaceChars();
+    void __fastcall SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupStripUnderscores();
+    void __fastcall SaveMAMELayoutXMLElementReels(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementReel(XMLWriter &xmlWriter, int reelIndex);
+    void __fastcall SaveMAMELayoutXMLElementReelGetSymbolListEntry(
+        int reelIndex, int reelRow, char *symbolEntry);
+    void __fastcall SaveMAMELayoutXMLElementReelGetSymbolListEntryGraphics(
+        int reelIndex, int reelRow, char *symbolEntry);
+    void __fastcall SaveMAMELayoutXMLElementReelGetSymbolListEntryNoGraphics(
+        int reelIndex, int reelRow, char *symbolEntry);
+    int __fastcall SaveMAMELayoutXMLElementReelGetSymbolListIndex(
+        int reelIndex, int reelRow);
+    bool __fastcall SaveMAMELayoutIsBitmapMatching(
+        Graphics::TBitmap *bitmap1, Graphics::TBitmap *bitmap2);
+
+    void __fastcall SaveMAMELayoutXMLElementLEDLamps(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementLEDLamp(XMLWriter &xmlWriter,
+        String elementName, int imageState, String imageFile);
+
+    void __fastcall SaveMAMELayoutXMLElementLEDLampsNoGraphics(XMLWriter &xmlWriter);
+    
+    void __fastcall SaveMAMELayoutXMLElementLEDDigit(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementAlphas(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementDMD(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementAlphasBackground(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementDMDBackground(XMLWriter &xmlWriter);
+
+    void __fastcall SaveMAMELayoutXMLElementReelLamp(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementReelLampNoGraphicsLayers(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLElementReelLampNoGraphicsLayer(
+        XMLWriter &xmlWriter, int layer);
+
+    void __fastcall SaveMAMELayoutXMLView(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLViewBackdrop(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLViewLamps(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLViewLamp(XMLWriter &xmlWriter,
+        String backdropName,
+        String backdropElementName,
+        bool inputCoin, String &inputCoinMaskText, String &inputCoinTagText,
+        bool inputButton, String &inputButtonMaskText, String &inputButtonTagText,
+        int x, int y, int width, int height);
+
+    void __fastcall SaveMAMELayoutXMLViewColourButtons(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLViewColourButton(XMLWriter &xmlWriter,
+        String backdropName, String backdropElementName,
+        String &inputButtonMaskText, String &inputButtonTagText,
+        int x,
+        int y,
+        int width,
+        int height);
+
+    void __fastcall SaveMAMELayoutXMLViewLabels(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLViewLabel(XMLWriter &xmlWriter,
+        String backdropName, String backdropElementName,
+        int x,
+        int y,
+        int width,
+        int height);
+
+
+    void __fastcall SaveMAMELayoutXMLViewReelNoGraphicsBackground(XMLWriter &xmlWriter,
+        int x, int y, int width, int height);
+    void __fastcall SaveMAMELayoutXMLViewReels(
+        XMLWriter &xmlWriter, bool behindBackdrop);
+    void __fastcall SaveMAMELayoutXMLViewReel(XMLWriter &xmlWriter, int reelIndex);
+    void __fastcall SaveMAMELayoutXMLViewReelLamps(
+        XMLWriter &xmlWriter, int reelIndex);
+    void __fastcall SaveMAMELayoutXMLViewReelLamp(
+        XMLWriter &xmlWriter, int reelIndex, int lampIndex, int lampNumber);
+    void __fastcall SaveMAMELayoutXMLViewReelLampNoGraphics(
+        XMLWriter &xmlWriter, int reelIndex, int lampIndex, int lampNumber);
+    void __fastcall SaveMAMELayoutXMLViewReelLampNoGraphicsLayer(
+        XMLWriter &xmlWriter, String backdropName, String elementName,
+        float x, float y, float width, float height);
+
+    void __fastcall SaveMAMELayoutXMLViewLEDLamps(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLViewLEDLamp(XMLWriter &xmlWriter,
+        int *lampIndexArray, int x, int y, int width, int height);
+    void __fastcall SaveMAMELayoutXMLViewLEDLampData(XMLWriter &xmlWriter,
+        String backdropName, String backdropElement,
+        int x, int y, int width, int height);
+    void __fastcall SaveMAMELayoutXMLViewLEDLampNoGraphics(XMLWriter &xmlWriter,
+        int *lampIndexArray, int x, int y, int width, int height);
+
+
+    void __fastcall SaveMAMELayoutXMLViewLEDDigits(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLViewLEDDigit(XMLWriter &xmlWriter,
+        int digitIndex, int x, int y, int width, int height);
+    void __fastcall SaveMAMELayoutXMLViewAlphas(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLViewAlpha(XMLWriter &xmlWriter,
+        int alphaIndex, int x, int y, float xSpacing, int height);
+    void __fastcall SaveMAMELayoutXMLViewDMDs(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLViewDMD(XMLWriter &xmlWriter,
+        int x, int y, int width, int height, int size);
+    void __fastcall SaveMAMELayoutXMLViewDMDDot(XMLWriter &xmlWriter,
+        int pixelOffset, int x, int y, int size);
+    void __fastcall SaveMAMELayoutXMLViewAlphasBackground(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLViewDMDsBackground(XMLWriter &xmlWriter);
+
+    void __fastcall SaveMAMELayoutXMLConfig();
+    void __fastcall SaveMAMELayoutXMLConfigInitialise(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLConfigKeys(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLConfigStandardSystemKeys(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLConfigUnmapRemainingButtons(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLConfigKey(XMLWriter &xmlWriter, int controlIndex);
+    void __fastcall SaveMAMELayoutXMLConfigKey(XMLWriter &xmlWriter,
+        char *tag, char *type, char *mask, char *mameKeycode);
+
+    void __fastcall SaveMAMELayoutXMLConfigDIPSwitches(XMLWriter &xmlWriter);
+    void __fastcall SaveMAMELayoutXMLConfigFinalise(XMLWriter &xmlWriter);
+
+    bool __fastcall SaveMAMELayoutIsReel(int reelIndex);
+    bool __fastcall SaveMAMELayoutReelIsReel(int reelIndex);
+    bool __fastcall SaveMAMELayoutReelIsFancyReel(int reelIndex);
+    bool __fastcall SaveMAMELayoutReelIsDiscReel(int reelIndex);
+    bool __fastcall SaveMAMELayoutReelIsBandReel(int reelIndex);
+
+    bool __fastcall SaveMAMELayoutReelHasOverlay(int reelIndex);
+    bool __fastcall SaveMAMELayoutReelHasOverlayReel(int reelIndex);
+
+    bool __fastcall SaveMAMELayoutReelHasLamps(int reelIndex);
+    bool __fastcall SaveMAMELayoutReelHasCustomLamps(int reelIndex);
+
+    int __fastcall SaveMAMELayoutGetReelLampNumber(int reelIndex, int lampIndex);
+    int __fastcall SaveMAMELayoutGetReelLampNumberFromMFMEValues(int reelIndex, int lampIndex);
+    int __fastcall SaveMAMELayoutGetReelLampNumberScorpion1(int reelIndex, int lampIndex);
+    int __fastcall SaveMAMELayoutGetReelLampNumberMPU4(int reelIndex, int lampIndex);
+
+    bool __fastcall SaveMAMELayoutReelIsHorizontal(int reelIndex);    
+
+    bool __fastcall SaveMAMELayoutReelIsReversed(int reelIndex);
+    bool __fastcall SaveMAMELayoutReelIsReversedForMAME(int reelIndex);
+    int __fastcall  SaveMAMELayoutGetReelOffset(int reelIndex);
+    
+    int __fastcall  SaveMAMELayoutGetReelRowCount(int reelIndex);
+    bool __fastcall SaveMAMELayoutIsBitmapBlank(Graphics::TBitmap *bitmap);
+    int __fastcall  SaveMAMELayoutGetVisibleSymbolCount(int reelIndex);
+    int __fastcall  SaveMAMELayoutGetStateOffset(int reelIndex);
+
+    void __fastcall SaveMAMELayoutCreateMask(
+        Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *maskBitmap);
+
+    void __fastcall SaveMAMELayoutCreateRotated(
+        Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *rotatedBitmap);
+
+    void __fastcall SaveMAMELayoutFixTransparentPixels(
+        Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *targetBitmap);
+    void __fastcall SaveMAMELayoutFixTransparentPixel(
+        Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *maskBitmap, Graphics::TBitmap *targetBitmap,
+        const int &x, const int &y);
+    void __fastcall SaveMAMELayoutFixTransparentPixelTestValidPixel(
+        Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *maskBitmap, const int &x, const int &y, int &validPixelCount,
+        int &validPixelsRedTotal, int &validPixelsGreenTotal, int &validPixelsBlueTotal);
+    void __fastcall SaveMAMELayoutFixTransparentPixelIncludeInAverage(
+        Graphics::TBitmap *sourceBitmap, const int &x, const int &y,
+	    int &validPixelsRedTotal, int &validPixelsGreenTotal, int &validPixelsBlueTotal);
+
+    void __fastcall SaveMAMELayoutGetCoinInputMaskText(int coinNumber, String &textBuffer);
+    void __fastcall SaveMAMELayoutGetCoinInputTagText(int coinNumber, String &textBuffer);
+    void __fastcall SaveMAMELayoutGetButtonInputMaskText(int buttonNumber, String &textBuffer);
+    void __fastcall SaveMAMELayoutGetButtonInputTagText(int buttonNumber, String &textBuffer);
+    void __fastcall SaveMAMELayoutGetButtonInputMAMETypeText(int buttonNumber, String &textBuffer);
+    void __fastcall SaveMAMELayoutGetButtonInputMAMEKeycodeText(int shortcutASCII,
+        String &textBuffer);
+
+    void __fastcall SaveMAMELayoutCorrectMPU4ButtonNumber(int &buttonNumber);
+
+    bool __fastcall SaveMAMELayoutIsVfdReversed();
+    bool __fastcall SaveMAMELayoutIsVfd16Segment();
+
+    void __fastcall SaveMAMELayoutFillRect(Graphics::TBitmap *bitmap,
+        const int &x, const int &y, const int &width, const int &height,
+        const int &colour);
+
+    bool __fastcall SaveMAMELayoutIsControlOutOfBounds(TControl *control);
+
+
+
     void __fastcall ExportLampsClick(TObject *Sender);
     void __fastcall ImportLampsClick(TObject *Sender);
     void __fastcall ExtractOneClick(TObject *Sender);
@@ -507,6 +768,37 @@ private:	// User declarations
       struct Points *ptr;
     };
 public:		// User declarations
+    String mSaveMAMELayoutLampLocalFilename[1024];
+    enum Arch_Types mSaveMAMELayoutSystemType;
+    int mSaveMAMELayoutButtonNumbers[256];
+    int mSaveMAMELayoutCoinNumbers[256];
+    bool mSaveMAMELayoutStoreNumber;
+    int mSaveMAMELayoutStoreControlIndex;
+    bool mSaveMAMELayoutFlagEnabled;
+    int mSaveMAMELayoutWidth;
+    int mSaveMAMELayoutHeight;
+    AnsiString mSaveMAMELayoutGamFilename;
+    AnsiString mSaveMAMELayoutDatFilename;
+
+    AnsiString mSaveMAMELayoutOutputFilepath;
+    AnsiString mSaveMAMELayoutOutputFilepathSlashesPrefix;
+    AnsiString mSaveMAMELayoutOutputFilepathSlashesPrefixAndSuffix;
+
+    bool mSaveMAMELayoutClassicOriginalColours;
+    bool mSaveMAMELayoutNoGraphics;
+
+    int     mSaveMAMELayoutReelLookupFileCount;
+    String  mSaveMAMELayoutReelLookupName[256];
+    Graphics::TBitmap *mSaveMAMELayoutReelLookupBitmap[256];
+
+
+
+
+
+
+
+
+
     TCanvasPanel *MainPanel;
     String PathName;
     String CurrGamePath;
@@ -644,15 +936,15 @@ public:		// User declarations
 };
 
 
-#define _LampMask  0x20000
-#define _LampMask2 0x10000
-#define _ButtonMask 0x40000000
-#define _CoinMask 0x80000000
-#define _LEDLampMask 0x1000
+#define _LampMask       0x20000
+#define _LampMask2      0x10000
+#define _ButtonMask     0x40000000
+#define _CoinMask       0x80000000
+#define _LEDLampMask    0x1000
 #define _NoOutLineMask  0x40000
-#define _OldCoinMask  0x40000
-#define _LockMask  0x80000
-#define _ToggleMask 0x20000
+#define _OldCoinMask    0x40000
+#define _LockMask       0x80000
+#define _ToggleMask     0x20000
 #define _HasLamp(x) ( (x) & _LampMask )
 #define _HasLamp2(x) ( (x) & _LampMask2 )
 #define _HasButton(x) ( (x) & _ButtonMask )

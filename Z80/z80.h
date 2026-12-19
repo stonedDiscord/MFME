@@ -31,7 +31,7 @@ typedef union
    struct { word h,l; } W;
    dword D;
  #endif
-} pair;
+} pairZ80;
 
 /****************************************************************************/
 /*** End of machine dependent definitions                                 ***/
@@ -52,8 +52,8 @@ typedef union
 
 typedef struct
 {
-  pair AF,BC,DE,HL,IX,IY,PC,SP;
-  pair AF2,BC2,DE2,HL2;
+  pairZ80 AF,BC,DE,HL,IX,IY,PC,SP;
+  pairZ80 AF2,BC2,DE2,HL2;
   unsigned IFF1,IFF2,HALT,IM,I,R,R_2;
 } Z80_Regs;
 

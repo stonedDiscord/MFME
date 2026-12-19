@@ -12,7 +12,7 @@
 //---------------------------------------------------------------------------
 class TReel : public TGraphicControl
 {
-private:
+public:
   TImageList *all;
   TImageList *lit[3];
   Graphics::TBitmap *FReels[24];

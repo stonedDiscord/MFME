@@ -12,7 +12,7 @@
 //---------------------------------------------------------------------------
 class PACKAGE TFancyReel : public TGraphicControl
 {
-private:
+public:
     float pos;
     TBitmap32 *mask;
     TBitmap32 *tmp;

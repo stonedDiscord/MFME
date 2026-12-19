@@ -12,7 +12,7 @@
 //---------------------------------------------------------------------------
 class PACKAGE TBandReel : public TGraphicControl
 {
-private:
+public:
     int pos;
     TBitmap32 *mask;
     TBitmap32 *tmp;

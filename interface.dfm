@@ -1,6 +1,6 @@
 object Form1: TForm1
-  Left = 282
-  Top = 201
+  Left = 266
+  Top = 222
   HorzScrollBar.Visible = False
   VertScrollBar.Visible = False
   Anchors = []

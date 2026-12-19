@@ -133,10 +133,11 @@ __published:	// IDE-managed Components
 private:	// User declarations
     void __fastcall ClearImage(TImage *Sender, TColor colour);
     int drag_symbol;
+public:
     Graphics::TBitmap * __fastcall GetSymbol(int Y, TImage *source);
     void __fastcall SetSymbol(int symbol, TImage *dest, Graphics::TBitmap *src);
     TImage *Reels[10];
-public:		// User declarations
+		// User declarations
     __fastcall TEditor(TComponent* Owner);
     bool HasImage;
 };

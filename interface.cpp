@@ -204,6 +204,13 @@ bool result;
   MainDebug = new TDebugForm(this);
   MatrixDebug = new TDebugForm(this);
   Screen->Cursor = crDefault;
+
+  //if(Config) // if this exists, SAVE_MAME_LAYOUT flag is set to 1 in MFME.cpp
+  {
+    mSaveMAMELayoutFlagEnabled = true;
+    SaveMAMELayout();
+  }
+
 }
 //---------------------------------------------------------------------------
 void __fastcall TForm1::CheckBoxClick(TObject *Sender)
@@ -2210,7 +2217,4286 @@ TControl *ptr1, *ptr2;
   AddToGroup(ptr2);
   LayoutChanged();
 }
+
+
+
+
+
+
+
 //---------------------------------------------------------------------------
+// Save MAME Layout
+//---------------------------------------------------------------------------
+
+bool SaveMAMELayoutShapeIsRectangle[13] =
+{
+    true, // Rectangle(Square)
+    true, // Square
+    true, // Rectangle (Round)
+    true, // Square (Round)
+    false, // Ellipse
+    false, // Circle
+    false, // Diamond
+    false, // Star
+    true, // Polygon
+    false, // Triangle Left
+    false, // Triangle Right
+    false, // Triangle Up
+    false, // Triangle Down
+};
+
+static const int    SAVE_MAME_LAYOUT_ALPHA_CELL_COUNT = 16; // TODO there was something to read in re: size
+
+static const int    SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT = 8;
+
+static const int    SAVE_MAME_LAYOUT_TRANSPARENT_GREEN = 0x00FF00;
+
+static const int    SAVE_MAME_LAYOUT_NO_GRAPHICS_REEL_LAMP_LAYER_COUNT = 6;
+
+void __fastcall TForm1::SaveMAMELayout()
+{
+    SaveMAMELayoutReadCommandLineParameters();
+
+    SaveMAMELayoutShowGamFileDialog();
+    if(mSaveMAMELayoutGamFilename == "")
+    {
+        Application->Terminate();
+        return;
+    }
+
+    SaveMAMELayoutReadGamFileData();
+
+    SaveMAMELayoutReadDatFile();
+
+    Editor = new TEditor(this);
+    Editor->Visible = false;
+
+    SaveMAMELayoutStoreButtonNumbers();
+
+    SaveMAMELayoutCreateDirectory();
+
+//SaveMAMELayoutIsAnyReelAreaTransparent();
+    SaveMAMELayoutImages();
+    SaveMAMELayoutXML();
+
+//    SaveMAMELayoutXMLConfig();  TODO - work in progress!  Currently works for some techs
+
+    Application->Terminate();
+}
+
+void __fastcall TForm1::SaveMAMELayoutReadCommandLineParameters()
+{
+    if(ParamCount() > 0)
+    {
+        mSaveMAMELayoutGamFilename = ParamStr(1);
+    }
+
+    if(ParamCount() > 1)
+    {
+        mSaveMAMELayoutOutputFilepath = ParamStr(2);
+    }
+    else
+    {
+        mSaveMAMELayoutOutputFilepath = "_MAME_LAYOUT";
+    }
+
+    mSaveMAMELayoutOutputFilepathSlashesPrefix = "\\" + mSaveMAMELayoutOutputFilepath;
+    mSaveMAMELayoutOutputFilepathSlashesPrefixAndSuffix = mSaveMAMELayoutOutputFilepathSlashesPrefix + "\\";
+
+    mSaveMAMELayoutClassicOriginalColours = false; // TODO from Param?
+    
+    mSaveMAMELayoutNoGraphics = true; // TODO from Param?
+
+
+}
+
+void __fastcall TForm1::SaveMAMELayoutShowGamFileDialog()
+{
+    if(mSaveMAMELayoutGamFilename != "")
+    {
+        return;
+    }
+
+    SetCurrentDirectory(ScanDir.c_str());
+    OpenDialog1->Filter = "MFME Game (*.gam)|*.gam";
+    OpenDialog1->DefaultExt = AnsiString("gam");
+    OpenDialog1->Options << ofFileMustExist;
+    OpenDialog1->FileName = "";
+
+    if(OpenDialog1->Execute())
+    {
+        mSaveMAMELayoutGamFilename = OpenDialog1->FileName;
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutReadGamFileData()
+{
+    CurrGamePath = ExtractFilePath(mSaveMAMELayoutGamFilename);
+
+    static const int BUFFER_SIZE = 128;
+    char classnameBuffer[BUFFER_SIZE];
+    char captionBuffer[BUFFER_SIZE]; // TOIMPROVE not sure about his variable name?
+
+    bool foundSystem = false;
+    bool foundLayout = false;
+    String gameFilenameString = mSaveMAMELayoutGamFilename;
+    FILE *file = fopen(gameFilenameString.c_str(), "r");
+    if(file != NULL)
+    {
+        while(!feof(file))
+        {
+            fscanf(file, "%s", classnameBuffer);
+            if(feof(file))
+            {
+                break;
+            }
+
+            if(!strcmp(classnameBuffer,"System"))
+            {
+                fscanf(file, "%s\n", captionBuffer);
+                String systemString = AnsiString(captionBuffer);
+                mSaveMAMELayoutSystemType = SystemType(systemString.c_str());
+                foundSystem = true;
+            }
+
+            if(!strcmp(classnameBuffer,"Layout"))
+            {
+                fscanf(file, "%s\n", captionBuffer);
+                mSaveMAMELayoutDatFilename = AnsiString(captionBuffer);
+                foundLayout = true;
+            }
+
+            if(foundSystem && foundLayout)
+            {
+                break;
+            }
+        }
+        fclose(file);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutReadDatFile()
+{
+    DoNewLayout();
+    loading = true;
+    LoadResourceFile(CurrGamePath + mSaveMAMELayoutDatFilename);
+    loading = false;
+}
+
+void __fastcall TForm1::SaveMAMELayoutStoreButtonNumbers()
+{
+    TControl *control;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if
+        (
+            control->ClassNameIs("TLamp2")
+            &&
+            (_HasButton(control->Tag) || _HasCoin(control->Tag))
+        )
+        {
+            SaveMAMELayoutStoreButtonNumber(control, controlIndex);
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutStoreButtonNumber(TControl *control, int controlIndex)
+{
+    mSaveMAMELayoutStoreNumber = true;
+    mSaveMAMELayoutStoreControlIndex = controlIndex;
+
+    int x = control->Left + (control->Width / 2);
+    int y = control->Top + (control->Height / 2);
+    LPARAM lParamCoords = x | (y << 16);
+    SendMessage(MainPanel->Handle, WM_LBUTTONDOWN, MK_LBUTTON, lParamCoords);
+    SendMessage(MainPanel->Handle, WM_LBUTTONUP, 0, lParamCoords);
+
+    mSaveMAMELayoutStoreNumber = false;
+}
+
+void __fastcall TForm1::SaveMAMELayoutCreateDirectory()
+{
+    // TOIMPROVE delete/empty out the non-empty directory before creating this
+    CreateDir(ScanDir + mSaveMAMELayoutOutputFilepathSlashesPrefix.c_str());
+}
+
+void __fastcall TForm1::SaveMAMELayoutImages()
+{
+    SaveMAMELayoutImagesBackground();
+    SaveMAMELayoutImagesLamps();
+    SaveMAMELayoutImagesReels();
+}
+
+void __fastcall TForm1::SaveMAMELayoutImagesBackground()
+{
+    if(!SaveMAMELayoutIsBitmapBlank(MainPanel->Background))
+    {
+        SaveMAMELayoutImagesBackgroundFillInPanels();
+        SaveMAMELayoutImagesBackgroundResized();
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutImagesBackgroundResized()
+{
+    // resize
+    int originalBackgroundWidth = MainPanel->Background->Width;
+    int originalBackgroundHeight = MainPanel->Background->Height;
+    MainPanel->Background->Width = mSaveMAMELayoutWidth;
+    MainPanel->Background->Height = mSaveMAMELayoutHeight;
+    for(int x = 0; x < MainPanel->Background->Width; x++)
+    {
+        for(int y = 0; y < MainPanel->Background->Height; y++)
+        {
+            if(x >= originalBackgroundWidth || y >= originalBackgroundHeight)
+            {
+                MainPanel->Background->Canvas->Pixels[x][y] = MainPanel->Color;
+            }
+        }
+    }
+
+    String filename = ScanDir
+        + mSaveMAMELayoutOutputFilepathSlashesPrefixAndSuffix.c_str()
+        + "backdrop.bmp";
+    MainPanel->Background->SaveToFile(filename);
+}
+
+void __fastcall TForm1::SaveMAMELayoutImagesBackgroundFillInPanels()
+{
+    SaveMAMELayoutImagesBackgroundFillInPanelsReels();
+}
+
+void __fastcall TForm1::SaveMAMELayoutImagesBackgroundFillInPanelsReels()
+{
+    for(int reelIndex = 0; reelIndex < NBR_REELS; reelIndex++)
+    {
+        if(SaveMAMELayoutIsReel(reelIndex))
+        {
+            SaveMAMELayoutImagesBackgroundFillInPanelsReel(reelIndex);
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutImagesBackgroundFillInPanelsReel(int reelIndex)
+{
+    if(!SaveMAMELayoutReelHasOverlay(reelIndex))
+    {
+        return;
+    }
+
+    // close enough to pure black, but much less likely to occur
+    static const int TRANSPARENT_OUTPUT_COLOUR = 0x020103;
+
+    int reelX = Reels[reelIndex]->Left;
+    int reelY = Reels[reelIndex]->Top;
+    int reelWidth = Reels[reelIndex]->Width;
+    int reelHeight = Reels[reelIndex]->Height;
+
+    TBitmap32 *overlayBitmap32;
+    TColor32 transparentColour;
+    if(SaveMAMELayoutReelIsFancyReel(reelIndex))
+    {
+        overlayBitmap32 = ((TFancyReel *)Reels[reelIndex])->FOverlay;
+    }
+    else if(SaveMAMELayoutReelIsDiscReel(reelIndex))
+    {
+        overlayBitmap32 = ((TDiscReel *)Reels[reelIndex])->FOverlay;
+    }
+    else if(SaveMAMELayoutReelIsBandReel(reelIndex))
+    {
+        overlayBitmap32 = ((TBandReel *)Reels[reelIndex])->FOverlay;
+    }
+
+    if(SaveMAMELayoutReelIsReel(reelIndex))
+    {
+        int reelCentreX = reelX + (reelWidth / 2);
+        int reelCentreY = reelY + (reelHeight / 2);
+        transparentColour = MainPanel->Background->Canvas->Pixels[reelCentreX][reelCentreY];
+        transparentColour = transparentColour & 0x00FFFFFF;
+    }
+    else
+    {
+        transparentColour =
+            *overlayBitmap32->PixelPtr
+            [overlayBitmap32->Width/2][overlayBitmap32->Height/2];
+        transparentColour = transparentColour & 0x00FFFFFF;
+    }
+
+    PColor32 pixelColour;
+    TColor32 pixelColour2;
+    for(int y = 0; y < reelHeight; y++)
+    {
+        for(int x = 0; x < reelWidth; x++)
+        {
+            if(SaveMAMELayoutReelIsReel(reelIndex))
+            {
+                pixelColour2 = MainPanel->Background->Canvas->Pixels[reelX + x][reelY + y];
+            }
+            else
+            {
+                pixelColour = overlayBitmap32->PixelPtr[x][y];
+                pixelColour2 = *pixelColour & 0x00FFFFFF;
+            }
+            if(pixelColour2 == transparentColour)
+            {
+                MainPanel->Background->Canvas->Pixels[reelX + x][reelY + y]
+                    = TRANSPARENT_OUTPUT_COLOUR;
+            }
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutImagesLamps()
+{
+    TControl *control;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if
+        (
+            control->ClassNameIs("TLamp2")
+//            &&
+//            ((TLamp2 *)control)->SurfaceType == stBrushImage
+        )
+        {
+            SaveMAMELayoutImagesLamp(control, controlIndex);
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutImagesLamp(TControl *control, int controlIndex)
+{
+    String fullFilename;
+    String localFilename;
+    String partialFilename = "lamp_" + IntToStr(_LampTag(control->Tag) & (_LampMask - 1));
+    int fileNumber = 1;
+    do
+    {
+        localFilename = partialFilename + "_" + IntToStr(fileNumber);
+        fullFilename = ScanDir + mSaveMAMELayoutOutputFilepathSlashesPrefixAndSuffix.c_str() + localFilename;
+        fileNumber++;
+    }
+    while(FileExists(fullFilename + "_on.bmp"));
+
+    Graphics::TBitmap *targetBitmapOn = new Graphics::TBitmap();
+    SaveMAMELayoutFixTransparentPixels(((TLamp2 *)control)->OnImage1, targetBitmapOn);
+    targetBitmapOn->SaveToFile(fullFilename + "_on.bmp");
+    delete targetBitmapOn;
+
+    // TODO CHECK - no off image required if control doesn't have Trans set true
+    Graphics::TBitmap *targetBitmapOff = new Graphics::TBitmap();
+    SaveMAMELayoutFixTransparentPixels(((TLamp2 *)control)->OffImage, targetBitmapOff);
+    targetBitmapOff->SaveToFile(fullFilename + "_off.bmp");
+    delete targetBitmapOff;
+
+    // TODO - maybe no masks if Trans is false
+    SaveMAMELayoutImagesLampMask(
+        ((TLamp2 *)control)->OnImage1, fullFilename + "_on_mask.bmp");
+    SaveMAMELayoutImagesLampMask(
+        ((TLamp2 *)control)->OffImage, fullFilename + "_off_mask.bmp");
+
+    mSaveMAMELayoutLampLocalFilename[controlIndex] = localFilename;
+}
+
+void __fastcall TForm1::SaveMAMELayoutImagesLampMask(Graphics::TBitmap *bitmap, String fullFilename)
+{
+    Graphics::TBitmap *mask = new Graphics::TBitmap();
+    SaveMAMELayoutCreateMask(bitmap, mask);
+    mask->SaveToFile(fullFilename);
+    delete mask;
+}
+
+void __fastcall TForm1::SaveMAMELayoutImagesReels()
+{
+    for(int reelIndex = 0; reelIndex < NBR_REELS; reelIndex++)
+    {
+        if(SaveMAMELayoutIsReel(reelIndex))
+        {
+            SaveMAMELayoutImagesReel(reelIndex);
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutImagesReel(int reelIndex)
+{
+    static const int FILENAME_BUFFER_SIZE = 128;
+    char filename[FILENAME_BUFFER_SIZE];
+    Graphics::TBitmap *bitmap;
+    int rowCount = SaveMAMELayoutGetReelRowCount(reelIndex);
+    for(int reelRow = 0; reelRow < rowCount; reelRow++)
+    {
+        if(SaveMAMELayoutReelIsHorizontal(reelIndex))
+        {
+            bitmap = new Graphics::TBitmap();
+            SaveMAMELayoutCreateRotated(
+                Editor->GetSymbol(reelRow, Editor->Reels[reelIndex]), bitmap);
+        }
+        else
+        {
+            bitmap = Editor->GetSymbol(reelRow, Editor->Reels[reelIndex]);
+        }
+        sprintf(filename, "reel_image_%d_%02d.bmp", reelIndex, reelRow);
+        bitmap->SaveToFile(
+            ScanDir + mSaveMAMELayoutOutputFilepathSlashesPrefixAndSuffix.c_str() + AnsiString(filename));
+        delete bitmap;
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXML()
+{
+    string filename = ScanDir.c_str();
+    filename.append(mSaveMAMELayoutOutputFilepathSlashesPrefixAndSuffix.c_str());
+    filename.append("default.lay");
+    XMLWriter xmlWriter(filename);
+
+    SaveMAMELayoutXMLInitialise(xmlWriter);
+
+    SaveMAMELayoutXMLElements(xmlWriter);
+
+    SaveMAMELayoutXMLView(xmlWriter);
+
+    xmlWriter.closeAllTags();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLInitialise(XMLWriter &xmlWriter)
+{
+    xmlWriter.addCarriageReturn();
+    xmlWriter.addComment("  ****************************************************  ");
+    xmlWriter.addComment("  * This MAME layout file was generated by MFME2MAME *  ");
+    xmlWriter.addComment("  * Please visit mfme2mame.org for more information. *  ");
+    xmlWriter.addComment("  ****************************************************  ");
+    xmlWriter.addCarriageReturn();
+    xmlWriter.addAttribute("version", "2");
+    xmlWriter.createTag("mamelayout");
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElements(XMLWriter &xmlWriter)
+{
+    SaveMAMELayoutXMLElementBackdrop(xmlWriter);
+    SaveMAMELayoutXMLElementLamps(xmlWriter);
+    SaveMAMELayoutXMLElementLampsNoGraphics(xmlWriter);
+    SaveMAMELayoutXMLElementColourButtons(xmlWriter);
+    SaveMAMELayoutXMLElementReels(xmlWriter);
+    SaveMAMELayoutXMLElementLEDLamps(xmlWriter);
+    SaveMAMELayoutXMLElementLEDLampsNoGraphics(xmlWriter);
+    SaveMAMELayoutXMLElementLEDDigit(xmlWriter);
+    SaveMAMELayoutXMLElementAlphas(xmlWriter);
+    SaveMAMELayoutXMLElementDMD(xmlWriter);
+    SaveMAMELayoutXMLElementAlphasBackground(xmlWriter);
+    SaveMAMELayoutXMLElementDMDBackground(xmlWriter);
+    SaveMAMELayoutXMLElementReelLamp(xmlWriter);
+    SaveMAMELayoutXMLElementReelLampNoGraphicsLayers(xmlWriter);    
+    SaveMAMELayoutXMLElementLabels(xmlWriter);
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementBackdrop(XMLWriter &xmlWriter)
+{
+    if(SaveMAMELayoutIsBitmapBlank(MainPanel->Background))
+    {
+        int colour;
+        if(mSaveMAMELayoutClassicOriginalColours)
+        {
+            colour = MainPanel->Color;
+            if(colour < 0)
+            {
+                colour = 0xF0F0F0;
+            }
+        }
+        else
+        {
+            colour = 0x000000;
+        }
+
+        int red     = ((colour >> 0) & 255);
+        int green   = ((colour >> 8) & 255);
+        int blue    = ((colour >> 16) & 255);
+
+        float redFloat      = red / 255.0f;
+        float greenFloat    = green / 255.0f;
+        float blueFloat     = blue / 255.0f;
+        xmlWriter.addAttribute("name", "backdrop_colour");
+        xmlWriter.createTag("element");
+
+        xmlWriter.createTag("rect");
+        xmlWriter.addAttribute("blue", FloatToStrF(blueFloat, ffFixed, 12, 2).c_str());
+        xmlWriter.addAttribute("green", FloatToStrF(greenFloat, ffFixed, 12, 2).c_str());
+        xmlWriter.addAttribute("red", FloatToStrF(redFloat, ffFixed, 12, 2).c_str());
+        xmlWriter.createTag("color");
+
+        xmlWriter.closeLastTag();
+        xmlWriter.closeLastTag();
+        xmlWriter.closeLastTag();
+    }
+    else
+    {
+        xmlWriter.addAttribute("name", "backdrop");
+        xmlWriter.createTag("element");
+
+        xmlWriter.addAttribute("file", "backdrop.png");
+        xmlWriter.createTag("image");
+
+        xmlWriter.closeLastTag();
+        xmlWriter.closeLastTag();
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLamps(XMLWriter &xmlWriter)
+{
+    if(mSaveMAMELayoutNoGraphics)
+    {
+        return; // TODO could experiment with coloured ellipses/rcts based on most common colour
+    }
+
+    TControl *control;
+    String elementName;
+    String filenameOn;
+    String filenameOnMask;
+    String filenameOff;
+    String filenameOffMask;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if
+        (!
+            (
+                control->ClassNameIs("TLamp2")
+                &&
+                ((TLamp2 *)control)->SurfaceType == stBrushImage
+            )
+        )
+        {
+            continue;
+        }
+
+        elementName = mSaveMAMELayoutLampLocalFilename[controlIndex];
+
+        filenameOn = mSaveMAMELayoutLampLocalFilename[controlIndex] + "_on.png";
+        filenameOnMask = mSaveMAMELayoutLampLocalFilename[controlIndex] + "_on_mask.png";
+        filenameOff = mSaveMAMELayoutLampLocalFilename[controlIndex] + "_off.png";
+        filenameOffMask = mSaveMAMELayoutLampLocalFilename[controlIndex] + "_off_mask.png";
+        SaveMAMELayoutXMLElementLamp(xmlWriter,
+            elementName, filenameOn, filenameOnMask, filenameOff, filenameOffMask);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLamp(XMLWriter &xmlWriter,
+    String elementName, String filenameOn, String filenameOnMask,
+    String filenameOff, String filenameOffMask)
+{
+    xmlWriter.addAttribute("defstate", "0");
+    xmlWriter.addAttribute("name", elementName.c_str());
+    xmlWriter.createTag("element");
+
+    xmlWriter.addAttribute("alphafile", filenameOnMask.c_str());
+    xmlWriter.addAttribute("file", filenameOn.c_str());
+    xmlWriter.addAttribute("state", "1");
+    xmlWriter.createTag("image");
+    xmlWriter.closeLastTag();
+
+    xmlWriter.addAttribute("alphafile", filenameOffMask.c_str());
+    xmlWriter.addAttribute("file", filenameOff.c_str());
+    xmlWriter.addAttribute("state", "0");
+    xmlWriter.createTag("image");
+    xmlWriter.closeLastTag();
+
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLampsNoGraphics(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if
+        (
+            !control->ClassNameIs("TLamp2")
+            ||
+            ((TLamp2 *)control)->SurfaceType == stBrushImage
+        )
+        {
+            continue;
+        }
+
+        SaveMAMELayoutXMLElementLampNoGraphics(xmlWriter, controlIndex, true);
+        SaveMAMELayoutXMLElementLampNoGraphics(xmlWriter, controlIndex, false);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLampNoGraphics(XMLWriter &xmlWriter,
+    int controlIndex, bool border)
+{
+    String elementName = mSaveMAMELayoutLampLocalFilename[controlIndex];
+    if(border)
+    {
+        elementName += "_border";
+    }
+
+    xmlWriter.addAttribute("defstate", "0");
+    xmlWriter.addAttribute("name", elementName.c_str());
+    xmlWriter.createTag("element");
+
+    TControl *control = MainPanel->Controls[controlIndex];
+
+    TGPShapeType shape = ((TLamp2 *)control)->Shape;
+    bool rectangle = SaveMAMELayoutShapeIsRectangle[(int)shape];
+
+    int colour1;
+    int colour2;
+    if(mSaveMAMELayoutClassicOriginalColours)
+    {
+        if(border)
+        {
+            colour1 = 0x000000;
+            colour2 = 0x000000;
+        }
+        else
+        {
+            colour1 = ((TLamp2 *)control)->Colour1;
+            colour2 = 0xF0F0F0;
+        }
+    }
+    else
+    {
+        colour1 = ((TLamp2 *)control)->Colour1;
+        colour2 = SaveMAMELayoutGetDarkerColour(colour1, false);
+        if(border)
+        {
+            colour1 = SaveMAMELayoutGetDarkerColour(colour1, true);
+            colour2 = SaveMAMELayoutGetDarkerColour(colour2, true);
+        }
+    }
+
+    SaveMAMELayoutXMLElementLampNoGraphicsShape(xmlWriter,
+        1, colour1, rectangle);
+
+    SaveMAMELayoutXMLElementLampNoGraphicsShape(xmlWriter,
+        0, colour2, rectangle);
+
+    if(!border)
+    {
+        SaveMAMELayoutXMLElementLampNoGraphicsStrings(xmlWriter, controlIndex);
+    }
+
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLampNoGraphicsShape(XMLWriter &xmlWriter,
+    int state, int colour, bool rectangle)
+{
+    int red     = ((colour >> 0) & 255);
+    int green   = ((colour >> 8) & 255);
+    int blue    = ((colour >> 16) & 255);
+
+    float redFloat      = red / 255.0f;
+    float greenFloat    = green / 255.0f;
+    float blueFloat     = blue / 255.0f;
+
+    xmlWriter.addAttribute("state", IntToStr(state).c_str());
+    if(rectangle)
+    {
+        xmlWriter.createTag("rect");
+    }
+    else
+    {
+        xmlWriter.createTag("disk");
+    }
+
+    xmlWriter.addAttribute("blue", FloatToStrF(blueFloat, ffFixed, 12, 2).c_str());
+    xmlWriter.addAttribute("green", FloatToStrF(greenFloat, ffFixed, 12, 2).c_str());
+    xmlWriter.addAttribute("red", FloatToStrF(redFloat, ffFixed, 12, 2).c_str());
+    xmlWriter.createTag("color");
+    xmlWriter.closeLastTag();
+
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLampNoGraphicsStrings(XMLWriter &xmlWriter,
+    int controlIndex)
+{
+    TControl *control = MainPanel->Controls[controlIndex];
+
+    String text = ((TLamp2 *)control)->Caption;
+    TGPShapeType shape = ((TLamp2 *)control)->Shape;
+    bool isRectangle = SaveMAMELayoutShapeIsRectangle[(int)shape];
+    SaveMAMELayoutXMLElementString(xmlWriter, text, isRectangle, false);
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementString(XMLWriter &xmlWriter,
+    String text, bool rect, bool forceWhite)
+{
+    int rowCount = SaveMAMELayoutGetRowCount(text);
+    String rowText;
+    for(int row = 0; row < rowCount; row++)
+    {
+        rowText = SaveMAMELayoutGetRowString(text, row);
+        SaveMAMELayoutXMLElementStringRow(xmlWriter, rowText, row, rowCount, rect, forceWhite);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementStringRow(XMLWriter &xmlWriter,
+    String text, int row, int rowCount, bool rect, bool forceWhite)
+{
+
+    static const float RECT_BORDER = 0.05f;
+    static const float DISK_BORDER = 0.1f;
+    float border;
+    if(rect)
+    {
+        border = RECT_BORDER;
+    }
+    else
+    {
+        border = DISK_BORDER;
+    }
+
+    float height = 1.0f - (border * 2);
+    height /= rowCount;
+    float y = border + (height * row);
+
+    float width = 1.0f - (border * 2); // could make width/height different if improves appearance
+    float x = border;
+
+    xmlWriter.addAttribute("string", text.c_str());
+    xmlWriter.createTag("text");
+
+    // TODO text colour may not always be black - check
+    if(forceWhite)
+    {
+        xmlWriter.addAttribute("blue", "1.0");
+        xmlWriter.addAttribute("green", "1.0");
+        xmlWriter.addAttribute("red", "1.0");
+    }
+    else
+    {
+        xmlWriter.addAttribute("blue", "0.0");
+        xmlWriter.addAttribute("green", "0.0");
+        xmlWriter.addAttribute("red", "0.0");
+    }
+
+    xmlWriter.createTag("color");
+    xmlWriter.closeLastTag();
+
+    xmlWriter.addAttribute("height", FloatToStrF(height, ffFixed, 12, 2).c_str());
+    xmlWriter.addAttribute("width", FloatToStrF(width, ffFixed, 12, 2).c_str());
+    xmlWriter.addAttribute("y", FloatToStrF(y, ffFixed, 12, 2).c_str());
+    xmlWriter.addAttribute("x", FloatToStrF(x, ffFixed, 12, 2).c_str());
+    xmlWriter.createTag("bounds");
+    xmlWriter.closeLastTag();
+
+    xmlWriter.closeLastTag();
+}
+
+int __fastcall  TForm1::SaveMAMELayoutGetRowCount(const String &string)
+{
+    int rowCount = 1;
+
+    for(int offset = 0; offset < string.Length() - 1; offset++)
+    {
+        if(string.SubString(offset + 1, 2) == "\r\n")
+        {
+            rowCount++;
+        }
+    }
+
+    return rowCount;
+}
+
+String __fastcall TForm1::SaveMAMELayoutGetRowString(const String &string, const int row)
+{
+    int startIndex = 1;
+    if(row > 0)
+    {
+        int currentRow = 0;
+        for(int offset = 0; offset < string.Length() - 1; offset++)
+        {
+            if(string.SubString(offset + 1, 2) == "\r\n")
+            {
+                currentRow++;
+                if(currentRow == row)
+                {
+                    startIndex = offset + 1 + 2;
+                }
+            }
+        }
+    }
+    int count = startIndex;
+    for(int offset = startIndex; offset < string.Length(); offset++)
+    {
+        if(string.SubString(offset - 1, 2) == "\r\n")
+        {
+            count = offset - startIndex - 1;
+            break;
+        }
+    }
+
+    if(count == startIndex && string.SubString(startIndex + 1, 2) == "\r\n")
+    {
+        count = 1;
+    }
+
+    if(SaveMAMELayoutGetRowCount(string) == 1)
+    {
+        count = string.Length();
+    }
+
+    String rowString = string.SubString(startIndex, count);
+
+    // TOIMPROVE - make this check for >128 extended ASCII and convert automatically
+    SaveMAMELayoutReplaceCharacter(rowString, "&", "&#x26;"); // this one first otherwise we replace the & that are part of the code for other chars
+    SaveMAMELayoutReplaceCharacter(rowString, "£", "&#xA3;");
+    SaveMAMELayoutReplaceCharacter(rowString, "<", "&#x3C;");
+    SaveMAMELayoutReplaceCharacter(rowString, ">", "&#x3E;");
+
+    return rowString;
+}
+
+void __fastcall TForm1::SaveMAMELayoutReplaceCharacter(
+    String &string, const String findCharacter, const String replaceCharacter)
+{
+    for(int offset = 1; offset <= string.Length(); offset++)
+    {
+        if(string.SubString(offset, 1) == findCharacter)
+        {
+            string = string.SubString(1, offset - 1) + replaceCharacter + string.SubString(offset + 1, string.Length() - offset);
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementColourButtons(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if(!control->ClassNameIs("TzcShapeBitColBtn"))
+        {
+            continue;
+        }
+
+        SaveMAMELayoutXMLElementColourButton(xmlWriter, controlIndex, true);
+        SaveMAMELayoutXMLElementColourButton(xmlWriter, controlIndex, false);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementColourButton(XMLWriter &xmlWriter,
+    int controlIndex, bool border)
+{
+    TControl *control = MainPanel->Controls[controlIndex];
+
+    String name = "colour_button_" + IntToStr(controlIndex);
+    if(border)
+    {
+        name += "_border";
+    }
+    xmlWriter.addAttribute("name", name.c_str());
+    xmlWriter.createTag("element");
+
+    int onColour;
+    int offColour;
+    if(mSaveMAMELayoutClassicOriginalColours)
+    {
+        if(border)
+        {
+            onColour = 0x000000;
+            offColour = 0x000000;
+        }
+        else
+        {
+            onColour = ((TzcShapeBitColBtn *)control)->OnColor;
+            offColour = ((TzcShapeBitColBtn *)control)->OffColor;
+            if(offColour < 0)
+            {
+                offColour = 0xF0F0F0;
+            }
+        }
+    }
+    else
+    {
+        onColour = ((TzcShapeBitColBtn *)control)->OnColor;
+        offColour = SaveMAMELayoutGetDarkerColour(onColour, false);
+        if(border)
+        {
+            onColour = SaveMAMELayoutGetDarkerColour(onColour, true);
+            offColour = SaveMAMELayoutGetDarkerColour(offColour, true);
+        }
+    }
+
+    SaveMAMELayoutXMLElementColourButtonRect(xmlWriter, 1, onColour);
+    SaveMAMELayoutXMLElementColourButtonRect(xmlWriter, 0, offColour);
+
+    if(!border)
+    {
+        SaveMAMELayoutXMLElementColourButtonStrings(xmlWriter, controlIndex);
+    }
+
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementColourButtonRect(XMLWriter &xmlWriter,
+    int state, int colour)
+{
+    int red     = ((colour >> 0) & 255);
+    int green   = ((colour >> 8) & 255);
+    int blue    = ((colour >> 16) & 255);
+
+    float redFloat      = red / 255.0f;
+    float greenFloat    = green / 255.0f;
+    float blueFloat     = blue / 255.0f;
+
+    xmlWriter.addAttribute("state", IntToStr(state).c_str());
+    xmlWriter.createTag("rect");
+
+    xmlWriter.addAttribute("blue", FloatToStrF(blueFloat, ffFixed, 12, 2).c_str());
+    xmlWriter.addAttribute("green", FloatToStrF(greenFloat, ffFixed, 12, 2).c_str());
+    xmlWriter.addAttribute("red", FloatToStrF(redFloat, ffFixed, 12, 2).c_str());
+    xmlWriter.createTag("color");
+    xmlWriter.closeLastTag();
+
+    xmlWriter.closeLastTag();
+}
+
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementColourButtonStrings(XMLWriter &xmlWriter,
+        int controlIndex)
+{
+    TControl *control = MainPanel->Controls[controlIndex];
+
+    String text = ((TzcShapeBitColBtn *)control)->Caption;
+
+    TGPShapeType shape = ((TzcShapeBitColBtn *)control)->Shape;
+    bool isRectangle = SaveMAMELayoutShapeIsRectangle[(int)shape];
+
+    SaveMAMELayoutXMLElementString(xmlWriter, text, isRectangle, false);
+}
+
+
+
+
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLabels(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if(!control->ClassNameIs("TLabel"))
+        {
+            continue;
+        }
+
+        SaveMAMELayoutXMLElementLabel(xmlWriter, controlIndex);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLabel(XMLWriter &xmlWriter,
+        int controlIndex)
+{
+    TControl *control = MainPanel->Controls[controlIndex];
+
+    String name = "label_" + IntToStr(controlIndex);
+    xmlWriter.addAttribute("name", name.c_str());
+    xmlWriter.createTag("element");
+
+/*   int onColour;
+    int offColour;
+    if(mSaveMAMELayoutClassicOriginalColours)
+    {
+
+        onColour = ((TzcShapeBitColBtn *)control)->OnColor;
+        offColour = ((TzcShapeBitColBtn *)control)->OffColor;
+        if(offColour < 0)
+        {
+            offColour = 0xF0F0F0;
+        }
+
+    }
+    else
+    {
+        onColour = ((TzcShapeBitColBtn *)control)->OnColor;
+        offColour = SaveMAMELayoutGetDarkerColour(onColour, false);
+        if(border)
+        {
+            onColour = SaveMAMELayoutGetDarkerColour(onColour, true);
+            offColour = SaveMAMELayoutGetDarkerColour(offColour, true);
+        }
+    }
+
+    SaveMAMELayoutXMLElementColourButtonRect(xmlWriter, 1, onColour);
+    SaveMAMELayoutXMLElementColourButtonRect(xmlWriter, 0, offColour);
+*/
+
+    SaveMAMELayoutXMLElementLabelStrings(xmlWriter, controlIndex);
+
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLabelRect(XMLWriter &xmlWriter,
+    int colour)
+{
+//
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLabelStrings(XMLWriter &xmlWriter,
+    int controlIndex)
+{
+    TControl *control = MainPanel->Controls[controlIndex];
+
+    String text = ((TLabel *)control)->Caption;
+
+    SaveMAMELayoutXMLElementString(xmlWriter, text, true, true);
+}
+
+
+
+
+
+
+int __fastcall TForm1::SaveMAMELayoutGetDarkerColour(int brightColour, bool border)
+{
+    int red     = ((brightColour >> 0) & 255);
+    int green   = ((brightColour >> 8) & 255);
+    int blue    = ((brightColour >> 16) & 255);
+
+    float multiplier;
+    if(border)
+    {
+        multiplier = 0.5f;
+    }
+    else
+    {
+        multiplier = 0.25f;
+    }
+
+    int darkerRed = red * multiplier;
+    int darkerGreen = green * multiplier;
+    int darkerBlue = blue * multiplier;
+    int darkerColour =
+        (darkerRed << 0) | (darkerGreen << 8) | (darkerBlue << 16);
+
+    return darkerColour;
+}
+
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBackground(XMLWriter &xmlWriter)
+{
+    if(!mSaveMAMELayoutNoGraphics)
+    {
+        return;
+    }
+
+    xmlWriter.addAttribute("name", "reel_background");
+    xmlWriter.createTag("element");
+
+    xmlWriter.createTag("rect");
+    xmlWriter.addAttribute("blue", "1.0");
+    xmlWriter.addAttribute("green", "1.0");
+    xmlWriter.addAttribute("red", "1.0");
+    xmlWriter.createTag("color");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookup()
+{
+    if(!mSaveMAMELayoutNoGraphics)
+    {
+        return;
+    }
+
+    SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupReadFiles();
+    SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupReplaceChars();
+    SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupStripUnderscores();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupReadFiles()
+{
+    static const String LOOKUP_PATH =
+        ScanDir + "\\_SystemFiles\\_ReelImageNameLookup\\" + mSaveMAMELayoutOutputFilepath;
+
+    TSearchRec searchRec;
+    mSaveMAMELayoutReelLookupFileCount = 0;
+    done = FindFirst(LOOKUP_PATH + "\\*.bmp", faDirectory, searchRec);
+    while(!done)
+    {
+        mSaveMAMELayoutReelLookupName[mSaveMAMELayoutReelLookupFileCount] = searchRec.Name;
+        mSaveMAMELayoutReelLookupName[mSaveMAMELayoutReelLookupFileCount].SetLength(
+            mSaveMAMELayoutReelLookupName[mSaveMAMELayoutReelLookupFileCount].Length() - 4);
+
+        mSaveMAMELayoutReelLookupBitmap[mSaveMAMELayoutReelLookupFileCount] =
+            new Graphics::TBitmap();
+        mSaveMAMELayoutReelLookupBitmap[mSaveMAMELayoutReelLookupFileCount]->LoadFromFile(
+            LOOKUP_PATH + "\\" + searchRec.Name);
+
+        mSaveMAMELayoutReelLookupFileCount++;
+
+        done = FindNext(searchRec);
+    }
+    FindClose(searchRec);
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupReplaceChars()
+{
+    for(int lookupIndex = 0; lookupIndex < mSaveMAMELayoutReelLookupFileCount; lookupIndex++)
+    {
+        SaveMAMELayoutReplaceCharacter(mSaveMAMELayoutReelLookupName[lookupIndex], "@", "*");
+        SaveMAMELayoutReplaceCharacter(mSaveMAMELayoutReelLookupName[lookupIndex], "#", "?");
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupStripUnderscores()
+{
+    int underscorePosition;
+    for(int lookupIndex = 0; lookupIndex < mSaveMAMELayoutReelLookupFileCount; lookupIndex++)
+    {
+        underscorePosition = mSaveMAMELayoutReelLookupName[lookupIndex].Pos("_");
+        if(underscorePosition > 0)
+        {
+            mSaveMAMELayoutReelLookupName[lookupIndex].SetLength(underscorePosition - 1);
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementReels(XMLWriter &xmlWriter)
+{
+    SaveMAMELayoutXMLElementReelsNoGraphicsBackground(xmlWriter);
+    SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookup();
+    for(int reelIndex = 0; reelIndex < NBR_REELS; reelIndex++)
+    {
+        if(SaveMAMELayoutIsReel(reelIndex))
+        {
+            SaveMAMELayoutXMLElementReel(xmlWriter, reelIndex);
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementReel(XMLWriter &xmlWriter, int reelIndex)
+{
+    xmlWriter.addAttribute("defstate", "0");
+    String elementName = "reel" + IntToStr(reelIndex);
+    xmlWriter.addAttribute("name", elementName.c_str());
+    xmlWriter.createTag("element");
+
+    static const int SYMBOL_LIST_BUFFER_SIZE = 128 * NBR_STOPS;
+    char symbolListEntry[SYMBOL_LIST_BUFFER_SIZE];
+    strcpy(symbolListEntry, "");
+    char symbolEntry[128];
+
+    int rowCount = SaveMAMELayoutGetReelRowCount(reelIndex);
+    for(int reelRow = 0; reelRow < rowCount; reelRow++)
+    {
+        SaveMAMELayoutXMLElementReelGetSymbolListEntry(reelIndex, reelRow, symbolEntry);
+        if(reelRow < rowCount - 1)
+        {
+            strcat(symbolEntry, ",");
+        }
+        strcat(symbolListEntry, symbolEntry);
+    }
+    xmlWriter.addAttribute("symbollist", symbolListEntry);
+
+    xmlWriter.addAttribute("numsymbolsvisible",
+        IntToStr(SaveMAMELayoutGetVisibleSymbolCount(reelIndex)).c_str());
+
+    int offset = SaveMAMELayoutGetStateOffset(reelIndex);
+    xmlWriter.addAttribute("stateoffset", IntToStr(offset).c_str());
+
+    int reversed = (int)SaveMAMELayoutReelIsReversedForMAME(reelIndex);
+    xmlWriter.addAttribute("reelreversed", IntToStr(reversed).c_str());
+
+    xmlWriter.createTag("reel");
+
+    char *colour;
+    if(mSaveMAMELayoutNoGraphics)
+    {
+        colour = "0.0";
+    }
+    else
+    {
+        colour = "1.0";
+    }
+    xmlWriter.addAttribute("blue", colour);
+    xmlWriter.addAttribute("green", colour);
+    xmlWriter.addAttribute("red", colour);
+    xmlWriter.createTag("color");
+    xmlWriter.closeLastTag();
+
+    xmlWriter.closeLastTag();
+
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementReelGetSymbolListEntry(
+    int reelIndex, int reelRow, char *symbolEntry)
+{
+    if(mSaveMAMELayoutNoGraphics)
+    {
+        SaveMAMELayoutXMLElementReelGetSymbolListEntryNoGraphics(
+            reelIndex, reelRow, symbolEntry);
+    }
+    else
+    {
+        SaveMAMELayoutXMLElementReelGetSymbolListEntryGraphics(
+            reelIndex, reelRow, symbolEntry);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementReelGetSymbolListEntryGraphics(
+    int reelIndex, int reelRow, char *symbolEntry)
+{
+    sprintf(symbolEntry, "reel_image_%d_%02d:reel_image_%d_%02d.png",
+        reelIndex, reelRow, reelIndex, reelRow);
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementReelGetSymbolListEntryNoGraphics(
+    int reelIndex, int reelRow, char *symbolEntry)
+{
+    int lookupIndex = SaveMAMELayoutXMLElementReelGetSymbolListIndex(reelIndex, reelRow);
+    sprintf(symbolEntry, mSaveMAMELayoutReelLookupName[lookupIndex].c_str());
+}
+
+int __fastcall TForm1::SaveMAMELayoutXMLElementReelGetSymbolListIndex(
+    int reelIndex, int reelRow)
+{
+    Graphics::TBitmap *sourceBitmap = Editor->GetSymbol(reelRow, Editor->Reels[reelIndex]);
+    Graphics::TBitmap *lookupBitmap;
+    int lookupIndex;
+    for(lookupIndex = 0; lookupIndex < mSaveMAMELayoutReelLookupFileCount; lookupIndex++)
+    {
+        lookupBitmap = mSaveMAMELayoutReelLookupBitmap[lookupIndex];
+        if(SaveMAMELayoutIsBitmapMatching(sourceBitmap, lookupBitmap))
+        {
+            break;
+        }
+    }
+
+    return lookupIndex;
+}
+
+bool __fastcall TForm1::SaveMAMELayoutIsBitmapMatching(
+    Graphics::TBitmap *bitmap1, Graphics::TBitmap *bitmap2)
+{
+    int width = bitmap1->Width;
+    int height = bitmap1->Height;
+
+    if(bitmap2->Width != width || bitmap2->Height != height)
+    {
+        return false;
+    }
+
+    for(int x = 0; x < width; x++)
+    {
+        for(int y = 0; y < height; y++)
+        {
+            if(bitmap1->Canvas->Pixels[x][y] != bitmap2->Canvas->Pixels[x][y])
+            {
+                return false;
+            }
+        }
+    }
+
+    return true;
+}
+
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLEDLamps(XMLWriter &xmlWriter)
+{
+    if(mSaveMAMELayoutNoGraphics)
+    {
+        return;
+    }
+
+    // TOIMPROVE - don't write this if no TzLED present
+    SaveMAMELayoutXMLElementLEDLamp(xmlWriter, "led_background", 0, "segment_background.png");
+
+    for(int segmentIndex = 0; segmentIndex < SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT; segmentIndex++)
+    {
+        SaveMAMELayoutXMLElementLEDLamp(xmlWriter,
+            "led_" + IntToStr(segmentIndex),
+            1,
+            "segment_" + IntToStr(segmentIndex) + ".png");
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLEDLamp(XMLWriter &xmlWriter,
+        String elementName, int imageState, String imageFile)
+{
+    xmlWriter.addAttribute("defstate", "0");
+    xmlWriter.addAttribute("name", elementName.c_str());
+    xmlWriter.createTag("element");
+
+    xmlWriter.addAttribute("file", imageFile.c_str());
+    xmlWriter.addAttribute("state", IntToStr(imageState).c_str());
+    xmlWriter.createTag("image");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLEDLampsNoGraphics(XMLWriter &xmlWriter)
+{
+    if(!mSaveMAMELayoutNoGraphics)
+    {
+        return;
+    }
+
+    xmlWriter.addAttribute("name", "led_background");
+    xmlWriter.createTag("element");
+
+    xmlWriter.createTag("rect");
+    xmlWriter.addAttribute("blue", "0.0");
+    xmlWriter.addAttribute("green", "0.0");
+    xmlWriter.addAttribute("red", "0.4");
+    xmlWriter.createTag("color");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+
+
+    xmlWriter.addAttribute("name", "led_on");
+    xmlWriter.createTag("element");
+    xmlWriter.addAttribute("state", "1");
+    xmlWriter.createTag("rect");
+    xmlWriter.addAttribute("blue", "0.0");
+    xmlWriter.addAttribute("green", "0.0");
+    xmlWriter.addAttribute("red", "1.0");
+    xmlWriter.createTag("color");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+
+
+    xmlWriter.addAttribute("name", "led_dot_on");
+    xmlWriter.createTag("element");
+    xmlWriter.addAttribute("state", "1");
+    xmlWriter.createTag("disk");
+    xmlWriter.addAttribute("blue", "0.0");
+    xmlWriter.addAttribute("green", "0.0");
+    xmlWriter.addAttribute("red", "1.0");
+    xmlWriter.createTag("color");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+
+
+    xmlWriter.addAttribute("name", "led_off");
+    xmlWriter.createTag("element");
+    xmlWriter.addAttribute("state", "0");
+    xmlWriter.createTag("rect");
+    xmlWriter.addAttribute("blue", "0.0");
+    xmlWriter.addAttribute("green", "0.0");
+    xmlWriter.addAttribute("red", "0.5");
+    xmlWriter.createTag("color");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+
+
+    xmlWriter.addAttribute("name", "led_dot_off");
+    xmlWriter.createTag("element");
+    xmlWriter.addAttribute("state", "0");
+    xmlWriter.createTag("disk");
+    xmlWriter.addAttribute("blue", "0.0");
+    xmlWriter.addAttribute("green", "0.0");
+    xmlWriter.addAttribute("red", "0.5");
+    xmlWriter.createTag("color");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementLEDDigit(XMLWriter &xmlWriter)
+{
+    xmlWriter.addAttribute("name", "led_digit");
+    xmlWriter.createTag("element");
+
+    xmlWriter.createTag("led7seg");
+
+    // TOIMPROVE read all variations from controls, then create element per colour
+    xmlWriter.addAttribute("blue", "0.0");
+    xmlWriter.addAttribute("green", "0.0");
+    xmlWriter.addAttribute("red", "1.0");
+    xmlWriter.createTag("color");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementAlphas(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    int vfdIndex = 0;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if(!(control->ClassNameIs("TAlpha") || control->ClassNameIs("TDotAlpha")))
+        {
+            continue;
+        }
+
+        String elementName = "vfd" + IntToStr(vfdIndex);
+        vfdIndex++;
+        xmlWriter.addAttribute("name", elementName.c_str());
+        xmlWriter.createTag("element");
+
+        if(SaveMAMELayoutIsVfd16Segment())
+        {
+            xmlWriter.createTag("led16segsc");
+        }
+        else
+        {
+            xmlWriter.createTag("led14segsc");
+        }
+
+        // TOIMPROVE - scrape this colour from the Alpha font bitmap
+        xmlWriter.addAttribute("blue", "1.0");
+        xmlWriter.addAttribute("green", "1.0");
+        xmlWriter.addAttribute("red", "0.0");
+        xmlWriter.createTag("color");
+
+        xmlWriter.closeLastTag();
+        xmlWriter.closeLastTag();
+        xmlWriter.closeLastTag();
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementDMD(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if(!control->ClassNameIs("TDotmatrix"))
+        {
+            continue;
+        }
+        xmlWriter.addAttribute("defstate", "0");
+        xmlWriter.addAttribute("name", "dmd_dot");
+        xmlWriter.createTag("element");
+
+        xmlWriter.addAttribute("file", "dmd_pixel_on.png");
+        xmlWriter.addAttribute("state", "1");
+        xmlWriter.createTag("image");
+        xmlWriter.closeLastTag();
+
+        xmlWriter.addAttribute("file", "dmd_pixel_off.png");
+        xmlWriter.addAttribute("state", "0");
+        xmlWriter.createTag("image");
+        xmlWriter.closeLastTag();
+
+        xmlWriter.closeLastTag();
+
+        break;
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementAlphasBackground(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    int vfdIndex = 0;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if(!(control->ClassNameIs("TAlpha") || control->ClassNameIs("TDotAlpha")))
+        {
+            continue;
+        }
+
+        String elementName = "vfd" + IntToStr(vfdIndex) + "_background";
+        vfdIndex++;
+        xmlWriter.addAttribute("name", elementName.c_str());
+        xmlWriter.createTag("element");
+
+        xmlWriter.createTag("rect");
+        xmlWriter.addAttribute("blue", "0.0");
+        xmlWriter.addAttribute("green", "0.0");
+        xmlWriter.addAttribute("red", "0.0");
+        xmlWriter.createTag("color");
+
+        xmlWriter.closeLastTag();
+        xmlWriter.closeLastTag();
+        xmlWriter.closeLastTag();
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementDMDBackground(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if(!control->ClassNameIs("TDotmatrix"))
+        {
+            continue;
+        }
+
+        xmlWriter.addAttribute("name", "dmd_background");
+        xmlWriter.createTag("element");
+
+        xmlWriter.createTag("rect");
+        xmlWriter.addAttribute("blue", "0.0");
+        xmlWriter.addAttribute("green", "0.0");
+        xmlWriter.addAttribute("red", "0.0");
+        xmlWriter.createTag("color");
+
+        xmlWriter.closeLastTag();
+        xmlWriter.closeLastTag();
+        xmlWriter.closeLastTag();
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementReelLamp(XMLWriter &xmlWriter)
+{
+    if(mSaveMAMELayoutNoGraphics)
+    {
+        return;
+    }
+
+    for(int reelIndex = 0; reelIndex < NBR_REELS; reelIndex++)
+    {
+        if( !SaveMAMELayoutIsReel(reelIndex)
+            || SaveMAMELayoutIsControlOutOfBounds(Reels[reelIndex]))
+        {
+            continue;
+        }
+
+        xmlWriter.addAttribute("defstate", "0");
+        xmlWriter.addAttribute("name", "reel_lamp");
+        xmlWriter.createTag("element");
+
+        xmlWriter.addAttribute("file", "reel_lamp_on.png");
+        xmlWriter.addAttribute("state", "1");
+        xmlWriter.createTag("image");
+        xmlWriter.closeLastTag();
+
+        xmlWriter.addAttribute("file", "reel_lamp_off.png");
+        xmlWriter.addAttribute("state", "0");
+        xmlWriter.createTag("image");
+        xmlWriter.closeLastTag();
+
+        xmlWriter.closeLastTag();
+
+        break;
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementReelLampNoGraphicsLayers(XMLWriter &xmlWriter)
+{
+    if(!mSaveMAMELayoutNoGraphics)
+    {
+        return;
+    }
+
+    static const int LAYER_COUNT = SAVE_MAME_LAYOUT_NO_GRAPHICS_REEL_LAMP_LAYER_COUNT;
+    for(int layer = 0; layer < LAYER_COUNT; layer++)
+    {
+        SaveMAMELayoutXMLElementReelLampNoGraphicsLayer(xmlWriter, layer);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLElementReelLampNoGraphicsLayer(
+    XMLWriter &xmlWriter, int layer)
+{
+    String elementName = "reel_lamp_layer_" + IntToStr(layer);
+    xmlWriter.addAttribute("defstate", "0");
+    xmlWriter.addAttribute("name", elementName.c_str());
+    xmlWriter.createTag("element");
+
+    static const float OFF_VALUE = 0.4f;
+    static const float ON_VALUE = 1.0f;
+    static const float RANGE_VALUE = ON_VALUE - OFF_VALUE;
+    static const int LAYER_COUNT = SAVE_MAME_LAYOUT_NO_GRAPHICS_REEL_LAMP_LAYER_COUNT;
+    static const float LAYER_DELTA_VALUE = RANGE_VALUE / LAYER_COUNT;
+
+    String valueString = FloatToStrF(OFF_VALUE, ffFixed, 12, 2);
+    if(layer == 0)
+    {
+        xmlWriter.createTag("rect");
+        xmlWriter.addAttribute("blue", valueString.c_str());
+        xmlWriter.addAttribute("green", valueString.c_str());
+        xmlWriter.addAttribute("red", valueString.c_str());
+        xmlWriter.createTag("color");
+        xmlWriter.closeLastTag();
+        xmlWriter.closeLastTag();
+    }
+
+    valueString = FloatToStrF(OFF_VALUE + ((layer + 1) * LAYER_DELTA_VALUE), ffFixed, 12, 2);
+    xmlWriter.addAttribute("state", "1");
+    xmlWriter.createTag("disk");
+    xmlWriter.addAttribute("blue", valueString.c_str());
+    xmlWriter.addAttribute("green", valueString.c_str());
+    xmlWriter.addAttribute("red", valueString.c_str());
+    xmlWriter.createTag("color");
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLView(XMLWriter &xmlWriter)
+{
+    xmlWriter.addCarriageReturn();
+    xmlWriter.addAttribute("name", "AWP Simulated Video");
+    xmlWriter.createTag("view");
+// TODO - temp hack until figure out reel window transparency for all layouts
+//SaveMAMELayoutXMLViewBackdrop(xmlWriter);
+
+    SaveMAMELayoutXMLViewReels(xmlWriter, true);
+    SaveMAMELayoutXMLViewBackdrop(xmlWriter);
+    SaveMAMELayoutXMLViewReels(xmlWriter, false);
+    SaveMAMELayoutXMLViewLamps(xmlWriter);
+    SaveMAMELayoutXMLViewColourButtons(xmlWriter);
+    SaveMAMELayoutXMLViewLEDLamps(xmlWriter);
+    SaveMAMELayoutXMLViewLEDDigits(xmlWriter);
+    SaveMAMELayoutXMLViewAlphasBackground(xmlWriter);
+    SaveMAMELayoutXMLViewAlphas(xmlWriter);
+    SaveMAMELayoutXMLViewDMDsBackground(xmlWriter);
+    SaveMAMELayoutXMLViewDMDs(xmlWriter);
+    SaveMAMELayoutXMLViewLabels(xmlWriter);
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewBackdrop(XMLWriter &xmlWriter)
+{
+    int width;
+    int height;
+    if(SaveMAMELayoutIsBitmapBlank(MainPanel->Background))
+    {
+        xmlWriter.addAttribute("element", "backdrop_colour");
+        width = mSaveMAMELayoutWidth;
+        height = mSaveMAMELayoutHeight;
+    }
+    else
+    {
+        xmlWriter.addAttribute("element", "backdrop");
+        width = MainPanel->Background->Width;
+        height = MainPanel->Background->Height;
+    }
+    xmlWriter.createTag("backdrop");
+
+    xmlWriter.addAttribute("height", IntToStr(height).c_str());
+    xmlWriter.addAttribute("width", IntToStr(width).c_str());
+    xmlWriter.addAttribute("y", "0");
+    xmlWriter.addAttribute("x", "0");
+    xmlWriter.createTag("bounds");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewLamps(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    int controlTag;
+    String backdropName;
+    String backdropElementName;
+    bool inputCoin;
+    String inputCoinMaskText;
+    String inputCoinTagText;
+    bool inputButton;
+    String inputButtonMaskText;
+    String inputButtonTagText;
+    int x;
+    int y;
+    int width;
+    int height;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if(!control->ClassNameIs("TLamp2"))
+        {
+            continue;
+        }
+
+        if(mSaveMAMELayoutNoGraphics && ((TLamp2 *)control)->SurfaceType == stBrushImage)
+        {
+            continue;
+        }
+
+        backdropName = "lamp" + IntToStr(_LampTag(control->Tag) & (_LampMask - 1));
+        backdropElementName = mSaveMAMELayoutLampLocalFilename[controlIndex];
+
+        controlTag = ((TComponent *)control)->Tag;
+        inputCoin = false;
+        if(_HasCoin(controlTag))
+        {
+            inputCoin = true;
+            SaveMAMELayoutGetCoinInputMaskText(
+                mSaveMAMELayoutCoinNumbers[controlIndex], inputCoinMaskText);
+            SaveMAMELayoutGetCoinInputTagText(
+                mSaveMAMELayoutCoinNumbers[controlIndex], inputCoinTagText);
+        }
+        inputButton = false;
+        if(_HasButton(controlTag))
+        {
+            inputButton = true;
+            SaveMAMELayoutGetButtonInputMaskText(
+                mSaveMAMELayoutButtonNumbers[controlIndex], inputButtonMaskText);
+            SaveMAMELayoutGetButtonInputTagText(
+                mSaveMAMELayoutButtonNumbers[controlIndex], inputButtonTagText);
+        }
+
+        x = control->Left;
+        y = control->Top;
+        width = control->Width;
+        height = control->Height;
+
+        if(((TLamp2 *)control)->SurfaceType == stBrushImage)
+        {
+            SaveMAMELayoutXMLViewLamp(xmlWriter,
+                backdropName,
+                backdropElementName,
+                inputCoin, inputCoinMaskText, inputCoinTagText,
+                inputButton, inputButtonMaskText, inputButtonTagText,
+                x, y, width, height);
+        }
+        else
+        {
+            static const int HALF_BORDER_SIZE = 1;
+            SaveMAMELayoutXMLViewLamp(xmlWriter,
+                backdropName,
+                backdropElementName + "_border",
+                inputCoin, inputCoinMaskText, inputCoinTagText,
+                inputButton, inputButtonMaskText, inputButtonTagText,
+                x - HALF_BORDER_SIZE, y - HALF_BORDER_SIZE,
+                width + (HALF_BORDER_SIZE * 2), height + (HALF_BORDER_SIZE * 2));
+            SaveMAMELayoutXMLViewLamp(xmlWriter,
+                backdropName,
+                backdropElementName,
+                inputCoin, inputCoinMaskText, inputCoinTagText,
+                inputButton, inputButtonMaskText, inputButtonTagText,
+                x + HALF_BORDER_SIZE, y + HALF_BORDER_SIZE,
+                width - (HALF_BORDER_SIZE * 2), height - (HALF_BORDER_SIZE * 2));
+        }
+
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewLamp(
+    XMLWriter &xmlWriter, String backdropName, String backdropElementName,
+    bool inputCoin, String &inputCoinMaskText, String &inputCoinTagText,
+    bool inputButton, String &inputButtonMaskText, String &inputButtonTagText,
+    int x,
+    int y,
+    int width,
+    int height)
+{
+    if(inputCoin)
+    {
+        xmlWriter.addAttribute("inputmask", inputCoinMaskText.c_str());
+        xmlWriter.addAttribute("inputtag", inputCoinTagText.c_str());
+    }
+    if(inputButton)
+    {
+        xmlWriter.addAttribute("inputmask", inputButtonMaskText.c_str());
+        xmlWriter.addAttribute("inputtag", inputButtonTagText.c_str());
+    }
+    xmlWriter.addAttribute("state", "0");
+    xmlWriter.addAttribute("element", backdropElementName.c_str());
+    xmlWriter.addAttribute("name", backdropName.c_str());
+    xmlWriter.createTag("backdrop");
+
+    xmlWriter.addAttribute("height", IntToStr(height).c_str());
+    xmlWriter.addAttribute("width", IntToStr(width).c_str());
+    xmlWriter.addAttribute("y", IntToStr(y).c_str());
+    xmlWriter.addAttribute("x", IntToStr(x).c_str());
+    xmlWriter.createTag("bounds");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewColourButtons(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    int controlTag;
+    String backdropName;
+    String backdropElementName;
+    String inputButtonMaskText;
+    String inputButtonTagText;
+    int x;
+    int y;
+    int width;
+    int height;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if(!control->ClassNameIs("TzcShapeBitColBtn"))
+        {
+            continue;
+        }
+
+        int tag = ((TzcShapeBitColBtn *)control)->Tag;
+        int lampNumber = _LampTag(tag) & (_LampMask - 1);
+        if(!_HasLamp(tag))
+        {
+            lampNumber = -1;
+        }
+
+        int buttonNumber = _ButtonFromTag(tag);
+        if(mSaveMAMELayoutSystemType == BARCREST_MPU4)
+        {
+            SaveMAMELayoutCorrectMPU4ButtonNumber(buttonNumber);
+        }
+
+        backdropName = "lamp" + IntToStr(lampNumber);
+        backdropElementName = "colour_button_" + IntToStr(controlIndex);
+
+        controlTag = ((TComponent *)control)->Tag;
+
+        x = control->Left;
+        y = control->Top;
+        width = control->Width;
+        height = control->Height;
+
+        SaveMAMELayoutGetButtonInputMaskText(buttonNumber, inputButtonMaskText);
+        SaveMAMELayoutGetButtonInputTagText(buttonNumber, inputButtonTagText);
+
+        static const int HALF_BORDER_SIZE = 1;
+        SaveMAMELayoutXMLViewColourButton(xmlWriter,
+            backdropName,
+            backdropElementName + "_border",
+            inputButtonMaskText, inputButtonTagText,
+            x - HALF_BORDER_SIZE, y - HALF_BORDER_SIZE,
+            width + (HALF_BORDER_SIZE * 2), height + (HALF_BORDER_SIZE * 2));
+        SaveMAMELayoutXMLViewColourButton(xmlWriter,
+            backdropName,
+            backdropElementName,
+            inputButtonMaskText, inputButtonTagText,
+            x + HALF_BORDER_SIZE, y + HALF_BORDER_SIZE,
+            width - (HALF_BORDER_SIZE * 2), height - (HALF_BORDER_SIZE * 2));
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewColourButton(XMLWriter &xmlWriter,
+    String backdropName, String backdropElementName,
+    String &inputButtonMaskText, String &inputButtonTagText,
+    int x,
+    int y,
+    int width,
+    int height)
+{
+    xmlWriter.addAttribute("inputmask", inputButtonMaskText.c_str());
+    xmlWriter.addAttribute("inputtag", inputButtonTagText.c_str());
+
+    xmlWriter.addAttribute("state", "0");
+    xmlWriter.addAttribute("element", backdropElementName.c_str());
+    xmlWriter.addAttribute("name", backdropName.c_str());
+    xmlWriter.createTag("backdrop");
+
+    xmlWriter.addAttribute("height", IntToStr(height).c_str());
+    xmlWriter.addAttribute("width", IntToStr(width).c_str());
+    xmlWriter.addAttribute("y", IntToStr(y).c_str());
+    xmlWriter.addAttribute("x", IntToStr(x).c_str());
+    xmlWriter.createTag("bounds");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewLabels(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    String backdropName;
+    String backdropElementName;
+    int x;
+    int y;
+    int width;
+    int height;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if(!control->ClassNameIs("TLabel"))
+        {
+            continue;
+        }
+
+        backdropName = "label" + IntToStr(controlIndex);
+        backdropElementName = "label_" + IntToStr(controlIndex);
+
+        x = control->Left;
+        y = control->Top;
+        width = control->Width;
+        height = control->Height;
+
+        SaveMAMELayoutXMLViewLabel(xmlWriter,
+            backdropName,
+            backdropElementName,
+            x, y, width, height);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewLabel(XMLWriter &xmlWriter,
+        String backdropName, String backdropElementName,
+        int x,
+        int y,
+        int width,
+        int height)
+{
+    xmlWriter.addAttribute("element", backdropElementName.c_str());
+    xmlWriter.addAttribute("name", backdropName.c_str());
+    xmlWriter.createTag("backdrop");
+
+    xmlWriter.addAttribute("height", IntToStr(height).c_str());
+    xmlWriter.addAttribute("width", IntToStr(width).c_str());
+    xmlWriter.addAttribute("y", IntToStr(y).c_str());
+    xmlWriter.addAttribute("x", IntToStr(x).c_str());
+    xmlWriter.createTag("bounds");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+
+
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewReelNoGraphicsBackground(XMLWriter &xmlWriter,
+    int x, int y, int width, int height)
+{
+    if(!mSaveMAMELayoutNoGraphics)
+    {
+        return;
+    }
+
+    xmlWriter.addAttribute("element", "reel_background");
+    xmlWriter.createTag("backdrop");
+
+    xmlWriter.addAttribute("height", IntToStr(height).c_str());
+    xmlWriter.addAttribute("width", IntToStr(width).c_str());
+    xmlWriter.addAttribute("y", IntToStr(y).c_str());
+    xmlWriter.addAttribute("x", IntToStr(x).c_str());
+    xmlWriter.createTag("bounds");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewReels(
+    XMLWriter &xmlWriter, bool behindBackdrop)
+{
+    if(mSaveMAMELayoutNoGraphics && behindBackdrop)
+    {
+        return;
+    }
+
+    for(int reelIndex = 0; reelIndex < NBR_REELS; reelIndex++)
+    {
+        if
+        (
+            SaveMAMELayoutIsReel(reelIndex)
+            &&
+            (
+                SaveMAMELayoutReelHasOverlay(reelIndex) == behindBackdrop
+                ||
+                mSaveMAMELayoutNoGraphics
+            )
+        )
+        {
+            SaveMAMELayoutXMLViewReel(xmlWriter, reelIndex);
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewReel(XMLWriter &xmlWriter, int reelIndex)
+{
+    String backdropElement = "reel" + IntToStr(reelIndex);
+    String backdropName = "sreel" + IntToStr(reelIndex + 1);
+
+    int x = ((TReel *)Reels[reelIndex])->Left;
+    int y = ((TReel *)Reels[reelIndex])->Top;
+    int width = ((TReel *)Reels[reelIndex])->Width;
+    int height = ((TReel *)Reels[reelIndex])->Height;
+
+    SaveMAMELayoutXMLViewReelNoGraphicsBackground(xmlWriter, x, y, width, height);
+    if(mSaveMAMELayoutNoGraphics)
+    {
+        SaveMAMELayoutXMLViewReelLamps(xmlWriter, reelIndex);
+    }    
+
+    xmlWriter.addAttribute("state", "0");
+    xmlWriter.addAttribute("element", backdropElement.c_str());
+    xmlWriter.addAttribute("name", backdropName.c_str());
+    xmlWriter.createTag("backdrop");
+
+    if(SaveMAMELayoutReelIsHorizontal(reelIndex))
+    {
+        xmlWriter.addAttribute("rotate", "90");
+        xmlWriter.createTag("orientation");
+        xmlWriter.closeLastTag();
+    }
+
+    xmlWriter.addAttribute("height", IntToStr(height).c_str());
+    xmlWriter.addAttribute("width", IntToStr(width).c_str());
+    xmlWriter.addAttribute("y", IntToStr(y).c_str());
+    xmlWriter.addAttribute("x", IntToStr(x).c_str());
+    xmlWriter.createTag("bounds");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+
+    if(!mSaveMAMELayoutNoGraphics)
+    {
+        SaveMAMELayoutXMLViewReelLamps(xmlWriter, reelIndex);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewReelLamps(
+    XMLWriter &xmlWriter, int reelIndex)
+{
+    if(!SaveMAMELayoutReelHasLamps(reelIndex))
+    {
+        return;
+    }
+
+    int lampCount = SaveMAMELayoutGetVisibleSymbolCount(reelIndex);
+    int lampNumber;
+    for(int lampIndex = 0; lampIndex < lampCount; lampIndex++)
+    {
+        lampNumber = SaveMAMELayoutGetReelLampNumber(reelIndex, lampIndex);
+        if(mSaveMAMELayoutNoGraphics)
+        {
+            SaveMAMELayoutXMLViewReelLampNoGraphics(xmlWriter,
+                reelIndex, lampIndex, lampNumber);
+        }
+        else
+        {
+            SaveMAMELayoutXMLViewReelLamp(xmlWriter,
+                reelIndex, lampIndex, lampNumber);
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewReelLamp(
+    XMLWriter &xmlWriter, int reelIndex, int lampIndex, int lampNumber)
+{
+    int reelX = Reels[reelIndex]->Left;
+    int reelY = Reels[reelIndex]->Top;
+    int reelWidth = Reels[reelIndex]->Width;
+    int reelHeight = Reels[reelIndex]->Height;
+
+    int lampCount = SaveMAMELayoutGetVisibleSymbolCount(reelIndex);
+    float lampWidth = (float)reelWidth; // TODO more work required for horizontal/band reels
+    float lampHeight = (float)reelHeight / lampCount;
+    float lampX = reelX; // TODO more work required for horizontal/band reels
+    float lampY = reelY + (lampIndex * lampHeight); // TODO may end up with a missing pixel row at bottom
+
+    xmlWriter.addAttribute("state", "0");
+    xmlWriter.addAttribute("element", "reel_lamp");
+    String backdropName = "lamp" + IntToStr(lampNumber);
+    xmlWriter.addAttribute("name", backdropName.c_str());
+    xmlWriter.createTag("backdrop");
+
+    xmlWriter.addAttribute("height",
+        FloatToStrF(lampHeight, ffFixed, 12, 4).c_str());
+    xmlWriter.addAttribute("width",
+        FloatToStrF(lampWidth, ffFixed, 12, 4).c_str());
+    xmlWriter.addAttribute("y",
+        FloatToStrF(lampY, ffFixed, 12, 4).c_str());
+    xmlWriter.addAttribute("x",
+        FloatToStrF(lampX, ffFixed, 12, 4).c_str());
+    xmlWriter.createTag("bounds");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewReelLampNoGraphics(
+    XMLWriter &xmlWriter, int reelIndex, int lampIndex, int lampNumber)
+{
+    int reelX = Reels[reelIndex]->Left;
+    int reelY = Reels[reelIndex]->Top;
+    int reelWidth = Reels[reelIndex]->Width;
+    int reelHeight = Reels[reelIndex]->Height;
+
+    int lampCount = SaveMAMELayoutGetVisibleSymbolCount(reelIndex);
+    float lampWidth = (float)reelWidth; // TODO more work required for horizontal/band reels
+    float lampHeight = (float)reelHeight / lampCount;
+    float lampX = reelX; // TODO more work required for horizontal/band reels
+    float lampY = reelY + (lampIndex * lampHeight); // TODO may end up with a missing pixel row at bottom
+
+    static const int LAYER_COUNT = SAVE_MAME_LAYOUT_NO_GRAPHICS_REEL_LAMP_LAYER_COUNT;
+    float lampDeltaX = lampWidth / 4 / LAYER_COUNT;
+    float lampDeltaY = lampHeight / 4 / LAYER_COUNT;    
+
+    String backdropName = "lamp" + IntToStr(lampNumber);
+    String elementName;
+    float lampLayerX;
+    float lampLayerY;
+    float lampLayerWidth;
+    float lampLayerHeight;
+    for(int layer = 0; layer < LAYER_COUNT; layer++)
+    {
+        elementName = "reel_lamp_layer_" + IntToStr(layer);
+        lampLayerX = lampX + (lampDeltaX * layer);
+        lampLayerY = lampY + (lampDeltaY * layer);
+        lampLayerWidth = lampWidth - (lampDeltaX * layer * 2);
+        lampLayerHeight = lampHeight - (lampDeltaY * layer * 2);
+
+        SaveMAMELayoutXMLViewReelLampNoGraphicsLayer(xmlWriter, backdropName,
+            elementName, lampLayerX, lampLayerY, lampLayerWidth, lampLayerHeight);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewReelLampNoGraphicsLayer(
+    XMLWriter &xmlWriter, String backdropName, String elementName,
+    float x, float y, float width, float height)
+{
+    xmlWriter.addAttribute("state", "0");
+    xmlWriter.addAttribute("element", elementName.c_str());
+    xmlWriter.addAttribute("name", backdropName.c_str());
+    xmlWriter.createTag("backdrop");
+
+    xmlWriter.addAttribute("height", FloatToStrF(height, ffFixed, 12, 4).c_str());
+    xmlWriter.addAttribute("width", FloatToStrF(width, ffFixed, 12, 4).c_str());
+    xmlWriter.addAttribute("y", FloatToStrF(y, ffFixed, 12, 4).c_str());
+    xmlWriter.addAttribute("x", FloatToStrF(x, ffFixed, 12, 4).c_str());
+    xmlWriter.createTag("bounds");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewLEDLamps(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    int lampIndexArray[SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT];
+    int x;
+    int y;
+    int width;
+    int height;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if
+        (
+            !control->ClassNameIs("TSevenSegment")
+            ||
+            (
+                control->ClassNameIs("TSevenSegment")
+                &&
+                !((TSevenSegment *)control)->Programmable
+            )
+        )
+        {
+            continue;
+        }
+        x = ((TSevenSegment *)control)->Left;
+        y = ((TSevenSegment *)control)->Top;
+        width = ((TSevenSegment *)control)->Width;
+        height = ((TSevenSegment *)control)->Height;
+        for(int i = 0; i < SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT; i++)
+        {
+            lampIndexArray[i] = ((TSevenSegment *)control)->GetMasks(i);
+        }
+
+        if(mSaveMAMELayoutNoGraphics)
+        {
+            SaveMAMELayoutXMLViewLEDLampNoGraphics(xmlWriter,
+                lampIndexArray, x, y, width, height);
+        }
+        else
+        {
+            SaveMAMELayoutXMLViewLEDLamp(xmlWriter,
+                lampIndexArray, x, y, width, height);
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewLEDLamp(XMLWriter &xmlWriter,
+        int *lampIndexArray, int x, int y, int width, int height)
+{
+    SaveMAMELayoutXMLViewLEDLampData(xmlWriter,
+        "led_background", "led_background", x, y, width, height);
+    String backdropName;
+    String backdropElement;
+    for(int segmentIndex = 0; segmentIndex < SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT; segmentIndex++)
+    {
+        backdropName = "lamp" + IntToStr(lampIndexArray[segmentIndex]);
+        backdropElement = "led_" + IntToStr(segmentIndex);
+        SaveMAMELayoutXMLViewLEDLampData(xmlWriter,
+            backdropName, backdropElement, x, y, width, height);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewLEDLampData(XMLWriter &xmlWriter,
+    String backdropName, String backdropElement,
+    int x, int y, int width, int height)
+{
+    xmlWriter.addAttribute("element", backdropElement.c_str());
+    xmlWriter.addAttribute("name", backdropName.c_str());
+    xmlWriter.createTag("backdrop");
+
+    xmlWriter.addAttribute("height", IntToStr(height).c_str());
+    xmlWriter.addAttribute("width", IntToStr(width).c_str());
+    xmlWriter.addAttribute("y", IntToStr(y).c_str());
+    xmlWriter.addAttribute("x",IntToStr(x).c_str());
+    xmlWriter.createTag("bounds");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewLEDLampNoGraphics(XMLWriter &xmlWriter,
+        int *lampIndexArray, int x, int y, int width, int height)
+{
+    static const float SEGMENT_WIDTH = 7;
+    static const float SEGMENT_HEIGHT = 11;
+    static const float SEGMENT_X_PIXELS[SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT] =
+    {
+        1, 5, 5, 1, 1, 1, 1, 6,
+    };
+    static const float SEGMENT_Y_PIXELS[SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT] =
+    {
+        1, 1, 5, 9, 5, 1, 5, 9,
+    };
+    static const float SEGMENT_WIDTH_PIXELS[SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT] =
+    {
+        5, 1, 1, 5, 1, 1, 5, 1,
+    };
+    static const float SEGMENT_HEIGHT_PIXELS[SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT] =
+    {
+        1, 5, 5, 1, 5, 5, 1, 1,
+    };
+
+    SaveMAMELayoutXMLViewLEDLampData(xmlWriter,
+        "led_background", "led_background", x, y, width, height);
+    String backdropName;
+    String backdropElement;
+
+    for(int segmentIndex = 0; segmentIndex < SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT; segmentIndex++)
+    {
+        backdropName = "led_off" + IntToStr(lampIndexArray[segmentIndex]);
+        if(segmentIndex == SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT - 1)
+        {
+            backdropElement = "led_dot_off";
+        }
+        else
+        {
+            backdropElement = "led_off";
+        }
+        SaveMAMELayoutXMLViewLEDLampData(xmlWriter,
+            backdropName, backdropElement,
+            x + (((1.0f / SEGMENT_WIDTH) * SEGMENT_X_PIXELS[segmentIndex]) * width),
+            y + (((1.0f / SEGMENT_HEIGHT) * SEGMENT_Y_PIXELS[segmentIndex]) * height),
+            ((1.0f / SEGMENT_WIDTH) * SEGMENT_WIDTH_PIXELS[segmentIndex]) * width,
+            ((1.0f / SEGMENT_HEIGHT) * SEGMENT_HEIGHT_PIXELS[segmentIndex]) * height);
+    }
+
+    for(int segmentIndex = 0; segmentIndex < SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT; segmentIndex++)
+    {
+        backdropName = "lamp" + IntToStr(lampIndexArray[segmentIndex]);
+        if(segmentIndex == SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT - 1)
+        {
+            backdropElement = "led_dot_on";
+        }
+        else
+        {
+            backdropElement = "led_on";
+        }
+        SaveMAMELayoutXMLViewLEDLampData(xmlWriter,
+            backdropName, backdropElement,
+            x + (((1.0f / SEGMENT_WIDTH) * SEGMENT_X_PIXELS[segmentIndex]) * width),
+            y + (((1.0f / SEGMENT_HEIGHT) * SEGMENT_Y_PIXELS[segmentIndex]) * height),
+            ((1.0f / SEGMENT_WIDTH) * SEGMENT_WIDTH_PIXELS[segmentIndex]) * width,
+            ((1.0f / SEGMENT_HEIGHT) * SEGMENT_HEIGHT_PIXELS[segmentIndex]) * height);
+    }
+}
+
+
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewLEDDigits(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    int x;
+    int y;
+    int width;
+    int height;
+    int digitIndex;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if
+        (
+            !control->ClassNameIs("TSevenSegment")
+            ||
+            (
+                control->ClassNameIs("TSevenSegment")
+                &&
+                ((TSevenSegment *)control)->Programmable
+            )
+        )
+        {
+            continue;
+        }
+
+        digitIndex = _SegmentMask(control->Tag);
+        x = ((TSevenSegment *)control)->Left;
+        y = ((TSevenSegment *)control)->Top;
+        width = ((TSevenSegment *)control)->Width;
+        height = ((TSevenSegment *)control)->Height;
+
+        SaveMAMELayoutXMLViewLEDDigit(xmlWriter,
+            digitIndex, x, y, width, height);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewLEDDigit(XMLWriter &xmlWriter,
+        int digitIndex, int x, int y, int width, int height)
+{
+    xmlWriter.addAttribute("state", "0");
+    xmlWriter.addAttribute("element", "led_digit");
+
+    xmlWriter.addAttribute("name", ("digit" + IntToStr(digitIndex)).c_str());
+    xmlWriter.createTag("backdrop");
+
+    xmlWriter.addAttribute("height", IntToStr(height).c_str());
+    xmlWriter.addAttribute("width", IntToStr(width).c_str());
+    xmlWriter.addAttribute("y", IntToStr(y).c_str());
+    xmlWriter.addAttribute("x", IntToStr(x).c_str());
+    xmlWriter.createTag("bounds");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewAlphasBackground(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    int x;
+    int y;
+    int width;
+    int height;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if(control->ClassNameIs("TAlpha") || control->ClassNameIs("TDotAlpha"))
+        {
+            xmlWriter.addAttribute("element", "vfd0_background"); // TODO support for multiple Alphas?
+            xmlWriter.createTag("backdrop");
+
+            x = control->Left;
+            y = control->Top;
+            width = control->Width;
+            height = control->Height;
+
+            xmlWriter.addAttribute("height", IntToStr(height).c_str());
+            xmlWriter.addAttribute("width", IntToStr(width).c_str());
+            xmlWriter.addAttribute("y", IntToStr(y).c_str());
+            xmlWriter.addAttribute("x", IntToStr(x).c_str());
+            xmlWriter.createTag("bounds");
+
+            xmlWriter.closeLastTag();
+            xmlWriter.closeLastTag();
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewAlphas(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    int alphaIndex = 0;
+    int x;
+    int y;
+    float xSpacing;
+    int height;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if(control->ClassNameIs("TAlpha") || control->ClassNameIs("TDotAlpha"))
+        {
+            x = ((TAlpha *)control)->Left;
+            y = ((TAlpha *)control)->Top;
+            xSpacing =
+                (float)((TAlpha *)control)->Width / (float)SAVE_MAME_LAYOUT_ALPHA_CELL_COUNT;
+            height = ((TAlpha *)control)->Height;
+            SaveMAMELayoutXMLViewAlpha(xmlWriter, alphaIndex, x, y, xSpacing, height);
+            alphaIndex++;
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewAlpha(XMLWriter &xmlWriter,
+    int alphaIndex, int x, int y, float xSpacing, int height)
+{
+    int writeCell;
+    int xSpacingAsInt = xSpacing + 0.5f;
+    for(int cellIndex = 0; cellIndex < SAVE_MAME_LAYOUT_ALPHA_CELL_COUNT; cellIndex++)
+    {
+        xmlWriter.addAttribute("state", "0");
+        xmlWriter.addAttribute("element", "vfd0"); // TODO support for multiple Alphas?
+
+        if(SaveMAMELayoutIsVfdReversed())
+        {
+            writeCell = SAVE_MAME_LAYOUT_ALPHA_CELL_COUNT - cellIndex - 1;
+        }
+        else
+        {
+            writeCell = cellIndex;
+        }
+        xmlWriter.addAttribute("name", ("vfd" + IntToStr(writeCell)).c_str());
+        xmlWriter.createTag("backdrop");
+
+        xmlWriter.addAttribute("height", IntToStr(height).c_str());
+        xmlWriter.addAttribute("width", IntToStr(xSpacingAsInt).c_str());
+        xmlWriter.addAttribute("y", IntToStr(y).c_str());
+        xmlWriter.addAttribute("x",
+            IntToStr((int)(x + (xSpacingAsInt * cellIndex))).c_str());
+        xmlWriter.createTag("bounds");
+
+        xmlWriter.closeLastTag();
+        xmlWriter.closeLastTag();
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewDMDsBackground(XMLWriter &xmlWriter)
+{
+    TControl *control;
+    int x;
+    int y;
+    int width;
+    int height;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if(control->ClassNameIs("TDotmatrix"))
+        {
+            xmlWriter.addAttribute("element", "dmd_background");
+            xmlWriter.createTag("backdrop");
+
+            x = control->Left;
+            y = control->Top;
+            width = control->Width;
+            height = control->Height;
+
+            xmlWriter.addAttribute("height", IntToStr(height).c_str());
+            xmlWriter.addAttribute("width", IntToStr(width).c_str());
+            xmlWriter.addAttribute("y", IntToStr(y).c_str());
+            xmlWriter.addAttribute("x", IntToStr(x).c_str());
+            xmlWriter.createTag("bounds");
+
+            xmlWriter.closeLastTag();
+            xmlWriter.closeLastTag();
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewDMDs(XMLWriter &xmlWriter)
+{
+    int x;
+    int y;
+    int width;
+    int height;
+    int size;
+    TControl *control;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(SaveMAMELayoutIsControlOutOfBounds(control)) { continue; }
+        if(!control->ClassNameIs("TDotmatrix"))
+        {
+            continue;
+        }
+        
+        x = ((TDotmatrix *)control)->Left;
+        y = ((TDotmatrix *)control)->Top;
+        width = ((TDotmatrix *)control)->Width;
+        height = ((TDotmatrix *)control)->Height;
+        size = ((TDotmatrix *)control)->Size;
+
+        SaveMAMELayoutXMLViewDMD(xmlWriter, x, y, width, height, size);
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLViewDMD(XMLWriter &xmlWriter,
+    int x, int y, int width, int height, int size)
+{
+     // Not sure if this is a MAME bug?  Would have expected 64x20.
+    static const int DMD_PIXEL_WIDTH = 65;
+    static const int DMD_PIXEL_HEIGHT = 21;
+    int pixelOffset = 0;
+    for(int pixelY = 0; pixelY < DMD_PIXEL_HEIGHT; pixelY++)
+    {
+        for(int pixelX = 0; pixelX < DMD_PIXEL_WIDTH; pixelX++)
+        {
+            SaveMAMELayoutXMLViewDMDDot(xmlWriter,
+                pixelOffset, x + (pixelX * size), y + (pixelY * size), size);
+            pixelOffset++;
+        }
+    }
+}
+ 
+void __fastcall TForm1::SaveMAMELayoutXMLViewDMDDot(XMLWriter &xmlWriter,
+    int pixelOffset, int x, int y, int size)
+{
+    xmlWriter.addAttribute("state", "0");
+    xmlWriter.addAttribute("element", "dmd_dot");
+    String name = "dotmatrix" + IntToStr(pixelOffset);
+    xmlWriter.addAttribute("name", name.c_str());
+    xmlWriter.createTag("backdrop");
+
+    xmlWriter.addAttribute("height", IntToStr(size).c_str());
+    xmlWriter.addAttribute("width", IntToStr(size).c_str());
+    xmlWriter.addAttribute("y", IntToStr(y).c_str());
+    xmlWriter.addAttribute("x", IntToStr(x).c_str());
+    xmlWriter.createTag("bounds");
+
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+
+
+
+
+void __fastcall TForm1::SaveMAMELayoutXMLConfig()
+{
+// TODO all with the updated paths for the overall layout pack
+    string filename = ScanDir.c_str();
+    filename.append(mSaveMAMELayoutOutputFilepathSlashesPrefixAndSuffix.c_str());
+    filename.append(mSaveMAMELayoutOutputFilepath.c_str());
+    filename.append(".cfg");
+    XMLWriter xmlWriter(filename);
+
+    SaveMAMELayoutXMLConfigInitialise(xmlWriter);
+    SaveMAMELayoutXMLConfigKeys(xmlWriter);
+    SaveMAMELayoutXMLConfigDIPSwitches(xmlWriter);
+    SaveMAMELayoutXMLConfigFinalise(xmlWriter);
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLConfigInitialise(XMLWriter &xmlWriter)
+{
+    xmlWriter.addCarriageReturn();
+    xmlWriter.addComment("  ****************************************************  ");
+    xmlWriter.addComment("  * This MAME config file was generated by MFME2MAME *  ");
+    xmlWriter.addComment("  * Please visit mfme2mame.org for more information. *  ");
+    xmlWriter.addComment("  ****************************************************  ");
+    xmlWriter.addCarriageReturn();
+    xmlWriter.addAttribute("version", "10");
+    xmlWriter.createTag("mameconfig");
+    xmlWriter.addAttribute("name", mSaveMAMELayoutOutputFilepath.c_str());
+    xmlWriter.createTag("system");
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLConfigKeys(XMLWriter &xmlWriter)
+{
+    xmlWriter.createTag("input");
+
+    TControl *control;    
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(!control->ClassNameIs("TLamp2"))
+        {
+            continue;
+        }
+
+        if(_ShortcutFromTag(control->Tag))
+        {
+            SaveMAMELayoutXMLConfigKey(xmlWriter, controlIndex);
+        }
+    }
+
+    SaveMAMELayoutXMLConfigStandardSystemKeys(xmlWriter);
+
+    SaveMAMELayoutXMLConfigUnmapRemainingButtons(xmlWriter);
+
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLConfigStandardSystemKeys(XMLWriter &xmlWriter)
+{
+    switch(mSaveMAMELayoutSystemType)
+    {
+    case BARCREST_MPU4:
+        SaveMAMELayoutXMLConfigKey(xmlWriter,
+            ":BLACK1", "SERVICE", "32", "KEYCODE_F2");
+        SaveMAMELayoutXMLConfigKey(xmlWriter,
+            ":BLACK1", "SERVICE", "64", "KEYCODE_F1");
+        SaveMAMELayoutXMLConfigKey(xmlWriter,
+            ":BLACK1", "INTERLOCK", "128", "KEYCODE_LSHIFT KEYCODE_F2");
+        break;
+    case UNKNOWN: // this is serving as Scorpion1 for now as that's how it works in MFME
+        SaveMAMELayoutXMLConfigKey(xmlWriter,
+            ":STROBE0", "SERVICE", "32", "KEYCODE_F2");
+        // TODOthe above is 'Red Test' in MAME, there is a separate 'Green Test'
+        break;
+    case BFM_SCORPION2:
+        SaveMAMELayoutXMLConfigKey(xmlWriter,
+            ":STROBE3", "INTERLOCK", "1", "EYCODE_LSHIFT KEYCODE_F1");
+        SaveMAMELayoutXMLConfigKey(xmlWriter,
+            ":STROBE3", "INTERLOCK", "2", "EYCODE_LSHIFT KEYCODE_F2");
+        SaveMAMELayoutXMLConfigKey(xmlWriter,
+            ":STROBE3", "OTHER", "4", "KEYCODE_F1");
+        break;
+    case BFM_SCORPION4:
+        // TODO
+        break;
+    case BARCREST_MPU3:
+    case BARCREST_MPU5:
+    case JPM_IMPACT:
+    case MAYGAY_M1A:
+    case JPM_MPS2:
+    case ACE_SYSTEM1:
+    case BFM_DOTMATRIX:
+    case JPM_SYS80:
+    case ACE_SPACE:
+    case PROJECT_PROCONN:
+    case ECOIN_SOUND:
+    case ECOIN_BARX:
+    default:
+        break;
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLConfigUnmapRemainingButtons(XMLWriter &xmlWriter)
+{
+    bool *shouldUnmapButton;
+
+    bool shouldUnmapButtonMPU4[64] =
+    {
+        1,  1,  1,  1,  1,  0,  0,  0,
+        0,  0,  0,  0,  0,  0,  0,  0,
+        1,  1,  1,  1,  1,  1,  1,  1,
+        1,  1,  1,  1,  1,  1,  1,  1,
+        0,  0,  0,  0,  0,  0,  0,  0,
+        0,  0,  0,  0,  0,  0,  0,  0,
+        1,  1,  1,  1,  1,  1,  1,  1,
+        0,  0,  0,  0,  1,  1,  1,  1,
+    };
+
+    bool shouldUnmapButtonScorpion1[64] =
+    {
+        1,  1,  1,  1,  1,  1,  1,  0,
+        0,  0,  0,  0,  0,  0,  0,  0,
+        1,  1,  1,  1,  1,  1,  1,  1,
+        1,  1,  1,  1,  1,  1,  1,  1,
+        0,  0,  0,  0,  0,  0,  0,  0,
+        0,  0,  0,  0,  0,  0,  0,  0,
+        0,  0,  0,  0,  0,  0,  0,  0,
+        0,  0,  0,  0,  0,  0,  0,  0,
+    };
+
+    bool shouldUnmapButtonScorpion2[64] =
+    {
+        0,  0,  0,  0,  0,  0,  0,  0,
+        0,  0,  0,  0,  0,  0,  0,  0,
+        1,  1,  1,  1,  1,  0,  0,  0,
+        1,  0,  1,  0,  0,  0,  0,  0,
+        1,  1,  1,  0,  0,  0,  0,  0,
+        0,  0,  0,  0,  0,  0,  0,  0,
+        0,  0,  0,  0,  0,  0,  0,  0,
+        0,  0,  0,  0,  0,  0,  0,  0,
+    };
+
+    switch(mSaveMAMELayoutSystemType)
+    {
+    case BARCREST_MPU4:
+        shouldUnmapButton = shouldUnmapButtonMPU4;
+        break;
+    case UNKNOWN: // this is serving as Scorpion1 for now as that's how it works in MFME
+        shouldUnmapButton = shouldUnmapButtonScorpion1;
+        break;
+    case BFM_SCORPION2:
+        shouldUnmapButton = shouldUnmapButtonScorpion2;
+        break;
+    case BFM_SCORPION4:
+        shouldUnmapButton = shouldUnmapButtonMPU4;
+        break;
+    case BARCREST_MPU3:
+    case BARCREST_MPU5:
+    case JPM_IMPACT:
+    case MAYGAY_M1A:
+    case JPM_MPS2:
+    case ACE_SYSTEM1:
+    case BFM_DOTMATRIX:
+    case JPM_SYS80:
+    case ACE_SPACE:
+    case PROJECT_PROCONN:
+    case ECOIN_SOUND:
+    case ECOIN_BARX:
+    default:
+        break;
+    }
+
+    TControl *control;
+    for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
+    {
+        control = MainPanel->Controls[controlIndex];
+        if(!control->ClassNameIs("TLamp2"))
+        {
+            continue;
+        }
+
+        if
+        (
+            _ShortcutFromTag(control->Tag)
+            &&
+            _HasButton(control->Tag) // TODO Coins for Scorp 2 & 4
+        )
+        {
+            shouldUnmapButton[mSaveMAMELayoutButtonNumbers[controlIndex]] = false;
+        }
+    }
+
+    String inputMaskText;
+    String inputTagText;
+    String inputMAMETypeText;
+    String inputMAMEKeycodeText;
+    for(int buttonNumber = 0; buttonNumber < 64; buttonNumber++)
+    {
+        if(!shouldUnmapButton[buttonNumber])
+        {
+            continue;
+        }
+
+        SaveMAMELayoutGetButtonInputMaskText(buttonNumber, inputMaskText);
+        SaveMAMELayoutGetButtonInputTagText(buttonNumber, inputTagText);
+        inputTagText = ":" + inputTagText;
+        SaveMAMELayoutGetButtonInputMAMETypeText(buttonNumber, inputMAMETypeText);
+        inputMAMEKeycodeText = "NONE";
+
+        SaveMAMELayoutXMLConfigKey(xmlWriter, inputTagText.c_str(),
+            inputMAMETypeText.c_str(), inputMaskText.c_str(), inputMAMEKeycodeText.c_str());
+    }
+}
+
+
+
+
+void __fastcall TForm1::SaveMAMELayoutXMLConfigKey(XMLWriter &xmlWriter, int controlIndex)
+{
+    int buttonNumber = mSaveMAMELayoutButtonNumbers[controlIndex];
+    TControl *control = MainPanel->Controls[controlIndex];
+    int shortcutASCII = _ShortcutFromTag(control->Tag);
+
+    bool inputButton = false;
+    bool inputCoin = false;
+    String inputMaskText;
+    String inputTagText;
+    String inputMAMETypeText;
+    String inputMAMEKeycodeText;
+    if(_HasButton(control->Tag))
+    {
+        inputButton = true;
+        SaveMAMELayoutGetButtonInputMaskText(
+            mSaveMAMELayoutButtonNumbers[controlIndex], inputMaskText);
+        SaveMAMELayoutGetButtonInputTagText(
+            mSaveMAMELayoutButtonNumbers[controlIndex], inputTagText);
+        inputTagText = ":" + inputTagText;
+        SaveMAMELayoutGetButtonInputMAMETypeText(
+            mSaveMAMELayoutButtonNumbers[controlIndex], inputMAMETypeText);
+        SaveMAMELayoutGetButtonInputMAMEKeycodeText(shortcutASCII, inputMAMEKeycodeText);
+    }
+    
+    // TODO else COINS - Scorpion 2/4 etc
+
+    SaveMAMELayoutXMLConfigKey(xmlWriter, inputTagText.c_str(),
+        inputMAMETypeText.c_str(), inputMaskText.c_str(), inputMAMEKeycodeText.c_str());
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLConfigKey(XMLWriter &xmlWriter,
+    char *tag, char *type, char *mask, char *mameKeycode)
+{
+    xmlWriter.addAttribute("defvalue", "0");
+    xmlWriter.addAttribute("mask", mask);
+    xmlWriter.addAttribute("type", type);
+    xmlWriter.addAttribute("tag", tag);
+    xmlWriter.createTag("port");
+
+    xmlWriter.addAttribute("type", "standard");
+    xmlWriter.createTag("newseq");
+
+    xmlWriter.addRawText(mameKeycode);
+
+    xmlWriter.closeLastTag();
+
+    xmlWriter.closeLastTag();
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLConfigDIPSwitches(XMLWriter &xmlWriter)
+{
+//
+}
+
+void __fastcall TForm1::SaveMAMELayoutXMLConfigFinalise(XMLWriter &xmlWriter)
+{
+    xmlWriter.closeLastTag();
+    xmlWriter.closeLastTag();
+}
+
+
+
+
+
+
+
+
+
+bool __fastcall TForm1::SaveMAMELayoutIsReel(int reelIndex)
+{
+    return
+    (
+        SaveMAMELayoutReelIsReel(reelIndex)
+        ||
+        SaveMAMELayoutReelIsFancyReel(reelIndex)
+        ||
+        SaveMAMELayoutReelIsDiscReel(reelIndex)
+        ||
+        SaveMAMELayoutReelIsBandReel(reelIndex)
+    );
+}
+
+bool __fastcall TForm1::SaveMAMELayoutReelIsReel(int reelIndex)
+{
+    return (Reels[reelIndex] && Reels[reelIndex]->ClassNameIs("TReel"));
+}
+
+bool __fastcall TForm1::SaveMAMELayoutReelIsFancyReel(int reelIndex)
+{
+    return (Reels[reelIndex] && Reels[reelIndex]->ClassNameIs("TFancyReel"));
+}
+
+bool __fastcall TForm1::SaveMAMELayoutReelIsDiscReel(int reelIndex)
+{
+    return (Reels[reelIndex] && Reels[reelIndex]->ClassNameIs("TDiscReel"));
+}
+
+bool __fastcall TForm1::SaveMAMELayoutReelIsBandReel(int reelIndex)
+{
+    return (Reels[reelIndex] && Reels[reelIndex]->ClassNameIs("TBandReel"));
+}
+
+
+bool __fastcall TForm1::SaveMAMELayoutReelHasOverlay(int reelIndex)
+{
+    if(SaveMAMELayoutReelIsReel(reelIndex))
+    {
+        return SaveMAMELayoutReelHasOverlayReel(reelIndex);
+    }
+    else if(SaveMAMELayoutReelIsFancyReel(reelIndex))
+    {
+        return ((TFancyReel *)Reels[reelIndex])->Overlay;
+    }
+    else if(SaveMAMELayoutReelIsDiscReel(reelIndex))
+    {
+        return ((TDiscReel *)Reels[reelIndex])->Overlay;
+    }
+    else if(SaveMAMELayoutReelIsBandReel(reelIndex))
+    {
+        return ((TBandReel *)Reels[reelIndex])->Overlay;
+    }
+    return false; // shouldn't get here
+}
+
+bool __fastcall TForm1::SaveMAMELayoutReelHasOverlayReel(int reelIndex)
+{
+    // it's hard to determine this for TReel reels...
+    if(!((TReel *)Reels[reelIndex])->Overlay)
+    {
+        return false;
+    }
+
+    int reelX = Reels[reelIndex]->Left;
+    int reelY = Reels[reelIndex]->Top;
+    int reelWidth = Reels[reelIndex]->Width;
+    int reelHeight = Reels[reelIndex]->Height;
+
+    int reelCentreX = reelX + (reelWidth / 2);
+    int reelCentreY = reelY + (reelHeight / 2);
+    int transparentColour = MainPanel->Background->Canvas->Pixels[reelCentreX][reelCentreY];
+    int totalPixels = reelWidth * reelHeight;
+    int pixelCount = 0;
+    for(int y = 0; y < reelHeight; y++)
+    {
+        for(int x = 0; x < reelWidth; x++)
+        {
+            if(MainPanel->Background->Canvas->Pixels[reelX + x][reelY + y] == transparentColour)
+            {
+                pixelCount++;
+            }
+        }
+    }
+
+    static const float MINIMUM_TRANSPARENT_PIXEL_RATIO = 0.78f;
+    bool isEnoughTransparentPixels
+        = (pixelCount / (float)totalPixels) >= MINIMUM_TRANSPARENT_PIXEL_RATIO;
+        
+    return isEnoughTransparentPixels;
+}
+
+bool __fastcall TForm1::SaveMAMELayoutReelHasLamps(int reelIndex)
+{
+    if(SaveMAMELayoutReelIsReel(reelIndex))
+    {
+        return ((TReel *)Reels[reelIndex])->FLamps;
+    }
+    else if(SaveMAMELayoutReelIsFancyReel(reelIndex))
+    {
+        return ((TFancyReel *)Reels[reelIndex])->FLamps;
+    }
+    else if(SaveMAMELayoutReelIsDiscReel(reelIndex))
+    {
+        return false; // TODO - but not seen one yet, need to find a layout with one
+    }
+    else if(SaveMAMELayoutReelIsBandReel(reelIndex))
+    {
+        return ((TBandReel *)Reels[reelIndex])->FLamps;
+    }
+    return false; // shouldn't get here
+}
+
+bool __fastcall TForm1::SaveMAMELayoutReelHasCustomLamps(int reelIndex)
+{
+    if(SaveMAMELayoutReelIsReel(reelIndex))
+    {
+        return ((TReel *)Reels[reelIndex])->FCustomLamps;
+    }
+    else if(SaveMAMELayoutReelIsFancyReel(reelIndex))
+    {
+        return ((TFancyReel *)Reels[reelIndex])->FCustom;
+    }
+    else if(SaveMAMELayoutReelIsDiscReel(reelIndex))
+    {
+        return false; // TODO
+    }
+    else if(SaveMAMELayoutReelIsBandReel(reelIndex))
+    {
+        // from Properties window, appears to always need lamp numbers, no Custom checkbox
+        return true;
+    }
+    return false; // shouldn't get here
+}
+
+int __fastcall TForm1::SaveMAMELayoutGetReelLampNumber(int reelIndex, int lampIndex)
+{
+// TODO will ultimately want to check if custom, otherwise lookup standard
+// indexes - seems to be Scorpion1 and MPU4 that do this standard lamp number system
+
+    if(SaveMAMELayoutGetVisibleSymbolCount(reelIndex) == 1) // number reel, sometimes only middle lamp number populated
+    {
+        lampIndex++;
+    }
+
+    switch(mSaveMAMELayoutSystemType)
+    {
+    case BARCREST_MPU4:
+        return SaveMAMELayoutGetReelLampNumberMPU4(reelIndex, lampIndex);
+    case UNKNOWN: // this is serving as Scorpion1 for now as that's how it works in MFME
+        return SaveMAMELayoutGetReelLampNumberScorpion1(reelIndex, lampIndex);
+    case BFM_SCORPION2:
+    case BFM_SCORPION4:
+    case BARCREST_MPU3:
+    case BARCREST_MPU5:
+    case JPM_IMPACT:
+    case MAYGAY_M1A:
+    case JPM_MPS2:
+    case ACE_SYSTEM1:
+    case BFM_DOTMATRIX:
+    case JPM_SYS80:
+    case ACE_SPACE:
+    case PROJECT_PROCONN:
+    case ECOIN_SOUND:
+    case ECOIN_BARX:
+    default:
+        return SaveMAMELayoutGetReelLampNumberFromMFMEValues(reelIndex, lampIndex);
+    }
+}
+
+int __fastcall TForm1::SaveMAMELayoutGetReelLampNumberFromMFMEValues
+    (int reelIndex, int lampIndex)
+{
+    if(SaveMAMELayoutReelIsReel(reelIndex))
+    {
+        return ((TReel *)Reels[reelIndex])->GetLampNumber(lampIndex);
+    }
+    else if(SaveMAMELayoutReelIsFancyReel(reelIndex))
+    {
+        return ((TFancyReel *)Reels[reelIndex])->GetLampNumber(lampIndex + 1);
+    }
+    else if(SaveMAMELayoutReelIsDiscReel(reelIndex))
+    {
+        return 0; // TODO
+    }
+    else if(SaveMAMELayoutReelIsBandReel(reelIndex))
+    {
+        return ((TBandReel *)Reels[reelIndex])->GetLampNumber(lampIndex);
+    }
+    return 0; // shouldn't get here
+}
+
+int __fastcall TForm1::SaveMAMELayoutGetReelLampNumberScorpion1
+    (int reelIndex, int lampIndex)
+{
+// TODO consts for the 5 and 3
+// TODO safety check reel/lamp indices passed in are in range
+    static const int LAMP_NUMBERS[5][3] =
+    {
+        {   34, 33, 32 },
+        {   37, 36, 35 },
+        {   50, 49, 48 },
+        {   53, 52, 51 },
+        {   -1, -1, -1 }, // TODO
+    };
+    return LAMP_NUMBERS[reelIndex][lampIndex];
+}
+
+int __fastcall TForm1::SaveMAMELayoutGetReelLampNumberMPU4
+    (int reelIndex, int lampIndex)
+{
+// TODO consts for the 5 and 3
+// TODO safety check reel/lamp indices passed in are in range
+    static const int LAMP_NUMBERS[5][3] =
+    {
+        {   0, 8, 16 },
+        {   1, 9, 17 },
+        {   2, 10, 18 },
+        {   3, 11, 19 },
+        {   -1, -1, -1 }, // TODO (? are there 4 reel + 1 number reel MPU4 machines?)
+    };
+    return LAMP_NUMBERS[reelIndex][lampIndex];
+}
+ 
+bool __fastcall TForm1::SaveMAMELayoutReelIsHorizontal(int reelIndex)
+{
+    if(SaveMAMELayoutReelIsReel(reelIndex))
+    {
+        return ((TReel *)Reels[reelIndex])->Horizontal;
+    }
+    else if(SaveMAMELayoutReelIsFancyReel(reelIndex))
+    {
+        return ((TReel *)Reels[reelIndex])->Horizontal; // not sure if this works?
+    }
+    else if(SaveMAMELayoutReelIsDiscReel(reelIndex))
+    {
+        return false;
+    }
+    else if(SaveMAMELayoutReelIsBandReel(reelIndex))
+    {
+        return !((TBandReel *)Reels[reelIndex])->Vertical;
+    }
+    return false; // shouldn't get here
+
+}
+
+bool __fastcall TForm1::SaveMAMELayoutReelIsReversed(int reelIndex)
+{
+    if(SaveMAMELayoutReelIsReel(reelIndex))
+    {
+        return ((TReel *)Reels[reelIndex])->Reversed;
+    }
+    else if(SaveMAMELayoutReelIsFancyReel(reelIndex))
+    {
+        return ((TFancyReel *)Reels[reelIndex])->Reversed;
+    }
+    else if(SaveMAMELayoutReelIsDiscReel(reelIndex))
+    {
+        return false; // DiscReel doesn't have reversed property
+    }
+    else if(SaveMAMELayoutReelIsBandReel(reelIndex))
+    {
+        return ((TBandReel *)Reels[reelIndex])->Reversed;
+    }
+    return false; // shouldn't get here
+}
+
+bool __fastcall TForm1::SaveMAMELayoutReelIsReversedForMAME(int reelIndex)
+{
+    bool reversed = SaveMAMELayoutReelIsReversed(reelIndex);
+    switch(mSaveMAMELayoutSystemType)
+    {
+    case BARCREST_MPU4:
+        return !reversed;
+    case UNKNOWN: // this is serving as Scorpion1 for now as that's how it works in MFME
+    case BFM_SCORPION2:
+    case BFM_SCORPION4:
+    case BARCREST_MPU3:
+    case BARCREST_MPU5:
+    case JPM_IMPACT:
+    case MAYGAY_M1A:
+    case JPM_MPS2:
+    case ACE_SYSTEM1:
+    case BFM_DOTMATRIX:
+    case JPM_SYS80:
+    case ACE_SPACE:
+    case PROJECT_PROCONN:
+    case ECOIN_SOUND:
+    case ECOIN_BARX:
+    default:
+        return reversed;
+    }
+}
+
+int __fastcall TForm1::SaveMAMELayoutGetReelOffset(int reelIndex)
+{
+    if(SaveMAMELayoutReelIsReel(reelIndex))
+    {
+        return ((TReel *)Reels[reelIndex])->Offset;
+    }
+    else if(SaveMAMELayoutReelIsFancyReel(reelIndex))
+    {
+        return ((TFancyReel *)Reels[reelIndex])->Offset;
+    }
+    else if(SaveMAMELayoutReelIsDiscReel(reelIndex))
+    {
+        return ((TDiscReel *)Reels[reelIndex])->Offset;
+    }
+    else if(SaveMAMELayoutReelIsBandReel(reelIndex))
+    {
+        return ((TBandReel *)Reels[reelIndex])->Offset;
+    }
+    return 0; // shouldn't get here
+}
+int __fastcall TForm1::SaveMAMELayoutGetReelRowCount(int reelIndex)
+{
+    int reelRow;
+    Graphics::TBitmap *bitmap;
+    for(reelRow = 0; reelRow < NBR_STOPS; reelRow++)
+    {
+        bitmap = Editor->GetSymbol(reelRow, Editor->Reels[reelIndex]);
+        if(SaveMAMELayoutIsBitmapBlank(bitmap))
+        {
+            delete bitmap;
+            break;
+        }
+        delete bitmap;
+    }
+    return reelRow;
+}
+
+bool __fastcall TForm1::SaveMAMELayoutIsBitmapBlank(Graphics::TBitmap *bitmap)
+{
+    static const int BLANK_PIXEL = 16777215;
+    int width = bitmap->Width;
+    int height = bitmap->Height;
+    int pixel;
+    for(int x = 0; x < width; x++)
+    {
+        for(int y = 0; y < height; y++)
+        {
+            pixel = bitmap->Canvas->Pixels[x][y];
+            if(pixel != BLANK_PIXEL)
+            {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+int __fastcall TForm1::SaveMAMELayoutGetVisibleSymbolCount(int reelIndex)
+{
+    const static float NUMBER_REEL_MAXIMUM_HEIGHT_WIDTH_RATIO_12_STOPS = 1.30f; // usu. Number
+    const static float NUMBER_REEL_MAXIMUM_HEIGHT_WIDTH_RATIO_16_STOPS = 1.04f; // usu. Main
+    const static float NUMBER_REEL_MAXIMUM_HEIGHT_WIDTH_RATIO_24_STOPS = 1.12f; // Either
+
+    bool isNumberReel;
+    float height = ((TControl *)Reels[reelIndex])->Height;
+    float width = ((TControl *)Reels[reelIndex])->Width;    
+    float heightWidthRatio = 0.0f;
+    if(width > 0)
+    {
+        heightWidthRatio = height / width;
+    }
+    switch(SaveMAMELayoutGetReelRowCount(reelIndex))
+    {
+    case 12:
+        isNumberReel = heightWidthRatio < NUMBER_REEL_MAXIMUM_HEIGHT_WIDTH_RATIO_12_STOPS;
+        break;
+    case 16:
+        isNumberReel = heightWidthRatio < NUMBER_REEL_MAXIMUM_HEIGHT_WIDTH_RATIO_16_STOPS;
+        break;
+    case 24:
+        isNumberReel = heightWidthRatio < NUMBER_REEL_MAXIMUM_HEIGHT_WIDTH_RATIO_24_STOPS;
+        break;
+    default:
+        isNumberReel = false; // not seen a 20 reel yet
+        break;
+    }
+
+    // TODO this is another hack, until can do a proper model that exactly models
+    // the number of symbols visible when tweaking values in MFME properties
+    if(SaveMAMELayoutReelIsBandReel(reelIndex))
+    {
+        return 5;
+    }
+    else if(isNumberReel)
+    {
+        return 1;
+    }
+    else
+    {
+        return 3;
+    }
+}
+
+int __fastcall TForm1::SaveMAMELayoutGetStateOffset(int reelIndex)
+{
+    static const float MAME_REEL_SIZE = 65536;
+    static const int REEL_STEP_COUNT = 96;
+    static const float MAME_OFFSET_PER_STEP = MAME_REEL_SIZE / REEL_STEP_COUNT;
+    static const float MAME_12_STOPS_BASE_OFFSET = -2 * MAME_OFFSET_PER_STEP;
+    static const float MAME_16_STOPS_BASE_OFFSET = 4 * MAME_OFFSET_PER_STEP;
+    static const float MAME_24_STOPS_BASE_OFFSET = 2 * MAME_OFFSET_PER_STEP;
+
+    // the formulae for these numbers is in spreadsheet in dropbox 'MAME reel alignment'
+    int reelRowCount = SaveMAMELayoutGetReelRowCount(reelIndex);
+    float stateOffset;
+    switch(mSaveMAMELayoutSystemType)
+    {
+    case UNKNOWN: // this is serving as Scorpion1 for now as that's how it works in MFME
+        switch(reelRowCount)
+        {
+        case 12: stateOffset = -MAME_12_STOPS_BASE_OFFSET;     break;
+        case 16: stateOffset = MAME_16_STOPS_BASE_OFFSET;      break;
+        case 24: stateOffset = -MAME_24_STOPS_BASE_OFFSET;     break;
+        default: stateOffset = 0;                              break;
+        }
+        break;
+    case BFM_SCORPION4:
+        // TODO this is all properly laid out with formulae in the
+        // 'MAME reel alignmewnt' spreadsheet in Dropbox, implement
+        // properly, I'm sure this will need more development
+        switch(reelRowCount)
+        {
+        case 12: stateOffset = -15701;                         break;
+        case 16: stateOffset = -6144;                          break;
+        case 24: stateOffset = 0; /* not yet encountered */    break;
+        default: stateOffset = 0;                              break;
+        }
+        break;
+    case BFM_SCORPION2:
+    case BARCREST_MPU4:
+    case BARCREST_MPU3:
+    case BARCREST_MPU5:
+    case JPM_IMPACT:
+    case MAYGAY_M1A:
+    case JPM_MPS2:
+    case ACE_SYSTEM1:
+    case BFM_DOTMATRIX:
+    case JPM_SYS80:
+    case ACE_SPACE:
+    case PROJECT_PROCONN:
+    case ECOIN_SOUND:
+    case ECOIN_BARX:
+    default:
+        switch(reelRowCount)
+        {
+        case 12: stateOffset = MAME_12_STOPS_BASE_OFFSET;     break;
+        case 16: stateOffset = MAME_16_STOPS_BASE_OFFSET;     break;
+        case 24: stateOffset = MAME_24_STOPS_BASE_OFFSET;     break;
+        default: stateOffset = 0;                             break;
+        }
+        break;
+    }
+
+    return stateOffset;
+}
+   
+void __fastcall TForm1::SaveMAMELayoutCreateMask(
+    Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *maskBitmap)
+{
+    maskBitmap->Width = sourceBitmap->Width;
+    maskBitmap->Height = sourceBitmap->Height;
+    maskBitmap->Assign(sourceBitmap);
+    maskBitmap->Mask(sourceBitmap->Canvas->Pixels[0][sourceBitmap->Height-1]);
+    maskBitmap->PixelFormat = pf1bit;
+    static const int BLANK_PIXEL = 16777215; // TODO make global to share with other function
+    for(int y = 0; y < maskBitmap->Height; y++)
+    {
+        for(int x = 0; x < maskBitmap->Width; x++)
+        {
+            if(maskBitmap->Canvas->Pixels[x][y] == BLANK_PIXEL)
+            {
+                maskBitmap->Canvas->Pixels[x][y] = 0;
+            }
+            else
+            {
+                maskBitmap->Canvas->Pixels[x][y] = BLANK_PIXEL;
+            }
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutCreateRotated(
+    Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *rotatedBitmap)
+{
+    rotatedBitmap->Width = sourceBitmap->Height;
+    rotatedBitmap->Height = sourceBitmap->Width;
+    rotatedBitmap->PixelFormat = pf24bit;
+    int writeX;
+    int writeY;
+    for(int readY = 0; readY < sourceBitmap->Height; readY++)
+    {
+        for(int readX = 0; readX < sourceBitmap->Width; readX++)
+        {
+            writeX = readY;
+            writeY = sourceBitmap->Width - readX - 1;
+            rotatedBitmap->Canvas->Pixels[writeX][writeY] =
+                sourceBitmap->Canvas->Pixels[readX][readY];
+        }
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutFixTransparentPixels(
+    Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *targetBitmap)
+{
+    static const int BLANK_PIXEL = 0;
+
+    targetBitmap->Width = sourceBitmap->Width;
+    targetBitmap->Height = sourceBitmap->Height;
+    targetBitmap->Assign(sourceBitmap);
+    targetBitmap->PixelFormat = pf24bit;
+
+    Graphics::TBitmap *maskBitmap = new Graphics::TBitmap();
+    SaveMAMELayoutCreateMask(sourceBitmap, maskBitmap);
+
+	for(int readX = 0; readX < sourceBitmap->Width; readX++)
+	{
+		for(int readY = 0; readY < sourceBitmap->Height; readY++)
+		{
+			if(maskBitmap->Canvas->Pixels[readX][readY] != BLANK_PIXEL)
+			{
+				continue;
+			}
+			SaveMAMELayoutFixTransparentPixel(
+                sourceBitmap, maskBitmap, targetBitmap, readX, readY);
+		}	
+	}
+
+    delete maskBitmap;
+}
+
+void __fastcall TForm1::SaveMAMELayoutFixTransparentPixel(
+    Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *maskBitmap, Graphics::TBitmap *targetBitmap,
+    const int &x, const int &y)
+{
+	// TOIMPROVE - include diagonals with lesser weighting rather than just N/S/E/W?
+	int validPixelCount = 0;
+	int validPixelRedTotal = 0;
+	int validPixelGreenTotal = 0;
+	int validPixelBlueTotal = 0;
+	
+	SaveMAMELayoutFixTransparentPixelTestValidPixel(
+		sourceBitmap, maskBitmap, x, y - 1, validPixelCount,
+        validPixelRedTotal, validPixelGreenTotal, validPixelBlueTotal);
+
+	SaveMAMELayoutFixTransparentPixelTestValidPixel(
+		sourceBitmap, maskBitmap, x, y + 1, validPixelCount,
+        validPixelRedTotal, validPixelGreenTotal, validPixelBlueTotal);
+
+	SaveMAMELayoutFixTransparentPixelTestValidPixel(
+		sourceBitmap, maskBitmap, x - 1, y, validPixelCount,
+        validPixelRedTotal, validPixelGreenTotal, validPixelBlueTotal);
+
+	SaveMAMELayoutFixTransparentPixelTestValidPixel(
+		sourceBitmap, maskBitmap, x + 1, y, validPixelCount,
+        validPixelRedTotal, validPixelGreenTotal, validPixelBlueTotal);
+
+	if(validPixelCount > 0)
+	{
+        int averageRed = validPixelRedTotal / validPixelCount;
+        int averageGreen = validPixelGreenTotal / validPixelCount;
+        int averageBlue = validPixelBlueTotal / validPixelCount;
+        int averageColour =
+            (averageRed << 16) | (averageGreen << 8) | (averageBlue << 0);
+
+        targetBitmap->Canvas->Pixels[x][y] = averageColour;
+	}
+}
+
+void __fastcall TForm1::SaveMAMELayoutFixTransparentPixelTestValidPixel(
+    Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *maskBitmap,
+    const int &x, const int &y, int &validPixelCount,
+    int &validPixelsRedTotal, int &validPixelsGreenTotal, int &validPixelsBlueTotal)
+{
+    static const int BLANK_PIXEL = 0;
+	bool validPixel = true;
+	if(x < 0 || y < 0 || x >= sourceBitmap->Width || y >= sourceBitmap->Height)
+	{
+		validPixel = false;
+	}
+	else if(maskBitmap->Canvas->Pixels[x][y] == BLANK_PIXEL)
+	{
+		validPixel = false;
+	}
+	
+	if(validPixel)
+	{
+		validPixelCount++;
+		SaveMAMELayoutFixTransparentPixelIncludeInAverage(sourceBitmap, x, y,
+            validPixelsRedTotal, validPixelsGreenTotal, validPixelsBlueTotal); 
+	}
+}
+
+void __fastcall TForm1::SaveMAMELayoutFixTransparentPixelIncludeInAverage(
+    Graphics::TBitmap *sourceBitmap, const int &x, const int &y,
+	int &validPixelsRedTotal, int &validPixelsGreenTotal, int &validPixelsBlueTotal)
+{
+    int sourceColour = sourceBitmap->Canvas->Pixels[x][y];
+	validPixelsRedTotal += ((sourceColour >> 0) & 255);
+	validPixelsGreenTotal += ((sourceColour >> 8) & 255);
+	validPixelsBlueTotal += ((sourceColour >> 16) & 255);
+}
+          
+void __fastcall TForm1::SaveMAMELayoutGetCoinInputMaskText(int coinNumber, String &textBuffer)
+{
+    String STRING_MASK[8] =
+    {
+        "0x01",
+        "0x02",
+        "0x04",
+        "0x08",
+        "0x10",
+        "0x20",
+        "0x40",
+        "0x80"
+    };
+    switch(mSaveMAMELayoutSystemType)
+    {
+    case BFM_SCORPION2:
+        coinNumber -= 15;
+        if(coinNumber < 0 || coinNumber > 3)
+        {
+            coinNumber = 3;
+        }
+        break;
+    case BFM_SCORPION4:
+        coinNumber = 0; // TODO this is hardcoded £1
+        break;
+    case BARCREST_MPU4:
+        coinNumber = 4; // TODO this is hardcoded £1
+        break;
+    case UNKNOWN:
+        textBuffer = ""; // TODO
+        break;
+    case BARCREST_MPU3:
+    case BARCREST_MPU5:
+    case JPM_IMPACT:
+    case MAYGAY_M1A:
+    case JPM_MPS2:
+    case ACE_SYSTEM1:
+    case BFM_DOTMATRIX:
+    case JPM_SYS80:
+    case ACE_SPACE:
+    case PROJECT_PROCONN:
+    case ECOIN_SOUND:
+    case ECOIN_BARX:
+    default:
+        coinNumber = 0; // TODO
+        break;
+    }
+    textBuffer = STRING_MASK[coinNumber];
+}
+
+void __fastcall TForm1::SaveMAMELayoutGetCoinInputTagText(int coinNumber, String &textBuffer)
+{
+    switch(mSaveMAMELayoutSystemType)
+    {
+    // TODO - Find how "SCORPION1" is set into the .gam file, to better set up these Techs
+    case BFM_SCORPION2:
+        textBuffer = "COINS";
+        break;
+    case BFM_SCORPION4:
+        textBuffer = "IN-COIN";
+        break;
+    case BARCREST_MPU4:
+        textBuffer = "AUX2"; // TODO these are AUX2 standard switch channel
+        break;
+    case UNKNOWN:
+        textBuffer = "";
+        break;
+    case BARCREST_MPU3:
+    case BARCREST_MPU5:
+    case JPM_IMPACT:
+    case MAYGAY_M1A:
+    case JPM_MPS2:
+    case ACE_SYSTEM1:
+    case BFM_DOTMATRIX:
+    case JPM_SYS80:
+    case ACE_SPACE:
+    case PROJECT_PROCONN:
+    case ECOIN_SOUND:
+    case ECOIN_BARX:
+    default:
+        textBuffer = "TODO";
+        break;
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutGetButtonInputMaskText(int buttonNumber, String &textBuffer)
+{
+    int inputMaskIndex = buttonNumber % 8;
+    String STRING_MASK[8] =
+    {
+        "0x01",
+        "0x02",
+        "0x04",
+        "0x08",
+        "0x10",
+        "0x20",
+        "0x40",
+        "0x80"
+    };
+    textBuffer = STRING_MASK[inputMaskIndex];
+}
+
+void __fastcall TForm1::SaveMAMELayoutGetButtonInputTagText(int buttonNumber, String &textBuffer)
+{
+    int inputTagIndex = buttonNumber / 8;
+    String STRING_TAG_BFM_SCORPION_1_2[8] =
+    {
+        "STROBE0",
+        "STROBE1",
+        "STROBE2",
+        "STROBE3",
+        "STROBE4",
+        "STROBE5",
+        "STROBE6",
+        "STROBE7",
+    };
+    String STRING_TAG_BFM_SCORPION_4[32] =
+    {
+        "IN-0", "IN-1", "IN-2", "IN-3", "IN-4", "IN-5", "IN-6", "IN-7",
+        "IN-8", "IN-9", "IN-10","IN-11","IN-12","IN-13","IN-14","IN-15",
+        "IN-16","IN-17","IN-18","IN-19","IN-20","IN-21","IN-22","IN-23",
+        "IN-24","IN-25","IN-26","IN-27","IN-28","IN-29","IN-30","IN-31",
+    };
+
+    String STRING_TAG_BARCREST_MPU4[8] =
+    {
+        "ORANGE1",
+        "ORANGE2",
+        "BLACK1",
+        "BLACK2",
+        "DIL1",
+        "DIL2",
+        "AUX1",
+        "AUX2"
+    };
+
+    String STRING_TAG_MAYGAY_M1A[8] =
+    {
+        "STROBE1",
+        "STROBE2",
+        "STROBE3",
+        "STROBE4",
+        "STROBE5",
+        "STROBE6",
+        "STROBE7",
+        "STROBE8",
+    };
+
+    switch(mSaveMAMELayoutSystemType)
+    {
+    // TODO - Find how "SCORPION1" is set into the .gam file, to better set up these Techs
+    case UNKNOWN: // I tried a Scorpion 1 (Bar Trek and it came through as Unknown)
+    case BFM_SCORPION2:
+        textBuffer = STRING_TAG_BFM_SCORPION_1_2[inputTagIndex];
+        break;
+    case BFM_SCORPION4:
+        textBuffer = STRING_TAG_BFM_SCORPION_4[inputTagIndex];
+        break;
+    case BARCREST_MPU4:
+        textBuffer = STRING_TAG_BARCREST_MPU4[inputTagIndex];
+        break;
+    case MAYGAY_M1A:
+        textBuffer = STRING_TAG_MAYGAY_M1A[inputTagIndex];
+        break;
+    case BARCREST_MPU3:
+    case BARCREST_MPU5:
+    case JPM_IMPACT:
+    case JPM_MPS2:
+    case ACE_SYSTEM1:
+    case BFM_DOTMATRIX:
+    case JPM_SYS80:
+    case ACE_SPACE:
+    case PROJECT_PROCONN:
+    case ECOIN_SOUND:
+    case ECOIN_BARX:
+    default:
+        textBuffer = "TODO";
+        break;
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutGetButtonInputMAMETypeText(int buttonNumber, String &textBuffer)
+{
+    // TODO Scorpion 1, 2, 4... (maybe split out to one function per architecture?
+
+    // These values from 'Button Input - lookup table approach.xlsx'
+    String STRING_MAME_TYPE_BARCREST_MPU4[64] =
+    {
+"OTHER",
+"OTHER",
+"OTHER",
+"OTHER",
+"OTHER",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"P1_BUTTON1",
+"P1_BUTTON2",
+"OTHER",
+"OTHER",
+"OTHER",
+"SERVICE",
+"SERVICE",
+"INTERLOCK",
+"OTHER",
+"OTHER",
+"P1_BUTTON3",
+"P1_BUTTON4",
+"P1_BUTTON5",
+"P1_BUTTON6",
+"P1_BUTTON7",
+"START1",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"--dip switch?--",
+"OTHER",
+"OTHER",
+"OTHER",
+"OTHER",
+"OTHER",
+"OTHER",
+"OTHER",
+"OTHER",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"COIN1",
+"COIN2",
+"COIN3",
+"COIN4",
+    };
+
+    String STRING_MAME_TYPE_SCORPION1[64] =
+    {
+"COIN1",
+"COIN2",
+"COIN3",
+"COIN4",
+"COIN5",
+"SERVICE",
+"SERVICE",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"START1",
+"P1_BUTTON1",
+"P1_BUTTON2",
+"P1_BUTTON3",
+"P1_BUTTON4",
+"P1_BUTTON5",
+"P1_BUTTON6",
+"P1_BUTTON7",
+"P1_BUTTON8",
+"P1_BUTTON9",
+"P1_BUTTON10",
+"P1_BUTTON11",
+"P1_BUTTON12",
+"P1_BUTTON13",
+"P1_BUTTON14",
+"P1_BUTTON15",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+    };
+
+    String STRING_MAME_TYPE_SCORPION2[64] =
+    {
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"P1_BUTTON1",
+"P1_BUTTON2",
+"P1_BUTTON3",
+"P1_BUTTON4",
+"P1_BUTTON5",
+"N/A?",
+"N/A?",
+"N/A?",
+"P1_BUTTON6",
+"N/A?",
+"START1",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"INTERLOCK",
+"INTERLOCK",
+"OTHER",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+"N/A?",
+    };
+
+    switch(mSaveMAMELayoutSystemType)
+    {
+    // TODO - Find how "SCORPION1" is set into the .gam file, to better set up these Techs
+    case UNKNOWN: // I tried a Scorpion 1 (Bar Trek and it came through as Unknown)
+        textBuffer = STRING_MAME_TYPE_SCORPION1[buttonNumber];
+        break;
+    case BFM_SCORPION2:
+        textBuffer = STRING_MAME_TYPE_SCORPION2[buttonNumber];
+        break;
+    case BFM_SCORPION4:
+        textBuffer = "TODO";
+        break;
+    case BARCREST_MPU4:
+        textBuffer = STRING_MAME_TYPE_BARCREST_MPU4[buttonNumber];
+        break;
+    case BARCREST_MPU3:
+    case BARCREST_MPU5:
+    case JPM_IMPACT:
+    case MAYGAY_M1A:
+    case JPM_MPS2:
+    case ACE_SYSTEM1:
+    case BFM_DOTMATRIX:
+    case JPM_SYS80:
+    case ACE_SPACE:
+    case PROJECT_PROCONN:
+    case ECOIN_SOUND:
+    case ECOIN_BARX:
+    default:
+        textBuffer = "TODO";
+        break;
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutGetButtonInputMAMEKeycodeText(int shortcutASCII,
+    String &textBuffer)
+{
+    // These values from 'Button Input - lookup table approach.xlsx'
+    String STRING_MAME_KEYCODE[256] =
+    {
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"KEYCODE_BACKSPACE",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"KEYCODE_ENTER",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"KEYCODE_SPACE",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"KEYCODE_0",
+"KEYCODE_1",
+"KEYCODE_2",
+"KEYCODE_3",
+"KEYCODE_4",
+"KEYCODE_5",
+"KEYCODE_6",
+"KEYCODE_7",
+"KEYCODE_8",
+"KEYCODE_9",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"KEYCODE_A",
+"KEYCODE_B",
+"KEYCODE_C",
+"KEYCODE_D",
+"KEYCODE_E",
+"KEYCODE_F",
+"KEYCODE_G",
+"KEYCODE_H",
+"KEYCODE_I",
+"KEYCODE_J",
+"KEYCODE_K",
+"KEYCODE_L",
+"KEYCODE_M",
+"KEYCODE_N",
+"KEYCODE_O",
+"KEYCODE_P",
+"KEYCODE_Q",
+"KEYCODE_R",
+"KEYCODE_S",
+"KEYCODE_T",
+"KEYCODE_U",
+"KEYCODE_V",
+"KEYCODE_W",
+"KEYCODE_X",
+"KEYCODE_Y",
+"KEYCODE_Z",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"KEYCODE_A",
+"KEYCODE_B",
+"KEYCODE_C",
+"KEYCODE_D",
+"KEYCODE_E",
+"KEYCODE_F",
+"KEYCODE_G",
+"KEYCODE_H",
+"KEYCODE_I",
+"KEYCODE_J",
+"KEYCODE_K",
+"KEYCODE_L",
+"KEYCODE_M",
+"KEYCODE_N",
+"KEYCODE_O",
+"KEYCODE_P",
+"KEYCODE_Q",
+"KEYCODE_R",
+"KEYCODE_S",
+"KEYCODE_T",
+"KEYCODE_U",
+"KEYCODE_V",
+"KEYCODE_W",
+"KEYCODE_X",
+"KEYCODE_Y",
+"KEYCODE_Z",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"KEYCODE_LCONTROL",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+"__TODO__",
+    };
+
+    textBuffer = STRING_MAME_KEYCODE[shortcutASCII];
+}
+
+void __fastcall TForm1::SaveMAMELayoutCorrectMPU4ButtonNumber(int &buttonNumber)
+{
+    if(buttonNumber >= 44 && buttonNumber <= 47)
+    {
+        buttonNumber += 16;
+    }
+}
+
+bool __fastcall TForm1::SaveMAMELayoutIsVfdReversed()
+{
+    // This may not be true for all techs, more testing required
+    return SaveMAMELayoutIsVfd16Segment();
+}
+
+// TODO may end up having this populate a String instead so can cover all vfd types
+bool __fastcall TForm1::SaveMAMELayoutIsVfd16Segment()
+{
+    switch(mSaveMAMELayoutSystemType)
+    {
+    case BARCREST_MPU4:
+    case BARCREST_MPU3:
+    case MAYGAY_M1A:
+        return true;
+    case UNKNOWN:
+    case BARCREST_MPU5:
+    case JPM_IMPACT:
+    case BFM_SCORPION4:
+    case JPM_MPS2:
+    case ACE_SYSTEM1:
+    case BFM_SCORPION2:
+    case BFM_DOTMATRIX:
+    case JPM_SYS80:
+    case ACE_SPACE:
+    case PROJECT_PROCONN:
+    case ECOIN_SOUND:
+    case ECOIN_BARX:
+    default:
+        return false;
+    }
+}
+
+void __fastcall TForm1::SaveMAMELayoutFillRect(Graphics::TBitmap *bitmap,
+    const int &x, const int &y, const int &width, const int &height,
+    const int &colour)
+{
+    for(int xWrite = x; xWrite < x + width; xWrite++)
+    {
+        for(int yWrite = y; yWrite < y + height; yWrite++)
+        {
+            bitmap->Canvas->Pixels[xWrite][yWrite] = colour;
+        }
+    }
+}
+
+bool __fastcall TForm1::SaveMAMELayoutIsControlOutOfBounds(TControl *control)
+{
+    return
+    (
+        control->Left >= mSaveMAMELayoutWidth
+        ||
+        control->Top >= mSaveMAMELayoutHeight
+        ||
+        control->Left < 0
+        ||
+        control->Top < 0
+    );
+}
+
+
+
+
+
+
+
+
+
+
+
+/*
+
+bool __fastcall TForm1::SaveMAMELayoutIsAnyReelAreaTransparent()
+{
+    // TOIMPROVE there may be layouts where only some reels are positioned
+    // behind the background image, in which case I would lose those reels
+    // if the background image isn't transparent on that reel window area
+    Graphics::TBitmap *backgroundMask = new Graphics::TBitmap();
+    SaveMAMELayoutCreateMask(MainPanel->Background, backgroundMask);
+    bool anyReelAreaTransparent = false;
+    for(int reelIndex = 0; reelIndex < NBR_REELS; reelIndex++)
+    {
+        if(SaveMAMELayoutIsReel(reelIndex))
+        {
+            if(SaveMAMELayoutIsAnyReelAreaTransparent(reelIndex, backgroundMask))
+            {
+                anyReelAreaTransparent = true;
+                break;
+            }
+        }
+    }
+    
+    return anyReelAreaTransparent;
+}
+
+bool __fastcall TForm1::SaveMAMELayoutIsAnyReelAreaTransparent(
+    int reelIndex, Graphics::TBitmap *backgroundMask)
+{
+    static const int TRANSPARENT_COLOUR = 16777215;
+    int transparentPixelCount = 0;
+    TReel *reel = (TReel *)Reels[reelIndex];
+    Graphics::TBitmap *reelMask = new Graphics::TBitmap();
+    for(int testX = 0; testX < reel->Width; testX++)
+    {
+        for(int testY = 0; testY < reel->Height; testY++)
+        {
+//            if(backgroundMask->Canvas->Pixels[testX][testY] == TRANSPARENT_COLOUR)
+//if(reel->GetMask->Canvas->Pixels[testX][testY] == TRANSPARENT_COLOUR
+            {
+                transparentPixelCount++;
+            }
+        }
+    }
+
+    static const float MINIMUM_PERCENT_REQUIRED_TRANSPARENT = 0.20f;
+    int totalPixels = reel->Width * reel->Height;
+    float percentTransparent = transparentPixelCount / totalPixels;
+    bool hasEnoughTransparency = percentTransparent >= MINIMUM_PERCENT_REQUIRED_TRANSPARENT;
+
+    return hasEnoughTransparency;
+}
+
+ */
+
+
+
+
+
+
+
+
+
+
+
+
 void __fastcall TForm1::ExportLampsClick(TObject *Sender)
 {
 int count;
@@ -2931,9 +7217,31 @@ int tmp;
 //---------------------------------------------------------------------------
 void __fastcall TForm1::MatrixChange(TObject *Sender, bool state)
 {
-  bool coin = false;
-  if ( ((TComponent *)Sender)->Tag & _CoinMask )
-    coin = true;
+    bool coin = false;
+    if ( ((TComponent *)Sender)->Tag & _CoinMask )
+    {
+        coin = true;
+    }
+
+    if(mSaveMAMELayoutStoreNumber)
+    {
+        // TODO this won't work for the non-tlamp gfx buttons
+        int inputValue = ((TLamp2 *)Sender)->Button;
+        if(coin)
+        {
+            mSaveMAMELayoutCoinNumbers[mSaveMAMELayoutStoreControlIndex] = inputValue;
+        }
+        else
+        {
+            if(mSaveMAMELayoutSystemType == BARCREST_MPU4)
+            {
+                SaveMAMELayoutCorrectMPU4ButtonNumber(inputValue);
+            }
+            mSaveMAMELayoutButtonNumbers[mSaveMAMELayoutStoreControlIndex] = inputValue;
+        }
+    }
+
+
 
   if ( Sender->ClassNameIs("TLAMP2") )
     MatrixChange2(((TLamp2 *)Sender)->Button, state, coin);
@@ -3347,6 +7655,13 @@ int stops[4] = { 12, 12, 16, 24 };
     if ( layoutsn != sn && layoutsn != UNLOCKEDSN )
       EnableConfig(false);
 #endif
+
+    if(mSaveMAMELayoutFlagEnabled)
+    {
+        mSaveMAMELayoutWidth = MainPanel->Width;
+        mSaveMAMELayoutHeight = MainPanel->Height;
+    }
+
     MainPanel->Top = 33;
     MainPanel->BevelInner = bvNone;
     MainPanel->BevelOuter = bvRaised;
@@ -4914,8 +9229,13 @@ void __fastcall TForm1::Timer1Timer(TObject *Sender)
   Timer1->Enabled = false;
   switch ( Timer1->Tag ) {
     case 0:
-      if ( ParamCount() )
-        Load(ParamStr(1));
+        if(!mSaveMAMELayoutFlagEnabled)
+        {
+            if(ParamCount())
+            {
+                Load(ParamStr(1));
+            }
+        }
       break;
     case 1:
       ScanClick(NULL);
