@@ -30,13 +30,15 @@ __published:	// IDE-managed Components
     void __fastcall ClearButtonClick(TObject *Sender);
     void __fastcall BoxClick(TObject *Sender);
     void __fastcall FormShow(TObject *Sender);
-    // V20TODO 12 bytes of private/public data at 0x40c
+    unsigned int Filter;		// 40c	one bit for each check box
+    // V20TODO 8 bytes of private/public data at 0x410
 public:		// v10 members with no published v20.1 counterpart
     TSpeedButton *SpeedButton1;
     void __fastcall SpeedButton1Click(TObject *Sender);
 private:	// User declarations
 public:		// User declarations
-    void __fastcall AddMessage(String Message,int unit);
+    void __fastcall AddMessage(const char *msg, int unit);
+    void __cdecl AddMessage(int unit, const char *fmt, ...);
     __fastcall TDataWindow(TComponent* Owner);
 };
 //---------------------------------------------------------------------------

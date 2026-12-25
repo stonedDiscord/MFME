@@ -93,6 +93,32 @@
       TzLed *led[8];
     };
 //---------------------------------------------------------------------------
+class TDebugForm;
+// Common base of the layout components. Virtual functions are listed with their
+// offset in the v20.1 vtable; the components still have to be translated.
+struct reel_t;
+struct alpha_text;
+struct TLayoutItem : public TGraphicControl
+{
+    Byte Type;								// 98
+    int  Tag2;								// c8
+    __fastcall TLayoutItem(TComponent *Owner) : TGraphicControl(Owner) {}
+    virtual void SetPosition(int pos) {}							// 3c	reels
+    virtual void SetBounce(float amount) {}							// 40
+    virtual void SetSegments(int index, Word segments, const Byte *levels, int unused) {}	// 50
+    virtual void SetState(int index, int on, int brightness) {}		// 58	lamps and leds
+    virtual void SetText(const alpha_text *text) {}					// 68	displays
+    virtual void SetIntensity(int level) {}							// 6c
+    // Part of TSystem::SetReels in v20.1: copies steps, stops, opto type, ...
+    virtual void GetReel(reel_t *ptr, int offset) {}
+};
+// List of the components that show a lamp, led, ...
+struct LampLink {
+    TLayoutItem *lamp;
+    int          index;		// lamp of the component, or number of the display
+    LampLink    *next;
+};
+//---------------------------------------------------------------------------
 // Base of every window that shows layout components (1368 bytes in v20.1)
 class GRForm : public TForm
 {
@@ -785,7 +811,19 @@ __published:	// IDE-managed Components
     void __fastcall MaskFromClick(TObject *Sender);
     void __fastcall LEDMuxRGBLED1Click(TObject *Sender);
     void __fastcall ClearPublished1Click(TObject *Sender);
-    // V20TODO 31076 bytes of private/public data at 0xc04
+    // V20TODO the rest of 31076 bytes of private/public data at 0xc04
+    LampLink *ReelLinks[10];			// c70
+    LampLink *LampLinks[0x270];			// c98
+    LampLink *LedLinks[0x200];			// 1658
+    LampLink *DigitLinks[0x40];			// 1e58
+    LampLink *AlphaLinks;				// 1f58
+    LampLink *LedDisplay;				// 1f5c
+    TDebugForm *DebugForm1;				// 2604
+    TDebugForm *DebugForm2;				// 2608
+    void SetInput(int nbr, bool on, int unused, bool insert);	// 4e8330
+    int  UpdateLayout(void);			// 5148e8
+    void ROMError(void);				// 516918
+    void Upload(AnsiString url, TMemoryStream *stream);		// 51754c
 public:		// v10 members with no published v20.1 counterpart
     TMainMenu *MainMenu1;
     TBevel *Bevel2;

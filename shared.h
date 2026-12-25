@@ -61,12 +61,12 @@ extern int DoorInvert;
 extern int IRQType;
 extern int HopperMPU5;
 extern int RotaryMPS2;
-extern int TotalInTriacMult[10];
-extern int TotalOutTriacMult[10];
-extern int TotalInMeterMult[10];
-extern int TotalOutMeterMult[10];
-extern int TotalInSECMult[10];
-extern int TotalOutSECMult[10];
+extern int TotalInTriacMult[16];
+extern int TotalOutTriacMult[16];
+extern int TotalInMeterMult[16];
+extern int TotalOutMeterMult[16];
+extern int TotalInSECMult[32];
+extern int TotalOutSECMult[32];
 extern int MeterSense;
 extern int TriacSense;
 extern int MeterMask;
@@ -92,6 +92,24 @@ extern int SEC_Counters[31];
 extern char GameName[101];
 extern char GameVersion[8];
 extern bool MonitorActive;
+
+// Added in v20.1
+extern int ReelPositions[10];		// b93b9c	positions to restore, -1 = none
+extern int ReelTags[10];		// b93bc4
+extern int ReelSmoothing;		// b93d18
+extern int SYS1Stepper;		// b93c94
+extern int EffectMask;		// b93c68
+extern bool EffectsEnabled;		// b93ca3
+extern bool EffectsMuted;		// b93cac
+extern int EffectsMuteType;		// b93ca8
+extern bool ReelSounds;		// b93ca0
+extern bool ReelBounce;		// b93ca4
+extern bool DesignMode;		// ae2fa0
+extern char buffer[];
+extern void CountIn(int value);
+extern void CountOut(int value);
+extern bool EffectEnabled(bool enabled, int type);
+extern const char *BitsToText(unsigned int value, unsigned int changed);
 
 extern void LayoutChanged(void);
 extern void UpdateMeters(void);

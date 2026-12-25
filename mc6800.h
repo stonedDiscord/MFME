@@ -14,7 +14,7 @@
 #define M6800_WAI           1		// waiting for an interrupt
 //---------------------------------------------------------------------------
 
-class mc6800 : public cpu
+class mc6800 : public cpu_8bit
 {
 public:
     typedef void (mc6800::*handler)(void);
@@ -36,7 +36,7 @@ public:
     virtual void __fastcall write2(int addr, Byte value);
     virtual void __fastcall reset(void);
     virtual int  __fastcall step(void);
-    int         dasm(int pc, char *buff);
+    virtual int  __fastcall dasm(int pc, char *buff, int registers);
 
 protected:
     static const handler insn_6800[256];

@@ -7,12 +7,13 @@
 #ifndef cpuH
 #define cpuH
 
+#include "typedefs.h"
 #include "machdep.h"
 
 class mc6800;
 //---------------------------------------------------------------------------
 
-class cpu
+class cpu_8bit
 {
 public:
     PAIR        pc;					// 04
@@ -29,7 +30,7 @@ public:
     int         unk94;
     Byte        nz[0x200];			// 98	N and Z flags for each result
 
-    __fastcall cpu(void);
+    __fastcall cpu_8bit(void);
     void __fastcall init_flags(Byte zero, Byte negative, Byte carry, int unused1, int unused2);
 
     virtual int  __fastcall unk00(void);							// 00
@@ -46,7 +47,7 @@ public:
     virtual void __fastcall writeport(int port, Byte value, Byte changed);	// 2c
     virtual Byte __fastcall readport(int port);						// 30
     virtual void __fastcall reset(void) = 0;						// 34
-    virtual      __fastcall ~cpu(void) {}							// 38
+    virtual int  __fastcall dasm(int pc, char *buff, int registers) = 0;	// 38
     virtual int  __fastcall step(void) = 0;							// 3c
 };
 //---------------------------------------------------------------------------

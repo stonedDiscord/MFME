@@ -9,20 +9,20 @@
 #include "cpu.h"
 //---------------------------------------------------------------------------
 
-int __fastcall cpu::unk00(void)
+int __fastcall cpu_8bit::unk00(void)
 {
   return 0;
 }
 // 42dc60
 //---------------------------------------------------------------------------
 
-void __fastcall cpu::unk04(void)
+void __fastcall cpu_8bit::unk04(void)
 {
 }
 // 42dc64
 //---------------------------------------------------------------------------
 
-int __fastcall cpu::read_word(int addr)
+int __fastcall cpu_8bit::read_word(int addr)
 {
   int hi = read(addr);
   return (Word)((hi << 8) | read(addr + 1));
@@ -30,7 +30,7 @@ int __fastcall cpu::read_word(int addr)
 // 42dc68
 //---------------------------------------------------------------------------
 
-void __fastcall cpu::write_word_hw(int addr, int value)
+void __fastcall cpu_8bit::write_word_hw(int addr, int value)
 {
   write(addr, (Word)value >> 8);
   write(addr + 1, value);
@@ -38,27 +38,27 @@ void __fastcall cpu::write_word_hw(int addr, int value)
 // 42dca0
 //---------------------------------------------------------------------------
 
-Byte __fastcall cpu::read(int)
+Byte __fastcall cpu_8bit::read(int)
 {
   return 0;
 }
 // 42dccc
 //---------------------------------------------------------------------------
 
-int __fastcall cpu::unk14(void)
+int __fastcall cpu_8bit::unk14(void)
 {
   return 0;
 }
 // 42dcd0
 //---------------------------------------------------------------------------
 
-void __fastcall cpu::write(int, Byte)
+void __fastcall cpu_8bit::write(int, Byte)
 {
 }
 // 42dcd4
 //---------------------------------------------------------------------------
 
-void __fastcall cpu::write_word(int addr, int value)
+void __fastcall cpu_8bit::write_word(int addr, int value)
 {
   write2(addr, (Word)value >> 8);
   write2(addr + 1, value);
@@ -66,7 +66,7 @@ void __fastcall cpu::write_word(int addr, int value)
 // 42dd98
 //---------------------------------------------------------------------------
 
-int __fastcall cpu::read2_word(int addr)
+int __fastcall cpu_8bit::read2_word(int addr)
 {
   int hi = read2(addr);
   return (Word)((hi << 8) | read2(addr + 1));
@@ -74,20 +74,20 @@ int __fastcall cpu::read2_word(int addr)
 // 42ddc4
 //---------------------------------------------------------------------------
 
-void __fastcall cpu::writeport(int, Byte, Byte)
+void __fastcall cpu_8bit::writeport(int, Byte, Byte)
 {
 }
 // 42dcec
 //---------------------------------------------------------------------------
 
-Byte __fastcall cpu::readport(int)
+Byte __fastcall cpu_8bit::readport(int)
 {
   return 0;
 }
 // 42dd40
 //---------------------------------------------------------------------------
 
-void __fastcall cpu::init_flags(Byte zero, Byte negative, Byte carry, int, int)
+void __fastcall cpu_8bit::init_flags(Byte zero, Byte negative, Byte carry, int, int)
 {
   for ( int i = 0; i < 0x200; i++ ) {
     nz[i] = (i & 0xff) == 0 ? zero : (i & 0x80) ? negative : 0;
@@ -98,7 +98,7 @@ void __fastcall cpu::init_flags(Byte zero, Byte negative, Byte carry, int, int)
 // 42dcf4
 //---------------------------------------------------------------------------
 
-__fastcall cpu::cpu(void)
+__fastcall cpu_8bit::cpu_8bit(void)
 {
   insn = NULL;
   unk84 = 0;

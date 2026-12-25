@@ -1,9 +1,13 @@
+#include <vcl.h>
+#pragma hdrstop
 //---------------------------------------------------------------------------
 
 
 #include "typedefs.h"
 #include "shared.h"
 #include <ctype.h>
+#include <stdio.h>
+#include "interface.h"
 
 //---------------------------------------------------------------------------
 
@@ -47,12 +51,12 @@ int DoorInvert;
 int IRQType;
 int HopperMPU5;
 int RotaryMPS2;
-int TotalInTriacMult[10];
-int TotalOutTriacMult[10];
-int TotalInMeterMult[10];
-int TotalOutMeterMult[10];
-int TotalInSECMult[10];
-int TotalOutSECMult[10];
+int TotalInTriacMult[16];
+int TotalOutTriacMult[16];
+int TotalInMeterMult[16];
+int TotalOutMeterMult[16];
+int TotalInSECMult[32];
+int TotalOutSECMult[32];
 int MeterSense;
 int TriacSense;
 int MeterMask;
@@ -78,6 +82,17 @@ int SEC_Counters[31];
 char GameName[101];
 char GameVersion[8];
 struct sys80_io sys80io[512];
+int ReelPositions[10];
+int ReelTags[10];
+int ReelSmoothing;
+int SYS1Stepper;
+int EffectMask;
+bool EffectsEnabled;
+bool EffectsMuted;
+int EffectsMuteType;
+bool ReelSounds;
+bool ReelBounce;
+bool DesignMode;
 
 //---------------------------------------------------------------------------
 Byte StrToBin(char * s)
@@ -118,4 +133,67 @@ char *ch_ptr;
     return -1;
 }
 //---------------------------------------------------------------------------
+// Add to the coins paid in
 
+void CountIn(int value)
+{
+  if ( value ) {
+    TotalIn += value;
+    STotalIn += value;
+    VTP += value;
+    MainForm->UpdateMeters();
+  }
+}
+//---------------------------------------------------------------------------
+
+void CountOut(int value)
+{
+  if ( value ) {
+    TotalOut += value;
+    STotalOut += value;
+    MainForm->UpdateMeters();
+  }
+}
+//---------------------------------------------------------------------------
+
+bool EffectEnabled(bool enabled, int type)
+{
+  return enabled && (type & EffectMask) && !( EffectsMuted && EffectsMuteType );
+}
+// 6132c0
+//---------------------------------------------------------------------------
+
+// List the bits of value for the log, first the ones in changed, then the others
+
+const char *BitsToText(unsigned int value, unsigned int changed)
+{
+  static char text[256];
+  char *ptr = text;
+  unsigned int mask = changed;
+  unsigned int bit, left;
+  int pass, nbr, count;
+
+  text[0] = 0;
+  for ( pass = 0; pass < 2; pass++ ) {
+    count = 0;
+    nbr = 1;
+    bit = 1;
+    for ( left = value; left; left = (int)left >> 1 ) {
+      if ( value & mask & bit ) {
+        value ^= bit;
+        if ( count )
+          ptr += sprintf(ptr, ", ");
+        ptr += sprintf(ptr, "%d", nbr);
+        count++;
+      }
+      nbr++;
+      bit <<= 1;
+    }
+    if ( count )
+      ptr += sprintf(ptr, pass ? " Off" : " On ");
+    mask = ~changed;
+  }
+  return text;
+}
+// 6132f0
+//---------------------------------------------------------------------------

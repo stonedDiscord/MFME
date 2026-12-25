@@ -4,252 +4,237 @@
 //
 //	(C) C.J.Wren 2000
 //
+//  Addresses in comments refer to MFME v20.1
+//
 
 #include "typedefs.h"
 #include "alpha.h"
 
-#define LOG_ALPHA
-
-#ifdef LOG_ALPHA
-#include <stdio.h>
-FILE *stream;
-char alphaconv[] = "@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_ !\"#$%&'()*+,-./0123456789:;<=>?";
-#endif
-
-alpha::alpha()
-{
-	reset();
-#ifdef LOG_ALPHA
-    stream = fopen("alpha.txt", "w+");
-#endif
-}
-
-alpha::~alpha()
-{
-#ifdef LOG_ALPHA
-    fclose(stream);
-#endif
-}
-
-void alpha::reset(void)
-{
-	Byte	count;
-
-	clk = 0;		// Clear Clk bit
-	ch_pos = 15;
-	clks = 0;
-    nbr_digits = 0;
-
-  // Reset display RAM
-	for ( count = 0; count < 16; count++ )
-      chs[count] = 0x20;
-
-    intensity = 0;
-    ch = 0;
-}
-
-void alpha::write(Byte data)
-{
-  if ( data & 0x08) {
-    if ( !enabled ) {
-      enabled = true;
-    }
-  } else {
-    if ( enabled ) {
-      reset();
-      display_changed++;
-      intensity_changed++;
-    }
-    enabled = false;
-    return;
-  }
-  if ( (data & 0x10) != clk ) {
-    write_clock(data & 0x10, (data & 0x20) >> 5);
-    clk = data & 0x10;
-  }
-}
-
-void alpha::write_all(Byte Reset, Byte Clock, Byte Data)
-{
-  Data = Data ? 1 : 0;
-  Clock = Clock ? 1 : 0;
-  
-  if ( Reset ) {
-    if ( !enabled ) {
-      enabled = true;
-    }
-  } else {
-    if ( enabled ) {
-      reset();
-      display_changed++;
-      intensity_changed++;
-    }
-    enabled = false;
-    clk = Clock;
-    return;
-  }
-  if ( Clock != clk ) {
-    write_clock(Clock, Data);
-    clk = Clock;
-  }
-}
-
-void alpha::write_clock(Byte c, Byte data)
-{
-
-  if ( clk != c ) {
-    if ( !c ) {
-      ch = ( ch << 1 ) | data;
-      clks++;
-      if ( clks == 8 ) {
-        clks = 0;
-        do_char(ch);
-      }
-    }
-    clk = c;
-  }
-}
-
-void alpha::writebuf(Byte *ptr, Byte length)
+//---------------------------------------------------------------------------
+void alpha_text::clear(void)
 {
 int i;
 
-  for ( i = 0; i < length; i++)
-    do_char(*ptr++);
-
+  for ( i = 0; i < 16; i++ )
+    chs[i] = ' ';
 }
-
-void alpha::writejpm(Byte data)
+// 40904c
+//---------------------------------------------------------------------------
+bool alpha_text::differs(const alpha_text &other) const
 {
-  if ( !(data & 0x04) ) {
-    if ( enabled ) {
-      reset();
-      enabled = false;
+  return memcmp(chs, other.chs, sizeof(chs)) != 0;
+}
+// 409060
+//---------------------------------------------------------------------------
+alpha::alpha()
+{
+  char_mask = 0x3f;
+  reset(0);
+  queue_in = 0;
+  queue_out = 0;
+}
+// 40ca7c
+//---------------------------------------------------------------------------
+void alpha::reset(int new_delay)
+{
+  delay = new_delay;
+  clk = 0;
+  ch_pos = 15;
+  clks = 0;
+  nbr_digits = 16;
+  text.clear();
+  intensity = 0;
+  ch = 0;
+  ptr = &text.chs[ch_pos];
+  update(true);
+}
+// 40cb08
+//---------------------------------------------------------------------------
+// Bit 3 enable, bit 4 clock, bit 5 data
+bool alpha::write(Byte data, int now)
+{
+bool changed = false;
+
+  time = now;
+  if ( data & 0x08 ) {
+    if ( !enabled )
+      enabled = true;
+    if ( (data & 0x10) != clk ) {
+      changed = write_clock(data & 0x10, (data & 0x20) >> 5, time);
+      clk = data & 0x10;
     }
   } else {
-    enabled = true;
-    write_clock(data & 1, (data >> 1) & 1);
-  }
-}
-
-void alpha::enable(Byte e)
-{
-   if ( e ) {
-#ifdef LOG_ALPHA
-    fprintf( stream, "Reset\n");
-#endif
-    enabled = true;
-   } else {
+    if ( enabled )
+      reset(delay);
     enabled = false;
-	reset();
-    display_changed++;
-    intensity_changed++;
-   }
+    changed = true;
+  }
+  return changed;
 }
-
-void alpha::do_char(Byte x)
+// 40cb4c
+//---------------------------------------------------------------------------
+bool alpha::write_all(Byte enable, Byte clock, Byte data, int now)
 {
-Byte command;
-Byte ch;
-//Byte count;
-bool update = false;
+bool changed = false;
 
-  if ( enabled ) {
-    command = x & 0xe0;
-    switch ( command ) {
-		  case 0xE0:  // Set Duty Period
-            ch = x & 0x1f;
-#ifdef LOG_ALPHA
-            fprintf( stream, "Intensity %d\n", ch);
-#endif
-            if ( intensity != ch ) {
-              intensity = ch;
-              intensity_changed++;
-            }
-			break;
-		  case 0xA0:  // Set RAM Position
-            ch_pos = x & 0x0f;
-#ifdef LOG_ALPHA
-            fprintf( stream, "Position %d\n", ch_pos);
-#endif
-			break;
-        case 0x80:      // Test Mode
-            break;
-        case 0xC0:      // Number of digits
-            nbr_digits = x & 0x1F;
-#ifdef LOG_ALPHA
-            fprintf( stream, "Nbr digits %d\n", nbr_digits);
-#endif
-            if ( nbr_digits == 0 )
-              nbr_digits = 16;
-            break;
-		default:
-          x = x & 0x3f;
-          if ( !x )
-            x = 64;
-          if ( x == '.' || x == ',' ) {
-            if ( !(chs[ch_pos] & 0xff00) )
-              update = true;
-            chs[ch_pos] |= x << 8;
-          } else {
-            ch_pos = (ch_pos + 1) & 15;
-            if ( (chs[ch_pos] & 0xff ) != x )
-              update = true;
-            chs[ch_pos] = x;
-#ifdef LOG_ALPHA
-            for (int i = 0x0f; i >= 0; i--) {
-              fprintf( stream, "%c", alphaconv[chs[i] & 0x3f]);
-            }
-            fprintf(stream, "\n");
-#endif
-          }
-          break;
-	}
-    if ( update ) {
-      display_changed++;
-//      ch = 0;
-//      if ( !reversed ) {
-//        for ( count = 0; count < 16; count++ ) {
-//          display[ch++] = chs[15-count] & 0xff;
-//          if ( chs[15-count] & 0xff00 )
-//            display[ch++] = chs[15-count] >> 8;
-//        }
-//      } else {
-//        for ( count = 0; count < 16; count++ ) {
-//          display[ch++] = chs[count] & 0xff;
-//          if ( chs[count] & 0xff00 )
-//            display[ch++] = chs[count] >> 8;
-//        }
-//      }
-//      display[ch] = 0;
+  clock = clock ? 1 : 0;
+  time = now;
+  if ( enable ) {
+    if ( !enabled )
+      enabled = true;
+    if ( clock != clk ) {
+      changed = write_clock(clock, data ? 1 : 0, time);
+      clk = clock;
     }
-  }// else
-//    printf("char while disabled\r\n");
+  } else {
+    if ( enabled )
+      reset(delay);
+    enabled = false;
+    clk = clock;
+    changed = true;
+  }
+  return changed;
 }
-
-void __fastcall alpha::SaveToStream(Byte *&ptr)
+// 40cbc0
+//---------------------------------------------------------------------------
+bool alpha::write_clock(Byte clock, Byte data, int now)
 {
-  savestate(ptr, clk);
-  savestate(ptr, ch_pos);
-  savestate(ptr, ch);
-  savestate(ptr, clks);
-  savestate(ptr, nbr_digits);
-  savestate(ptr, chs);
-  savestate(ptr, enabled);
-  savestate(ptr, intensity);
-}
-void __fastcall alpha::LoadFromStream(Byte *&ptr)
-{
-  readstate(ptr, clk);
-  readstate(ptr, ch_pos);
-  readstate(ptr, ch);
-  readstate(ptr, clks);
-  readstate(ptr, nbr_digits);
-  readstate(ptr, chs);
-  readstate(ptr, enabled);
-  readstate(ptr, intensity);
-  display_changed++;
-  intensity_changed++;
-//  Fruit->do_display();
-}
+bool changed = false;
 
+  time = now;
+  if ( clock != clk && enabled && !clock ) {
+    ch = (ch << 1) | (data ? 1 : 0);
+    if ( ++clks == 8 ) {
+      clks = 0;
+      changed = writebuf(&ch, 1);
+    }
+  }
+  clk = clock;
+  return changed;
+}
+// 40cc48
+//---------------------------------------------------------------------------
+bool alpha::writejpm(Byte data, int now)
+{
+bool changed = false;
+
+  time = now;
+  if ( data & 0x04 ) {
+    enabled = true;
+    changed = write_clock(data & 1, data & 2, time);
+  } else if ( enabled ) {
+    reset(delay);
+    enabled = false;
+  }
+  return changed;
+}
+// 40ccac
+//---------------------------------------------------------------------------
+// Returns whether the display was enabled before, not whether it changed
+bool alpha::set_enable(Byte enable, Byte clock)
+{
+bool changed = false;
+
+  if ( enable ) {
+    changed = enabled;
+    enabled = true;
+  } else if ( enabled ) {
+    changed = true;
+    reset(delay);
+    queue[queue_in].intensity = intensity;
+    queue[queue_in].intensity_changed = true;
+    queue[queue_in].text = text;
+    queue[queue_in].text_changed = true;
+    if ( ++queue_in >= ALPHA_QUEUE )
+      queue_in = 0;
+    enabled = false;
+  }
+  clk = clock ? 1 : 0;
+  return changed;
+}
+// 40ccf8
+//---------------------------------------------------------------------------
+bool alpha::writebuf(Byte *data, int length)
+{
+bool changed = false;
+int i;
+Byte x;
+
+  if ( !enabled )
+    return false;
+  for ( i = 0; i < length; i++ ) {
+    x = *data++;
+    switch ( x & 0xe0 ) {
+      case 0x80:					// Test mode
+        break;
+      case 0xa0:					// Set RAM position
+        ch_pos = x & 0x0f;
+        ptr = &text.chs[ch_pos];
+        break;
+      case 0xc0:					// Number of digits
+        nbr_digits = x & 0x0f;
+        if ( nbr_digits == 0 )
+          nbr_digits = 16;
+        break;
+      case 0xe0:					// Set duty period
+        if ( (x & 0x1f) != intensity ) {
+          intensity = x & 0x1f;
+          intensity_changed = true;
+          changed = true;
+        }
+        break;
+      default:
+        x &= char_mask;
+        if ( x == '.' || x == ',' ) {
+          if ( x != (unsigned int)*ptr >> 8 ) {
+            *ptr |= x << 8;
+            if ( delay == 0 )
+              changed = true;
+          }
+        } else {
+          if ( ++ch_pos < 16 )
+            ptr++;
+          else {
+            ch_pos = 0;
+            ptr = text.chs;
+          }
+          if ( x != (*ptr & 0xff) )
+            changed = true;
+          *ptr = x;
+        }
+        break;
+    }
+  }
+  return changed && update(length > 1);
+}
+// 40cde0
+//---------------------------------------------------------------------------
+// Queues the display for the window, or starts the delay when now is false
+bool alpha::update(bool now)
+{
+bool changed = text.differs(last);
+change *entry;
+
+  if ( !changed && !intensity_changed )
+    return false;
+  if ( delay && !now && !intensity_changed ) {
+    countdown = delay;
+    return false;
+  }
+  entry = &queue[queue_in];
+  shown = time;
+  countdown = 0;
+  entry->intensity = intensity;
+  entry->intensity_changed = intensity_changed;
+  intensity_changed = false;
+  if ( changed ) {
+    entry->text = text;
+    last = text;
+  }
+  entry->text_changed = changed;
+  if ( ++queue_in >= ALPHA_QUEUE )
+    queue_in = 0;
+  return true;
+}
+// 40cf3c
+//---------------------------------------------------------------------------

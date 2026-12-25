@@ -101,5 +101,22 @@ public:
     void __fastcall SetStereo(int stereo);
 };
 extern Sample *Sound;
+//---------------------------------------------------------------------------
+
+// Sound effects and output streams, new in v20.1
+
+class TEffects
+{
+public:
+    // V20TODO about 1938 bytes hex of data
+    int  GetSampleRate(void);
+    void MeterEffect(Word on, Word off);
+    void TriacEffect(Word on, Word off);
+    void StartEffect(int effect, int nbr);
+    void StopEffect(int nbr);
+    void StopAll(void);
+    void PlayStream(int channel, short *ptr, int *read_index, unsigned int count);
+};
+extern TEffects *Effects;		// a86b58
 #endif
 

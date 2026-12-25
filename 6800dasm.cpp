@@ -55,22 +55,22 @@ enum op_names {
 };
 
 static const char *op_name_str[] = {
-	"ABA",   "ABX",   "ADCA",  "ADCB",  "ADDA",  "ADDB",  "ADDD",  "AIM",
-	"ANDA",  "ANDB",  "ASL",   "ASLA",  "ASLB",  "ASLD",  "ASR",   "ASRA",
-	"ASRB",  "BCC",   "BCS",   "BEQ",   "BGE",   "BGT",   "BHI",   "BITA",
-	"BITB",  "BLE",   "BLS",   "BLT",   "BMI",   "BNE",   "BPL",   "BRA",
-	"BRN",   "BSR",   "BVC",   "BVS",   "CBA",   "CLC",   "CLI",   "CLR",
-	"CLRA",  "CLRB",  "CLV",   "CMPA",  "CMPB",  "CMPX",  "COM",   "COMA",
-	"COMB",  "DAA",   "DEC",   "DECA",  "DECB",  "DES",   "DEX",   "EIM",
-	"EORA",  "EORB",  "??",    "INC",   "INCA",  "INCB",  "INS",   "INX",
-	"JMP",   "JSR",   "LDA",   "LDB",   "LDD",   "LDS",   "LDX",   "LSR",
-	"LSRA",  "LSRB",  "LSRD",  "MUL",   "NEG",   "NEGA",  "NEGB",  "NOP",
-	"OIM",   "ORA",   "ORB",   "PSHA",  "PSHB",  "PSHX",  "PULA",  "PULB",
-	"PULX",  "ROL",   "ROLA",  "ROLB",  "ROR",   "RORA",  "RORB",  "RTI",
-	"RTS",   "SBA",   "SBCA",  "SBCB",  "SEC",   "SEV",   "STA",   "STB",
-	"STD",   "SEI",   "STS",   "STX",   "SUBA",  "SUBB",  "SUBD",  "SWI",
-	"WAI",   "TAB",   "TAP",   "TBA",   "TIM",   "TPA",   "TST",   "TSTA",
-	"TSTB",  "TSX",   "TXS",   "ASX1",  "ASX2",  "XGDX",  "ADDX",  "ADCX"
+	"aba",   "abx",   "adca",  "adcb",  "adda",  "addb",  "addd",  "aim",
+	"anda",  "andb",  "asl",   "asla",  "aslb",  "asld",  "asr",   "asra",
+	"asrb",  "bcc",   "bcs",   "beq",   "bge",   "bgt",   "bhi",   "bita",
+	"bitb",  "ble",   "bls",   "blt",   "bmi",   "bne",   "bpl",   "bra",
+	"brn",   "bsr",   "bvc",   "bvs",   "cba",   "clc",   "cli",   "clr",
+	"clra",  "clrb",  "clv",   "cmpa",  "cmpb",  "cmpx",  "com",   "coma",
+	"comb",  "daa",   "dec",   "deca",  "decb",  "des",   "dex",   "eim",
+	"eora",  "eorb",  "??",    "inc",   "inca",  "incb",  "ins",   "inx",
+	"jmp",   "jsr",   "lda",   "ldb",   "ldd",   "lds",   "ldx",   "lsr",
+	"lsra",  "lsrb",  "lsrd",  "mul",   "neg",   "nega",  "negb",  "nop",
+	"oim",   "ora",   "orb",   "psha",  "pshb",  "pshx",  "pula",  "pulb",
+	"pulx",  "rol",   "rola",  "rolb",  "ror",   "rora",  "rorb",  "rti",
+	"rts",   "sba",   "sbca",  "sbcb",  "sec",   "sev",   "sta",   "stb",
+	"std",   "sei",   "sts",   "stx",   "suba",  "subb",  "subd",  "swi",
+	"wai",   "tab",   "tap",   "tba",   "tim",   "tpa",   "tst",   "tsta",
+	"tstb",  "tsx",   "txs",   "asx1",  "asx2",  "xgdx",  "addx",  "adcx"
 };
 
 enum {
@@ -202,105 +202,110 @@ static UINT8 table[0x102][5] = {
 	{adcx,imm,MRD,B,0}
 };
 
-/* some macros to keep things short */
-#define OP      read(pc)
-#define ARG1    read(pc+1)
-#define ARG2    read(pc+2)
-#define ARGW	(read(pc+1)<<8) + read(pc+2)
+/* internal registers of the 6303, used in place of their addresses */
+static const char *reg_name_str[] = {
+	"p1ddr",	"p2ddr",	"port1",	"port2",	"p3ddr",	"p4ddr",
+	"port3",	"port4",	"tcsr1",	"frch",	"frcl",	"ocr1h",
+	"ocr1l",	"icrh",	"icrl",	"tcsr2",	"rmcr",	"trcsr1",
+	"rdr",	"tdr",	"rp5cr",	"port5",	"p6ddr",	"port6",
+	"port7",	"ocr2h",	"ocr2l",	"tcsr3",	"tconr",	"t2cnt",
+	"trcsr2",	"tstreg",	"p5ddr",	"p6csr"
+};
 
+//---------------------------------------------------------------------------
+// Text of a direct or extended address. Not reentrant.
 
-int mc6800::dasm(int pc,char *buf)
+static const char *address_str(int address, int registers)
 {
-	int invalid_mask;
-	int code = read(pc);
-	UINT8 opcode, args, access, size, invalid;
-    char buff2[30];
-    char * buf2 = buff2;
-    int nbr_bytes;
-    int i;
+  static char str[64];
 
-  if (m6800_subtype == M6800_TYPE_6303)
-    invalid_mask = 0;
+  if ( address < 0x22 && registers == 1 )
+    sprintf(str, "$%s", reg_name_str[address]);
   else
-    invalid_mask = 1;
-
-	opcode = table[code][0];
-	args = table[code][1];
-	access = table[code][2];
-	size = table[code][3];
-	invalid = table[code][4];
-
-	if ( invalid & invalid_mask )	/* invalid for this cpu type ? */
-	{
-        buf += sprintf(buf, "%04X    ??", pc);
-		return 1;
-	}
-
-	buf += sprintf(buf, "%04X  ", pc);
-
-	buf2 += sprintf(buf2, "%-5s", op_name_str[opcode]);
-
-	switch( args )
-	{
-		case rel:  /* relative */
-			sprintf (buf2, "$%04X", pc + (INT8)ARG1 + 2);
-			nbr_bytes = 2;
-            break;
-		case imm:  /* immediate (byte or word) */
-			if( size == B )
-			{
-				sprintf (buf2, "#%02X", ARG1);
-                nbr_bytes = 2;
-			}
-            else
-            {
-		    	sprintf (buf2, "#%04X", ARGW);
-		     	nbr_bytes = 3;
-            }
-            break;
-		case idx:  /* indexed + byte offset */
-//			symbol = set_ea_info( 1, ARG1, EA_UINT8, EA_VALUE );
-//			symbol2 = set_ea_info( 0, (m6800_get_reg(M6800_X) + ARG1), size, access);
-			sprintf (buf2, "[x+%02X]", ARG1 );
-            nbr_bytes = 2;
-            break;
-		case imx:  /* immediate, indexed + byte offset */
-//			symbol = set_ea_info( 1, ARG1, EA_UINT8, EA_VALUE);
-//			symbol2 = set_ea_info( 0, (m6800_get_reg(M6800_X) + ARG2), size, access);
-			sprintf (buf2, "#%02X,[x+$%02X]", ARG1, ARG2 );
-			nbr_bytes = 3;
-            break;
-		case dir:  /* direct address */
-//			symbol = set_ea_info( 1, ARG1, size, access);
-			sprintf (buf2, "$%04X", ARG1 );
-			nbr_bytes = 2;
-            break;
-		case imd:  /* immediate, direct address */
-//          symbol = set_ea_info( 1, ARG1, EA_UINT8, EA_VALUE );
-//			symbol2 = set_ea_info( 0, ARG2, size, access);
-			sprintf (buf2, "#%02X,%02X", ARG1, ARG2);
-            nbr_bytes = 3;
-            break;
-		case ext:  /* extended address */
-//			symbol = set_ea_info( 0, ARGW, size, access);
-			sprintf (buf2, "$%04X", ARGW);
-			nbr_bytes = 3;
-            break;
-		case sx1:  /* byte from address (s + 1) */
-//			symbol = set_ea_info( 0, m6800_get_reg(M6800_S) + 1, EA_UINT8, access);
-            sprintf (buf2, "[s+1]");
-            nbr_bytes = 1;
-            break;
-        default:
-			nbr_bytes = 1;
-            break;
-	}
-    for ( i = 0; i < nbr_bytes; i++ )
-      buf += sprintf(buf, "%02X ", read(pc+i));
-    for ( ; i < 4; i++ )
-      buf += sprintf(buf, "   ");
-    buf += sprintf(buf, "%s",buff2);
-
-    return nbr_bytes;
+    sprintf(str, "$%04X", address);
+  return str;
 }
+// 405ef8
+//---------------------------------------------------------------------------
 
+int __fastcall mc6800::dasm(int pc, char *buf, int registers)
+{
+  Byte code = read((Word)pc);
+  int invalid_mask = ( type == 1 || type == M6800_TYPE_6303 ) ? 0 : 1;
+  Byte opcode = table[code][0];
+  Byte args = table[code][1];
+  Byte size = table[code][3];
+  Byte invalid = table[code][4];
+  char buff2[32];
+  char *buf2 = buff2;
+  int nbr_bytes;
+  int hi, lo;
+  int i;
+
+  if ( invalid & invalid_mask ) {	/* invalid for this cpu type ? */
+    sprintf(buf, "%04X  %02X          ??", pc, read((Word)pc));
+    return 1;
+  }
+
+  buf += sprintf(buf, "%04X  ", pc);
+  buf2 += sprintf(buf2, "%-5s", op_name_str[opcode]);
+
+  switch ( args ) {
+    case rel:  /* relative */
+      sprintf(buf2, "$%04X", pc + (signed char)read((Word)(pc + 1)) + 2);
+      nbr_bytes = 2;
+      break;
+    case imm:  /* immediate (byte or word) */
+      if ( size == B ) {
+        sprintf(buf2, "#%02X", read((Word)(pc + 1)));
+        nbr_bytes = 2;
+      } else {
+        hi = read((Word)(pc + 1));
+        lo = read((Word)(pc + 2));
+        sprintf(buf2, "#%04X", (hi << 8) + lo);
+        nbr_bytes = 3;
+      }
+      break;
+    case idx:  /* indexed + byte offset */
+      sprintf(buf2, "[x+%02X]", read((Word)(pc + 1)));
+      nbr_bytes = 2;
+      break;
+    case imx:  /* immediate, indexed + byte offset */
+      lo = read((Word)(pc + 2));
+      hi = read((Word)(pc + 1));
+      sprintf(buf2, "#%02X, [x+$%02X]", hi, lo);
+      nbr_bytes = 3;
+      break;
+    case dir:  /* direct address */
+      sprintf(buf2, "%s", address_str(read((Word)(pc + 1)), registers));
+      nbr_bytes = 2;
+      break;
+    case imd:  /* immediate, direct address */
+      lo = read((Word)(pc + 2));
+      hi = read((Word)(pc + 1));
+      sprintf(buf2, "#%02X, %s", hi, address_str(lo, registers));
+      nbr_bytes = 3;
+      break;
+    case ext:  /* extended address */
+      hi = read((Word)(pc + 1));
+      lo = read((Word)(pc + 2));
+      sprintf(buf2, "%s", address_str((hi << 8) + lo, registers));
+      nbr_bytes = 3;
+      break;
+    case sx1:  /* byte from address (s + 1) */
+      sprintf(buf2, "[s+1]");
+      nbr_bytes = 1;
+      break;
+    default:
+      nbr_bytes = 1;
+      break;
+  }
+  for ( i = 0; i < nbr_bytes; i++ )
+    buf += sprintf(buf, "%02X ", read((Word)(pc + i)));
+  for ( ; i < 4; i++ )
+    buf += sprintf(buf, "   ");
+  sprintf(buf, "%s", buff2);
+
+  return nbr_bytes;
+}
+// 405b60
