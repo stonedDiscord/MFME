@@ -20,7 +20,7 @@
 #include "diag.h"
 #include "iomonitor.h"
 #include "reeleditor.h"
-#include "property.h"
+#include "properties.h"
 #include "credits.h"
 #include "Configuration.h"
 #include "chredit.h"
@@ -60,7 +60,7 @@
 #pragma resource "alpha.res"
 
 #pragma package(smart_init)
-TForm1 *Form1;
+TMainForm *MainForm;
 TSystem *Fruit;
 TSystem *Display;
 Sample *Sound;
@@ -93,18 +93,18 @@ static int coinmasks[] = { 0x08, 0x0c, 0x0b, 0x0e, 0x0d, 0x1a, 0x1f,
 
 void LayoutChanged(void)
 {
-  Form1->LayoutChanged();
+  MainForm->LayoutChanged();
 }
 void UpdateMeters(void)
 {
-  Form1->UpdateMeters();
+  MainForm->UpdateMeters();
 }
 void LoadMPU5Sound(int length)
 {
-  Form1->LoadMPU5Sound(length);
+  MainForm->LoadMPU5Sound(length);
 }
 //---------------------------------------------------------------------------
-__fastcall TForm1::TForm1(TComponent* Owner)
+__fastcall TMainForm::TMainForm(TComponent* Owner)
 	: TForm(Owner)
 {
 unsigned long a, b;
@@ -213,7 +213,7 @@ bool result;
 
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::CheckBoxClick(TObject *Sender)
+void __fastcall TMainForm::CheckBoxClick(TObject *Sender)
 {
 
   if ( ((TCheckBox *)Sender)->Checked ) {
@@ -225,7 +225,7 @@ void __fastcall TForm1::CheckBoxClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadMPU3ROMClick(TObject *Sender)
+void __fastcall TMainForm::LoadMPU3ROMClick(TObject *Sender)
 {
 int count;
 
@@ -253,7 +253,7 @@ int count;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::LoadMPU4ROMClick(TObject *Sender)
+void __fastcall TMainForm::LoadMPU4ROMClick(TObject *Sender)
 {
 int count;
 
@@ -282,7 +282,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ShapeMouseDown(TObject *Sender,
+void __fastcall TMainForm::ShapeMouseDown(TObject *Sender,
 
       TMouseButton Button, TShiftState Shift, int X, int Y)
 {
@@ -397,7 +397,7 @@ int TX,TY;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ShapeMouseUp(TObject *Sender, TMouseButton Button,
+void __fastcall TMainForm::ShapeMouseUp(TObject *Sender, TMouseButton Button,
       TShiftState Shift, int X, int Y)
 {
 struct Points *pptr;
@@ -448,7 +448,7 @@ struct Points *pptr;
 }
 
 //---------------------------------------------------------------------------
-void __fastcall TForm1::ShapeMouseMove(TObject *Sender, TShiftState Shift, int X, int Y)
+void __fastcall TMainForm::ShapeMouseMove(TObject *Sender, TShiftState Shift, int X, int Y)
 
 {
 struct Points *pptr;
@@ -599,7 +599,7 @@ int new_top, new_left;
 }
 
 //---------------------------------------------------------------------------
-void __fastcall TForm1::SaveGameClick(TObject *Sender)
+void __fastcall TMainForm::SaveGameClick(TObject *Sender)
 {
 
   SaveDialog1->Filter = "MFME Game (*.gam)|*.gam";
@@ -634,7 +634,7 @@ void __fastcall TForm1::SaveGameClick(TObject *Sender)
 
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::SaveGameFile(String name)
+void __fastcall TMainForm::SaveGameFile(String name)
 {
 int count;
 FILE *fp;
@@ -744,7 +744,7 @@ Char buffer[9];
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::DeleteItem(TObject *Item)
+void __fastcall TMainForm::DeleteItem(TObject *Item)
 {
 String type;
 int nbr, X, Y;
@@ -828,21 +828,21 @@ int tag;
   delete Item;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::Delete1Click(TObject *Item)
+void __fastcall TMainForm::Delete1Click(TObject *Item)
 {
   LayoutChanged();
   DeleteItem(menu_ptr);
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::PropertiesClick(TObject *Sender)
+void __fastcall TMainForm::PropertiesClick(TObject *Sender)
 {
   PropertiesForm->Update();
   PropertiesForm->Visible = TRUE;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::EditModeClick(TObject *Sender)
+void __fastcall TMainForm::EditModeClick(TObject *Sender)
 {
   if ( EditMode )
     SetEditMode(false);
@@ -850,7 +850,7 @@ void __fastcall TForm1::EditModeClick(TObject *Sender)
     SetEditMode(true);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::SetEditMode(bool state)
+void __fastcall TMainForm::SetEditMode(bool state)
 {
 bool Hints;
 
@@ -875,7 +875,7 @@ bool Hints;
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::NewLampMatrixExt1Click(TObject *Sender)
+void __fastcall TMainForm::NewLampMatrixExt1Click(TObject *Sender)
 {
 int X, Y;
 
@@ -888,7 +888,7 @@ int X, Y;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::NewLabelClick(TObject *Sender)
+void __fastcall TMainForm::NewLabelClick(TObject *Sender)
 {
 TLabel *new_ptr;
 
@@ -911,7 +911,7 @@ TLabel *new_ptr;
 
 
 
-void __fastcall TForm1::NewCheckBoxClick(TObject *Sender)
+void __fastcall TMainForm::NewCheckBoxClick(TObject *Sender)
 {
 int count;
 
@@ -924,7 +924,7 @@ int count;
 }
 
 //---------------------------------------------------------------------------
-TControl * __fastcall TForm1::CreateCheckBox(int nbr, int left, int top, String caption)
+TControl * __fastcall TMainForm::CreateCheckBox(int nbr, int left, int top, String caption)
 
 {
 TCheckBox *new_ptr;
@@ -957,7 +957,7 @@ TCheckBox *new_ptr;
 
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::NewDisplayClick(TObject *Sender)
+void __fastcall TMainForm::NewDisplayClick(TObject *Sender)
 {
 Graphics::TBitmap *ptr;
 TAlpha *new_ptr;
@@ -983,7 +983,7 @@ int i;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::NewLEDClick(TObject *Sender)
+void __fastcall TMainForm::NewLEDClick(TObject *Sender)
 {
 int count, loop, X;
 TSevenSegment *led_ptr;
@@ -1020,7 +1020,7 @@ TSevenSegment *led_ptr;
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::NewLampMatrixStdClick(TObject *Sender)
+void __fastcall TMainForm::NewLampMatrixStdClick(TObject *Sender)
 {
 int X, Y;
 
@@ -1033,7 +1033,7 @@ int X, Y;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::NewButtonMatrix1Click(TObject *Sender)
+void __fastcall TMainForm::NewButtonMatrix1Click(TObject *Sender)
 {
 int X, Y;
 
@@ -1045,7 +1045,7 @@ int X, Y;
   }
 }
 //---------------------------------------------------------------------------
-TControl * __fastcall TForm1::ButtonCheckBox(TControl *ptr)
+TControl * __fastcall TMainForm::ButtonCheckBox(TControl *ptr)
 {
 String caption;
 int left, top;
@@ -1069,15 +1069,15 @@ int nbr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ReelEditorClick(TObject *Sender)
+void __fastcall TMainForm::ReelEditorClick(TObject *Sender)
 {
   if ( NotLocked() )
     if ( Editor == NULL )
-      Editor = new TEditor(this);
+      ReelEditorForm = new TReelEditorForm(this);
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LampToButton(TObject *Sender, TObject *Source, int X, int Y)
+void __fastcall TMainForm::LampToButton(TObject *Sender, TObject *Source, int X, int Y)
 {
 int lamp;
 TColor colour;
@@ -1104,7 +1104,7 @@ TColor colour;
 
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::CheckLampToButton(TObject *Sender, TObject *Source,
+void __fastcall TMainForm::CheckLampToButton(TObject *Sender, TObject *Source,
       int X, int Y, TDragState State, bool &Accept)
 {
   if ( Source->ClassNameIs("TLamp2") || Source->ClassNameIs("TzcShapeBitColBtn") )
@@ -1115,7 +1115,7 @@ void __fastcall TForm1::CheckLampToButton(TObject *Sender, TObject *Source,
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::LampEndDrag(TObject *Sender, TObject *Target,
+void __fastcall TMainForm::LampEndDrag(TObject *Sender, TObject *Target,
       int X, int Y)
 {
   if ( Target != NULL )
@@ -1123,7 +1123,7 @@ void __fastcall TForm1::LampEndDrag(TObject *Sender, TObject *Target,
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::CheckLampToGraphic(TObject *Sender, TObject *Source,
+void __fastcall TMainForm::CheckLampToGraphic(TObject *Sender, TObject *Source,
       int X, int Y, TDragState State, bool &Accept)
 {
   if ( Source->ClassNameIs("TLamp2") && Sender != Source )
@@ -1132,7 +1132,7 @@ void __fastcall TForm1::CheckLampToGraphic(TObject *Sender, TObject *Source,
     Accept = FALSE;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::GraphicDragDrop(TObject *Sender, TObject *Source,
+void __fastcall TMainForm::GraphicDragDrop(TObject *Sender, TObject *Source,
       int X, int Y)
 {
 TLamp2 *ptr = (TLamp2 *)Source;
@@ -1153,7 +1153,7 @@ int lamp2;
   InsertLamp( lamp, target, ptr->Colour1, 1);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::MainPanelDragDrop(TObject *Sender, TObject *Source,
+void __fastcall TMainForm::MainPanelDragDrop(TObject *Sender, TObject *Source,
       int X, int Y)
 {
 int Lamp;
@@ -1171,7 +1171,7 @@ TColor Colour;
 
 }
 //---------------------------------------------------------------------------
-bool __fastcall TForm1::IsInside(TRect A, TRect B)
+bool __fastcall TMainForm::IsInside(TRect A, TRect B)
 {
 
   if ( A.Top > B.Top && A.Bottom < B.Bottom &&
@@ -1181,7 +1181,7 @@ bool __fastcall TForm1::IsInside(TRect A, TRect B)
     return false;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::DrawFrame(TRect TheRect)
+void __fastcall TMainForm::DrawFrame(TRect TheRect)
 {
 Windows::TPoint pt, pt2;
 HDC hand = GetWindowDC(Handle);
@@ -1210,7 +1210,7 @@ HDC hand = GetWindowDC(Handle);
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::DeleteBlockClick(TObject *Sender)
+void __fastcall TMainForm::DeleteBlockClick(TObject *Sender)
 {
   if ( group.ptr ) {
     LayoutChanged();
@@ -1221,7 +1221,7 @@ void __fastcall TForm1::DeleteBlockClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::AlignTClick(TObject *Sender)
+void __fastcall TMainForm::AlignTClick(TObject *Sender)
 {
 struct Points *pptr;
 int Highest;
@@ -1245,7 +1245,7 @@ int Highest;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::AlignLClick(TObject *Sender)
+void __fastcall TMainForm::AlignLClick(TObject *Sender)
 {
 struct Points *pptr;
 int LeftMost;
@@ -1268,7 +1268,7 @@ int LeftMost;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::AlignRClick(TObject *Sender)
+void __fastcall TMainForm::AlignRClick(TObject *Sender)
 {
 struct Points *pptr;
 int RightMost;
@@ -1291,7 +1291,7 @@ int RightMost;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::AlignBClick(TObject *Sender)
+void __fastcall TMainForm::AlignBClick(TObject *Sender)
 {
 struct Points *pptr;
 int BottomMost;
@@ -1315,7 +1315,7 @@ int BottomMost;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::AddToGroup(TObject *Sender)
+void __fastcall TMainForm::AddToGroup(TObject *Sender)
 {
 TRect R;
 struct Points *new_ptr;
@@ -1355,7 +1355,7 @@ struct Points *new_ptr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ReleaseGroup()
+void __fastcall TMainForm::ReleaseGroup()
 {
 struct Points *pptr, *old_ptr;
 
@@ -1371,7 +1371,7 @@ struct Points *pptr, *old_ptr;
   group.items = 0;
 }
 //---------------------------------------------------------------------------
-bool __fastcall TForm1::IsInGroup(TObject *Sender)
+bool __fastcall TMainForm::IsInGroup(TObject *Sender)
 {
 struct Points *pptr;
 
@@ -1385,7 +1385,7 @@ struct Points *pptr;
     return false;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::RemoveFromGroup(TObject *Sender)
+void __fastcall TMainForm::RemoveFromGroup(TObject *Sender)
 {
 struct Points **prev_ptr, *pptr;
 
@@ -1406,7 +1406,7 @@ struct Points **prev_ptr, *pptr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::AlColorClick(TObject *Sender)
+void __fastcall TMainForm::AlColorClick(TObject *Sender)
 {
 struct Points *pptr;
 int lamp;
@@ -1428,7 +1428,7 @@ int lamp;
     }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::ResizeLeftClick(TObject *Sender)
+void __fastcall TMainForm::ResizeLeftClick(TObject *Sender)
 {
 struct Points *pptr;
 int LeftMost;
@@ -1453,7 +1453,7 @@ int delta;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ResizeRightClick(TObject *Sender)
+void __fastcall TMainForm::ResizeRightClick(TObject *Sender)
 {
 struct Points *pptr;
 int RightMost;
@@ -1477,7 +1477,7 @@ int delta;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadCharacteriserClick(TObject *Sender)
+void __fastcall TMainForm::LoadCharacteriserClick(TObject *Sender)
 {
 int fd;
 struct stat statbuf;
@@ -1503,7 +1503,7 @@ struct stat statbuf;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::SaveCharacteriserClick(TObject *Sender)
+void __fastcall TMainForm::SaveCharacteriserClick(TObject *Sender)
 {
 int fd;
 String CharName;
@@ -1529,7 +1529,7 @@ String CharName;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::UnusedLampsClick(TObject *Sender)
+void __fastcall TMainForm::UnusedLampsClick(TObject *Sender)
 {
 int nbr,X,Y;
 
@@ -1554,7 +1554,7 @@ int nbr,X,Y;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::NewLayoutClick(TObject *Sender)
+void __fastcall TMainForm::NewLayoutClick(TObject *Sender)
 {
   if ( Fruit != NULL ) {
     if ( ExitGameBox(true) == IDCANCEL )
@@ -1563,7 +1563,7 @@ void __fastcall TForm1::NewLayoutClick(TObject *Sender)
   HaltFruit(2);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::MainPanelDragOver(TObject *Sender, TObject *Source,
+void __fastcall TMainForm::MainPanelDragOver(TObject *Sender, TObject *Source,
       int X, int Y, TDragState State, bool &Accept)
 {
   if ( Source->ClassNameIs("TzcShapeBitColBtn") )
@@ -1574,7 +1574,7 @@ void __fastcall TForm1::MainPanelDragOver(TObject *Sender, TObject *Source,
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadLayoutClick(TObject *Sender)
+void __fastcall TMainForm::LoadLayoutClick(TObject *Sender)
 {
   OpenDialog1->Filter = "MFME Layout (*.dat *.res)|*.dat;*.res";
   OpenDialog1->DefaultExt = AnsiString("dat");
@@ -1590,7 +1590,7 @@ void __fastcall TForm1::LoadLayoutClick(TObject *Sender)
 
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::SaveDatLayout(TObject *Sender)
+void __fastcall TMainForm::SaveDatLayout(TObject *Sender)
 {
 int locked = ((TControl *)Sender)->Tag;
 
@@ -1602,7 +1602,7 @@ int locked = ((TControl *)Sender)->Tag;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::SaveDat(bool prompt)
+void __fastcall TMainForm::SaveDat(bool prompt)
 {
 TECLFileStream *save_ptr;
 TMemoryStream *ptr;
@@ -1861,7 +1861,7 @@ bool dosave = true;
   }
 }
 
-void __fastcall TForm1::Text1Click(TObject *Sender)
+void __fastcall TMainForm::Text1Click(TObject *Sender)
 {
 String type;
 
@@ -1880,7 +1880,7 @@ String type;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::Apply1Click(TObject *Sender)
+void __fastcall TMainForm::Apply1Click(TObject *Sender)
 {
 struct Points *pptr;
 
@@ -1901,14 +1901,14 @@ struct Points *pptr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::Size1Click(TObject *Sender)
+void __fastcall TMainForm::Size1Click(TObject *Sender)
 {
   CopyType = 4;
   source_ptr = menu_ptr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::Shape1Click(TObject *Sender)
+void __fastcall TMainForm::Shape1Click(TObject *Sender)
 {
   source_ptr = menu_ptr;
   CopyType = 8;
@@ -1922,7 +1922,7 @@ void __fastcall TForm1::Shape1Click(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::Font1Click(TObject *Sender)
+void __fastcall TMainForm::Font1Click(TObject *Sender)
 {
 String type;
 
@@ -1942,7 +1942,7 @@ String type;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::Colour1Click(TObject *Sender)
+void __fastcall TMainForm::Colour1Click(TObject *Sender)
 {
 String type;
 
@@ -1959,7 +1959,7 @@ String type;
 
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::DoApply(TControl *ptr, bool group)
+void __fastcall TMainForm::DoApply(TControl *ptr, bool group)
 {
 int lamp;
 
@@ -2062,12 +2062,12 @@ int lamp;
   LayoutChanged();
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::Apply2Click(TObject *Sender)
+void __fastcall TMainForm::Apply2Click(TObject *Sender)
 {
   DoApply((TControl *)menu_ptr, false);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::LoadSoundClick(TObject *Sender)
+void __fastcall TMainForm::LoadSoundClick(TObject *Sender)
 {
 int count;
 
@@ -2090,7 +2090,7 @@ int count;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::LoadJPMSoundClick(TObject *Sender)
+void __fastcall TMainForm::LoadJPMSoundClick(TObject *Sender)
 {
 int count;
 
@@ -2114,7 +2114,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::NewLampMatrixExt2Click(TObject *Sender)
+void __fastcall TMainForm::NewLampMatrixExt2Click(TObject *Sender)
 {
 int X, Y;
 
@@ -2126,7 +2126,7 @@ int X, Y;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::LEDClick(TObject *Sender)
+void __fastcall TMainForm::LEDClick(TObject *Sender)
 {
 TzLed *led_ptr;
 
@@ -2144,7 +2144,7 @@ TzLed *led_ptr;
 
 
 
-void __fastcall TForm1::ExtractBitmapClick(TLamp2 *ptr, bool both)
+void __fastcall TMainForm::ExtractBitmapClick(TLamp2 *ptr, bool both)
 {
 Graphics::TBitmap *bmp;
 TRect src_rect, dst_rect;
@@ -2165,7 +2165,7 @@ TRect src_rect, dst_rect;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::SetOutlines(bool value)
+void __fastcall TMainForm::SetOutlines(bool value)
 {
 int count;
 
@@ -2200,7 +2200,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::SwapClick(TObject *Sender)
+void __fastcall TMainForm::SwapClick(TObject *Sender)
 {
 int left, top;
 TControl *ptr1, *ptr2;
@@ -2253,7 +2253,7 @@ static const int    SAVE_MAME_LAYOUT_TRANSPARENT_GREEN = 0x00FF00;
 
 static const int    SAVE_MAME_LAYOUT_NO_GRAPHICS_REEL_LAMP_LAYER_COUNT = 6;
 
-void __fastcall TForm1::SaveMAMELayout()
+void __fastcall TMainForm::SaveMAMELayout()
 {
     SaveMAMELayoutReadCommandLineParameters();
 
@@ -2268,8 +2268,8 @@ void __fastcall TForm1::SaveMAMELayout()
 
     SaveMAMELayoutReadDatFile();
 
-    Editor = new TEditor(this);
-    Editor->Visible = false;
+    ReelEditorForm = new TReelEditorForm(this);
+    ReelEditorForm->Visible = false;
 
     SaveMAMELayoutStoreButtonNumbers();
 
@@ -2284,7 +2284,7 @@ void __fastcall TForm1::SaveMAMELayout()
     Application->Terminate();
 }
 
-void __fastcall TForm1::SaveMAMELayoutReadCommandLineParameters()
+void __fastcall TMainForm::SaveMAMELayoutReadCommandLineParameters()
 {
     if(ParamCount() > 0)
     {
@@ -2310,7 +2310,7 @@ void __fastcall TForm1::SaveMAMELayoutReadCommandLineParameters()
 
 }
 
-void __fastcall TForm1::SaveMAMELayoutShowGamFileDialog()
+void __fastcall TMainForm::SaveMAMELayoutShowGamFileDialog()
 {
     if(mSaveMAMELayoutGamFilename != "")
     {
@@ -2329,7 +2329,7 @@ void __fastcall TForm1::SaveMAMELayoutShowGamFileDialog()
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutReadGamFileData()
+void __fastcall TMainForm::SaveMAMELayoutReadGamFileData()
 {
     CurrGamePath = ExtractFilePath(mSaveMAMELayoutGamFilename);
 
@@ -2375,7 +2375,7 @@ void __fastcall TForm1::SaveMAMELayoutReadGamFileData()
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutReadDatFile()
+void __fastcall TMainForm::SaveMAMELayoutReadDatFile()
 {
     DoNewLayout();
     loading = true;
@@ -2383,7 +2383,7 @@ void __fastcall TForm1::SaveMAMELayoutReadDatFile()
     loading = false;
 }
 
-void __fastcall TForm1::SaveMAMELayoutStoreButtonNumbers()
+void __fastcall TMainForm::SaveMAMELayoutStoreButtonNumbers()
 {
     TControl *control;
     for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
@@ -2401,7 +2401,7 @@ void __fastcall TForm1::SaveMAMELayoutStoreButtonNumbers()
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutStoreButtonNumber(TControl *control, int controlIndex)
+void __fastcall TMainForm::SaveMAMELayoutStoreButtonNumber(TControl *control, int controlIndex)
 {
     mSaveMAMELayoutStoreNumber = true;
     mSaveMAMELayoutStoreControlIndex = controlIndex;
@@ -2415,20 +2415,20 @@ void __fastcall TForm1::SaveMAMELayoutStoreButtonNumber(TControl *control, int c
     mSaveMAMELayoutStoreNumber = false;
 }
 
-void __fastcall TForm1::SaveMAMELayoutCreateDirectory()
+void __fastcall TMainForm::SaveMAMELayoutCreateDirectory()
 {
     // TOIMPROVE delete/empty out the non-empty directory before creating this
     CreateDir(ScanDir + mSaveMAMELayoutOutputFilepathSlashesPrefix.c_str());
 }
 
-void __fastcall TForm1::SaveMAMELayoutImages()
+void __fastcall TMainForm::SaveMAMELayoutImages()
 {
     SaveMAMELayoutImagesBackground();
     SaveMAMELayoutImagesLamps();
     SaveMAMELayoutImagesReels();
 }
 
-void __fastcall TForm1::SaveMAMELayoutImagesBackground()
+void __fastcall TMainForm::SaveMAMELayoutImagesBackground()
 {
     if(!SaveMAMELayoutIsBitmapBlank(MainPanel->Background))
     {
@@ -2437,7 +2437,7 @@ void __fastcall TForm1::SaveMAMELayoutImagesBackground()
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutImagesBackgroundResized()
+void __fastcall TMainForm::SaveMAMELayoutImagesBackgroundResized()
 {
     // resize
     int originalBackgroundWidth = MainPanel->Background->Width;
@@ -2461,12 +2461,12 @@ void __fastcall TForm1::SaveMAMELayoutImagesBackgroundResized()
     MainPanel->Background->SaveToFile(filename);
 }
 
-void __fastcall TForm1::SaveMAMELayoutImagesBackgroundFillInPanels()
+void __fastcall TMainForm::SaveMAMELayoutImagesBackgroundFillInPanels()
 {
     SaveMAMELayoutImagesBackgroundFillInPanelsReels();
 }
 
-void __fastcall TForm1::SaveMAMELayoutImagesBackgroundFillInPanelsReels()
+void __fastcall TMainForm::SaveMAMELayoutImagesBackgroundFillInPanelsReels()
 {
     for(int reelIndex = 0; reelIndex < NBR_REELS; reelIndex++)
     {
@@ -2477,7 +2477,7 @@ void __fastcall TForm1::SaveMAMELayoutImagesBackgroundFillInPanelsReels()
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutImagesBackgroundFillInPanelsReel(int reelIndex)
+void __fastcall TMainForm::SaveMAMELayoutImagesBackgroundFillInPanelsReel(int reelIndex)
 {
     if(!SaveMAMELayoutReelHasOverlay(reelIndex))
     {
@@ -2546,7 +2546,7 @@ void __fastcall TForm1::SaveMAMELayoutImagesBackgroundFillInPanelsReel(int reelI
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutImagesLamps()
+void __fastcall TMainForm::SaveMAMELayoutImagesLamps()
 {
     TControl *control;
     for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
@@ -2565,7 +2565,7 @@ void __fastcall TForm1::SaveMAMELayoutImagesLamps()
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutImagesLamp(TControl *control, int controlIndex)
+void __fastcall TMainForm::SaveMAMELayoutImagesLamp(TControl *control, int controlIndex)
 {
     String fullFilename;
     String localFilename;
@@ -2599,7 +2599,7 @@ void __fastcall TForm1::SaveMAMELayoutImagesLamp(TControl *control, int controlI
     mSaveMAMELayoutLampLocalFilename[controlIndex] = localFilename;
 }
 
-void __fastcall TForm1::SaveMAMELayoutImagesLampMask(Graphics::TBitmap *bitmap, String fullFilename)
+void __fastcall TMainForm::SaveMAMELayoutImagesLampMask(Graphics::TBitmap *bitmap, String fullFilename)
 {
     Graphics::TBitmap *mask = new Graphics::TBitmap();
     SaveMAMELayoutCreateMask(bitmap, mask);
@@ -2607,7 +2607,7 @@ void __fastcall TForm1::SaveMAMELayoutImagesLampMask(Graphics::TBitmap *bitmap, 
     delete mask;
 }
 
-void __fastcall TForm1::SaveMAMELayoutImagesReels()
+void __fastcall TMainForm::SaveMAMELayoutImagesReels()
 {
     for(int reelIndex = 0; reelIndex < NBR_REELS; reelIndex++)
     {
@@ -2618,7 +2618,7 @@ void __fastcall TForm1::SaveMAMELayoutImagesReels()
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutImagesReel(int reelIndex)
+void __fastcall TMainForm::SaveMAMELayoutImagesReel(int reelIndex)
 {
     static const int FILENAME_BUFFER_SIZE = 128;
     char filename[FILENAME_BUFFER_SIZE];
@@ -2630,11 +2630,11 @@ void __fastcall TForm1::SaveMAMELayoutImagesReel(int reelIndex)
         {
             bitmap = new Graphics::TBitmap();
             SaveMAMELayoutCreateRotated(
-                Editor->GetSymbol(reelRow, Editor->Reels[reelIndex]), bitmap);
+                ReelEditorForm->GetSymbol(reelRow, ReelEditorForm->Reels[reelIndex]), bitmap);
         }
         else
         {
-            bitmap = Editor->GetSymbol(reelRow, Editor->Reels[reelIndex]);
+            bitmap = ReelEditorForm->GetSymbol(reelRow, ReelEditorForm->Reels[reelIndex]);
         }
         sprintf(filename, "reel_image_%d_%02d.bmp", reelIndex, reelRow);
         bitmap->SaveToFile(
@@ -2643,7 +2643,7 @@ void __fastcall TForm1::SaveMAMELayoutImagesReel(int reelIndex)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXML()
+void __fastcall TMainForm::SaveMAMELayoutXML()
 {
     string filename = ScanDir.c_str();
     filename.append(mSaveMAMELayoutOutputFilepathSlashesPrefixAndSuffix.c_str());
@@ -2659,7 +2659,7 @@ void __fastcall TForm1::SaveMAMELayoutXML()
     xmlWriter.closeAllTags();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLInitialise(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLInitialise(XMLWriter &xmlWriter)
 {
     xmlWriter.addCarriageReturn();
     xmlWriter.addComment("  ****************************************************  ");
@@ -2671,7 +2671,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLInitialise(XMLWriter &xmlWriter)
     xmlWriter.createTag("mamelayout");
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElements(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElements(XMLWriter &xmlWriter)
 {
     SaveMAMELayoutXMLElementBackdrop(xmlWriter);
     SaveMAMELayoutXMLElementLamps(xmlWriter);
@@ -2690,7 +2690,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElements(XMLWriter &xmlWriter)
     SaveMAMELayoutXMLElementLabels(xmlWriter);
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementBackdrop(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementBackdrop(XMLWriter &xmlWriter)
 {
     if(SaveMAMELayoutIsBitmapBlank(MainPanel->Background))
     {
@@ -2741,7 +2741,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementBackdrop(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLamps(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLamps(XMLWriter &xmlWriter)
 {
     if(mSaveMAMELayoutNoGraphics)
     {
@@ -2781,7 +2781,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementLamps(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLamp(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLamp(XMLWriter &xmlWriter,
     String elementName, String filenameOn, String filenameOnMask,
     String filenameOff, String filenameOffMask)
 {
@@ -2804,7 +2804,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementLamp(XMLWriter &xmlWriter,
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLampsNoGraphics(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLampsNoGraphics(XMLWriter &xmlWriter)
 {
     TControl *control;
     for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
@@ -2826,7 +2826,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementLampsNoGraphics(XMLWriter &xmlWr
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLampNoGraphics(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLampNoGraphics(XMLWriter &xmlWriter,
     int controlIndex, bool border)
 {
     String elementName = mSaveMAMELayoutLampLocalFilename[controlIndex];
@@ -2884,7 +2884,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementLampNoGraphics(XMLWriter &xmlWri
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLampNoGraphicsShape(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLampNoGraphicsShape(XMLWriter &xmlWriter,
     int state, int colour, bool rectangle)
 {
     int red     = ((colour >> 0) & 255);
@@ -2914,7 +2914,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementLampNoGraphicsShape(XMLWriter &x
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLampNoGraphicsStrings(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLampNoGraphicsStrings(XMLWriter &xmlWriter,
     int controlIndex)
 {
     TControl *control = MainPanel->Controls[controlIndex];
@@ -2925,7 +2925,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementLampNoGraphicsStrings(XMLWriter 
     SaveMAMELayoutXMLElementString(xmlWriter, text, isRectangle, false);
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementString(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLElementString(XMLWriter &xmlWriter,
     String text, bool rect, bool forceWhite)
 {
     int rowCount = SaveMAMELayoutGetRowCount(text);
@@ -2937,7 +2937,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementString(XMLWriter &xmlWriter,
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementStringRow(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLElementStringRow(XMLWriter &xmlWriter,
     String text, int row, int rowCount, bool rect, bool forceWhite)
 {
 
@@ -2990,7 +2990,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementStringRow(XMLWriter &xmlWriter,
     xmlWriter.closeLastTag();
 }
 
-int __fastcall  TForm1::SaveMAMELayoutGetRowCount(const String &string)
+int __fastcall  TMainForm::SaveMAMELayoutGetRowCount(const String &string)
 {
     int rowCount = 1;
 
@@ -3005,7 +3005,7 @@ int __fastcall  TForm1::SaveMAMELayoutGetRowCount(const String &string)
     return rowCount;
 }
 
-String __fastcall TForm1::SaveMAMELayoutGetRowString(const String &string, const int row)
+String __fastcall TMainForm::SaveMAMELayoutGetRowString(const String &string, const int row)
 {
     int startIndex = 1;
     if(row > 0)
@@ -3054,7 +3054,7 @@ String __fastcall TForm1::SaveMAMELayoutGetRowString(const String &string, const
     return rowString;
 }
 
-void __fastcall TForm1::SaveMAMELayoutReplaceCharacter(
+void __fastcall TMainForm::SaveMAMELayoutReplaceCharacter(
     String &string, const String findCharacter, const String replaceCharacter)
 {
     for(int offset = 1; offset <= string.Length(); offset++)
@@ -3066,7 +3066,7 @@ void __fastcall TForm1::SaveMAMELayoutReplaceCharacter(
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementColourButtons(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementColourButtons(XMLWriter &xmlWriter)
 {
     TControl *control;
     for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
@@ -3083,7 +3083,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementColourButtons(XMLWriter &xmlWrit
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementColourButton(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLElementColourButton(XMLWriter &xmlWriter,
     int controlIndex, bool border)
 {
     TControl *control = MainPanel->Controls[controlIndex];
@@ -3137,7 +3137,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementColourButton(XMLWriter &xmlWrite
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementColourButtonRect(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLElementColourButtonRect(XMLWriter &xmlWriter,
     int state, int colour)
 {
     int red     = ((colour >> 0) & 255);
@@ -3161,7 +3161,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementColourButtonRect(XMLWriter &xmlW
 }
 
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementColourButtonStrings(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLElementColourButtonStrings(XMLWriter &xmlWriter,
         int controlIndex)
 {
     TControl *control = MainPanel->Controls[controlIndex];
@@ -3178,7 +3178,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementColourButtonStrings(XMLWriter &x
 
 
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLabels(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLabels(XMLWriter &xmlWriter)
 {
     TControl *control;
     for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
@@ -3194,7 +3194,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementLabels(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLabel(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLabel(XMLWriter &xmlWriter,
         int controlIndex)
 {
     TControl *control = MainPanel->Controls[controlIndex];
@@ -3236,13 +3236,13 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementLabel(XMLWriter &xmlWriter,
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLabelRect(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLabelRect(XMLWriter &xmlWriter,
     int colour)
 {
 //
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLabelStrings(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLabelStrings(XMLWriter &xmlWriter,
     int controlIndex)
 {
     TControl *control = MainPanel->Controls[controlIndex];
@@ -3257,7 +3257,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementLabelStrings(XMLWriter &xmlWrite
 
 
 
-int __fastcall TForm1::SaveMAMELayoutGetDarkerColour(int brightColour, bool border)
+int __fastcall TMainForm::SaveMAMELayoutGetDarkerColour(int brightColour, bool border)
 {
     int red     = ((brightColour >> 0) & 255);
     int green   = ((brightColour >> 8) & 255);
@@ -3283,7 +3283,7 @@ int __fastcall TForm1::SaveMAMELayoutGetDarkerColour(int brightColour, bool bord
 }
 
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBackground(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementReelsNoGraphicsBackground(XMLWriter &xmlWriter)
 {
     if(!mSaveMAMELayoutNoGraphics)
     {
@@ -3304,7 +3304,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBackground(XMLWri
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookup()
+void __fastcall TMainForm::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookup()
 {
     if(!mSaveMAMELayoutNoGraphics)
     {
@@ -3316,7 +3316,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookup()
     SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupStripUnderscores();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupReadFiles()
+void __fastcall TMainForm::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupReadFiles()
 {
     static const String LOOKUP_PATH =
         ScanDir + "\\_SystemFiles\\_ReelImageNameLookup\\" + mSaveMAMELayoutOutputFilepath;
@@ -3342,7 +3342,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupReadFi
     FindClose(searchRec);
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupReplaceChars()
+void __fastcall TMainForm::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupReplaceChars()
 {
     for(int lookupIndex = 0; lookupIndex < mSaveMAMELayoutReelLookupFileCount; lookupIndex++)
     {
@@ -3351,7 +3351,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupReplac
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupStripUnderscores()
+void __fastcall TMainForm::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupStripUnderscores()
 {
     int underscorePosition;
     for(int lookupIndex = 0; lookupIndex < mSaveMAMELayoutReelLookupFileCount; lookupIndex++)
@@ -3364,7 +3364,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookupStripU
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementReels(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementReels(XMLWriter &xmlWriter)
 {
     SaveMAMELayoutXMLElementReelsNoGraphicsBackground(xmlWriter);
     SaveMAMELayoutXMLElementReelsNoGraphicsBuildLookup();
@@ -3377,7 +3377,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementReels(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementReel(XMLWriter &xmlWriter, int reelIndex)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementReel(XMLWriter &xmlWriter, int reelIndex)
 {
     xmlWriter.addAttribute("defstate", "0");
     String elementName = "reel" + IntToStr(reelIndex);
@@ -3432,7 +3432,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementReel(XMLWriter &xmlWriter, int r
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementReelGetSymbolListEntry(
+void __fastcall TMainForm::SaveMAMELayoutXMLElementReelGetSymbolListEntry(
     int reelIndex, int reelRow, char *symbolEntry)
 {
     if(mSaveMAMELayoutNoGraphics)
@@ -3447,24 +3447,24 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementReelGetSymbolListEntry(
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementReelGetSymbolListEntryGraphics(
+void __fastcall TMainForm::SaveMAMELayoutXMLElementReelGetSymbolListEntryGraphics(
     int reelIndex, int reelRow, char *symbolEntry)
 {
     sprintf(symbolEntry, "reel_image_%d_%02d:reel_image_%d_%02d.png",
         reelIndex, reelRow, reelIndex, reelRow);
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementReelGetSymbolListEntryNoGraphics(
+void __fastcall TMainForm::SaveMAMELayoutXMLElementReelGetSymbolListEntryNoGraphics(
     int reelIndex, int reelRow, char *symbolEntry)
 {
     int lookupIndex = SaveMAMELayoutXMLElementReelGetSymbolListIndex(reelIndex, reelRow);
     sprintf(symbolEntry, mSaveMAMELayoutReelLookupName[lookupIndex].c_str());
 }
 
-int __fastcall TForm1::SaveMAMELayoutXMLElementReelGetSymbolListIndex(
+int __fastcall TMainForm::SaveMAMELayoutXMLElementReelGetSymbolListIndex(
     int reelIndex, int reelRow)
 {
-    Graphics::TBitmap *sourceBitmap = Editor->GetSymbol(reelRow, Editor->Reels[reelIndex]);
+    Graphics::TBitmap *sourceBitmap = ReelEditorForm->GetSymbol(reelRow, ReelEditorForm->Reels[reelIndex]);
     Graphics::TBitmap *lookupBitmap;
     int lookupIndex;
     for(lookupIndex = 0; lookupIndex < mSaveMAMELayoutReelLookupFileCount; lookupIndex++)
@@ -3479,7 +3479,7 @@ int __fastcall TForm1::SaveMAMELayoutXMLElementReelGetSymbolListIndex(
     return lookupIndex;
 }
 
-bool __fastcall TForm1::SaveMAMELayoutIsBitmapMatching(
+bool __fastcall TMainForm::SaveMAMELayoutIsBitmapMatching(
     Graphics::TBitmap *bitmap1, Graphics::TBitmap *bitmap2)
 {
     int width = bitmap1->Width;
@@ -3505,7 +3505,7 @@ bool __fastcall TForm1::SaveMAMELayoutIsBitmapMatching(
 }
 
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLEDLamps(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLEDLamps(XMLWriter &xmlWriter)
 {
     if(mSaveMAMELayoutNoGraphics)
     {
@@ -3524,7 +3524,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementLEDLamps(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLEDLamp(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLEDLamp(XMLWriter &xmlWriter,
         String elementName, int imageState, String imageFile)
 {
     xmlWriter.addAttribute("defstate", "0");
@@ -3540,7 +3540,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementLEDLamp(XMLWriter &xmlWriter,
 }
 
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLEDLampsNoGraphics(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLEDLampsNoGraphics(XMLWriter &xmlWriter)
 {
     if(!mSaveMAMELayoutNoGraphics)
     {
@@ -3617,7 +3617,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementLEDLampsNoGraphics(XMLWriter &xm
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementLEDDigit(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementLEDDigit(XMLWriter &xmlWriter)
 {
     xmlWriter.addAttribute("name", "led_digit");
     xmlWriter.createTag("element");
@@ -3635,7 +3635,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementLEDDigit(XMLWriter &xmlWriter)
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementAlphas(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementAlphas(XMLWriter &xmlWriter)
 {
     TControl *control;
     int vfdIndex = 0;
@@ -3674,7 +3674,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementAlphas(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementDMD(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementDMD(XMLWriter &xmlWriter)
 {
     TControl *control;
     for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
@@ -3705,7 +3705,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementDMD(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementAlphasBackground(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementAlphasBackground(XMLWriter &xmlWriter)
 {
     TControl *control;
     int vfdIndex = 0;
@@ -3735,7 +3735,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementAlphasBackground(XMLWriter &xmlW
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementDMDBackground(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementDMDBackground(XMLWriter &xmlWriter)
 {
     TControl *control;
     for(int controlIndex = 0; controlIndex < MainPanel->ControlCount; controlIndex++ )
@@ -3762,7 +3762,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementDMDBackground(XMLWriter &xmlWrit
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementReelLamp(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementReelLamp(XMLWriter &xmlWriter)
 {
     if(mSaveMAMELayoutNoGraphics)
     {
@@ -3797,7 +3797,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementReelLamp(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementReelLampNoGraphicsLayers(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLElementReelLampNoGraphicsLayers(XMLWriter &xmlWriter)
 {
     if(!mSaveMAMELayoutNoGraphics)
     {
@@ -3811,7 +3811,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementReelLampNoGraphicsLayers(XMLWrit
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLElementReelLampNoGraphicsLayer(
+void __fastcall TMainForm::SaveMAMELayoutXMLElementReelLampNoGraphicsLayer(
     XMLWriter &xmlWriter, int layer)
 {
     String elementName = "reel_lamp_layer_" + IntToStr(layer);
@@ -3850,7 +3850,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLElementReelLampNoGraphicsLayer(
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLView(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLView(XMLWriter &xmlWriter)
 {
     xmlWriter.addCarriageReturn();
     xmlWriter.addAttribute("name", "AWP Simulated Video");
@@ -3872,7 +3872,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLView(XMLWriter &xmlWriter)
     SaveMAMELayoutXMLViewLabels(xmlWriter);
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewBackdrop(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLViewBackdrop(XMLWriter &xmlWriter)
 {
     int width;
     int height;
@@ -3900,7 +3900,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewBackdrop(XMLWriter &xmlWriter)
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewLamps(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLViewLamps(XMLWriter &xmlWriter)
 {
     TControl *control;
     int controlTag;
@@ -3989,7 +3989,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewLamps(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewLamp(
+void __fastcall TMainForm::SaveMAMELayoutXMLViewLamp(
     XMLWriter &xmlWriter, String backdropName, String backdropElementName,
     bool inputCoin, String &inputCoinMaskText, String &inputCoinTagText,
     bool inputButton, String &inputButtonMaskText, String &inputButtonTagText,
@@ -4023,7 +4023,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewLamp(
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewColourButtons(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLViewColourButtons(XMLWriter &xmlWriter)
 {
     TControl *control;
     int controlTag;
@@ -4086,7 +4086,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewColourButtons(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewColourButton(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLViewColourButton(XMLWriter &xmlWriter,
     String backdropName, String backdropElementName,
     String &inputButtonMaskText, String &inputButtonTagText,
     int x,
@@ -4112,7 +4112,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewColourButton(XMLWriter &xmlWriter,
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewLabels(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLViewLabels(XMLWriter &xmlWriter)
 {
     TControl *control;
     String backdropName;
@@ -4145,7 +4145,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewLabels(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewLabel(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLViewLabel(XMLWriter &xmlWriter,
         String backdropName, String backdropElementName,
         int x,
         int y,
@@ -4169,7 +4169,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewLabel(XMLWriter &xmlWriter,
 
 
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewReelNoGraphicsBackground(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLViewReelNoGraphicsBackground(XMLWriter &xmlWriter,
     int x, int y, int width, int height)
 {
     if(!mSaveMAMELayoutNoGraphics)
@@ -4190,7 +4190,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewReelNoGraphicsBackground(XMLWriter 
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewReels(
+void __fastcall TMainForm::SaveMAMELayoutXMLViewReels(
     XMLWriter &xmlWriter, bool behindBackdrop)
 {
     if(mSaveMAMELayoutNoGraphics && behindBackdrop)
@@ -4216,7 +4216,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewReels(
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewReel(XMLWriter &xmlWriter, int reelIndex)
+void __fastcall TMainForm::SaveMAMELayoutXMLViewReel(XMLWriter &xmlWriter, int reelIndex)
 {
     String backdropElement = "reel" + IntToStr(reelIndex);
     String backdropName = "sreel" + IntToStr(reelIndex + 1);
@@ -4259,7 +4259,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewReel(XMLWriter &xmlWriter, int reel
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewReelLamps(
+void __fastcall TMainForm::SaveMAMELayoutXMLViewReelLamps(
     XMLWriter &xmlWriter, int reelIndex)
 {
     if(!SaveMAMELayoutReelHasLamps(reelIndex))
@@ -4285,7 +4285,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewReelLamps(
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewReelLamp(
+void __fastcall TMainForm::SaveMAMELayoutXMLViewReelLamp(
     XMLWriter &xmlWriter, int reelIndex, int lampIndex, int lampNumber)
 {
     int reelX = Reels[reelIndex]->Left;
@@ -4319,7 +4319,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewReelLamp(
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewReelLampNoGraphics(
+void __fastcall TMainForm::SaveMAMELayoutXMLViewReelLampNoGraphics(
     XMLWriter &xmlWriter, int reelIndex, int lampIndex, int lampNumber)
 {
     int reelX = Reels[reelIndex]->Left;
@@ -4356,7 +4356,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewReelLampNoGraphics(
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewReelLampNoGraphicsLayer(
+void __fastcall TMainForm::SaveMAMELayoutXMLViewReelLampNoGraphicsLayer(
     XMLWriter &xmlWriter, String backdropName, String elementName,
     float x, float y, float width, float height)
 {
@@ -4375,7 +4375,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewReelLampNoGraphicsLayer(
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewLEDLamps(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLViewLEDLamps(XMLWriter &xmlWriter)
 {
     TControl *control;
     int lampIndexArray[SAVE_MAME_LAYOUT_LED_SEGMENT_COUNT];
@@ -4422,7 +4422,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewLEDLamps(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewLEDLamp(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLViewLEDLamp(XMLWriter &xmlWriter,
         int *lampIndexArray, int x, int y, int width, int height)
 {
     SaveMAMELayoutXMLViewLEDLampData(xmlWriter,
@@ -4438,7 +4438,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewLEDLamp(XMLWriter &xmlWriter,
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewLEDLampData(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLViewLEDLampData(XMLWriter &xmlWriter,
     String backdropName, String backdropElement,
     int x, int y, int width, int height)
 {
@@ -4458,7 +4458,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewLEDLampData(XMLWriter &xmlWriter,
 
 
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewLEDLampNoGraphics(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLViewLEDLampNoGraphics(XMLWriter &xmlWriter,
         int *lampIndexArray, int x, int y, int width, int height)
 {
     static const float SEGMENT_WIDTH = 7;
@@ -4526,7 +4526,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewLEDLampNoGraphics(XMLWriter &xmlWri
 
 
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewLEDDigits(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLViewLEDDigits(XMLWriter &xmlWriter)
 {
     TControl *control;
     int x;
@@ -4563,7 +4563,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewLEDDigits(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewLEDDigit(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLViewLEDDigit(XMLWriter &xmlWriter,
         int digitIndex, int x, int y, int width, int height)
 {
     xmlWriter.addAttribute("state", "0");
@@ -4582,7 +4582,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewLEDDigit(XMLWriter &xmlWriter,
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewAlphasBackground(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLViewAlphasBackground(XMLWriter &xmlWriter)
 {
     TControl *control;
     int x;
@@ -4615,7 +4615,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewAlphasBackground(XMLWriter &xmlWrit
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewAlphas(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLViewAlphas(XMLWriter &xmlWriter)
 {
     TControl *control;
     int alphaIndex = 0;
@@ -4640,7 +4640,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewAlphas(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewAlpha(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLViewAlpha(XMLWriter &xmlWriter,
     int alphaIndex, int x, int y, float xSpacing, int height)
 {
     int writeCell;
@@ -4673,7 +4673,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewAlpha(XMLWriter &xmlWriter,
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewDMDsBackground(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLViewDMDsBackground(XMLWriter &xmlWriter)
 {
     TControl *control;
     int x;
@@ -4706,7 +4706,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewDMDsBackground(XMLWriter &xmlWriter
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewDMDs(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLViewDMDs(XMLWriter &xmlWriter)
 {
     int x;
     int y;
@@ -4733,7 +4733,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewDMDs(XMLWriter &xmlWriter)
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLViewDMD(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLViewDMD(XMLWriter &xmlWriter,
     int x, int y, int width, int height, int size)
 {
      // Not sure if this is a MAME bug?  Would have expected 64x20.
@@ -4751,7 +4751,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewDMD(XMLWriter &xmlWriter,
     }
 }
  
-void __fastcall TForm1::SaveMAMELayoutXMLViewDMDDot(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLViewDMDDot(XMLWriter &xmlWriter,
     int pixelOffset, int x, int y, int size)
 {
     xmlWriter.addAttribute("state", "0");
@@ -4774,7 +4774,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLViewDMDDot(XMLWriter &xmlWriter,
 
 
 
-void __fastcall TForm1::SaveMAMELayoutXMLConfig()
+void __fastcall TMainForm::SaveMAMELayoutXMLConfig()
 {
 // TODO all with the updated paths for the overall layout pack
     string filename = ScanDir.c_str();
@@ -4789,7 +4789,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLConfig()
     SaveMAMELayoutXMLConfigFinalise(xmlWriter);
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLConfigInitialise(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLConfigInitialise(XMLWriter &xmlWriter)
 {
     xmlWriter.addCarriageReturn();
     xmlWriter.addComment("  ****************************************************  ");
@@ -4803,7 +4803,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLConfigInitialise(XMLWriter &xmlWriter)
     xmlWriter.createTag("system");
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLConfigKeys(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLConfigKeys(XMLWriter &xmlWriter)
 {
     xmlWriter.createTag("input");
 
@@ -4829,7 +4829,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLConfigKeys(XMLWriter &xmlWriter)
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLConfigStandardSystemKeys(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLConfigStandardSystemKeys(XMLWriter &xmlWriter)
 {
     switch(mSaveMAMELayoutSystemType)
     {
@@ -4874,7 +4874,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLConfigStandardSystemKeys(XMLWriter &xml
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLConfigUnmapRemainingButtons(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLConfigUnmapRemainingButtons(XMLWriter &xmlWriter)
 {
     bool *shouldUnmapButton;
 
@@ -4989,7 +4989,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLConfigUnmapRemainingButtons(XMLWriter &
 
 
 
-void __fastcall TForm1::SaveMAMELayoutXMLConfigKey(XMLWriter &xmlWriter, int controlIndex)
+void __fastcall TMainForm::SaveMAMELayoutXMLConfigKey(XMLWriter &xmlWriter, int controlIndex)
 {
     int buttonNumber = mSaveMAMELayoutButtonNumbers[controlIndex];
     TControl *control = MainPanel->Controls[controlIndex];
@@ -5020,7 +5020,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLConfigKey(XMLWriter &xmlWriter, int con
         inputMAMETypeText.c_str(), inputMaskText.c_str(), inputMAMEKeycodeText.c_str());
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLConfigKey(XMLWriter &xmlWriter,
+void __fastcall TMainForm::SaveMAMELayoutXMLConfigKey(XMLWriter &xmlWriter,
     char *tag, char *type, char *mask, char *mameKeycode)
 {
     xmlWriter.addAttribute("defvalue", "0");
@@ -5039,12 +5039,12 @@ void __fastcall TForm1::SaveMAMELayoutXMLConfigKey(XMLWriter &xmlWriter,
     xmlWriter.closeLastTag();
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLConfigDIPSwitches(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLConfigDIPSwitches(XMLWriter &xmlWriter)
 {
 //
 }
 
-void __fastcall TForm1::SaveMAMELayoutXMLConfigFinalise(XMLWriter &xmlWriter)
+void __fastcall TMainForm::SaveMAMELayoutXMLConfigFinalise(XMLWriter &xmlWriter)
 {
     xmlWriter.closeLastTag();
     xmlWriter.closeLastTag();
@@ -5058,7 +5058,7 @@ void __fastcall TForm1::SaveMAMELayoutXMLConfigFinalise(XMLWriter &xmlWriter)
 
 
 
-bool __fastcall TForm1::SaveMAMELayoutIsReel(int reelIndex)
+bool __fastcall TMainForm::SaveMAMELayoutIsReel(int reelIndex)
 {
     return
     (
@@ -5072,28 +5072,28 @@ bool __fastcall TForm1::SaveMAMELayoutIsReel(int reelIndex)
     );
 }
 
-bool __fastcall TForm1::SaveMAMELayoutReelIsReel(int reelIndex)
+bool __fastcall TMainForm::SaveMAMELayoutReelIsReel(int reelIndex)
 {
     return (Reels[reelIndex] && Reels[reelIndex]->ClassNameIs("TReel"));
 }
 
-bool __fastcall TForm1::SaveMAMELayoutReelIsFancyReel(int reelIndex)
+bool __fastcall TMainForm::SaveMAMELayoutReelIsFancyReel(int reelIndex)
 {
     return (Reels[reelIndex] && Reels[reelIndex]->ClassNameIs("TFancyReel"));
 }
 
-bool __fastcall TForm1::SaveMAMELayoutReelIsDiscReel(int reelIndex)
+bool __fastcall TMainForm::SaveMAMELayoutReelIsDiscReel(int reelIndex)
 {
     return (Reels[reelIndex] && Reels[reelIndex]->ClassNameIs("TDiscReel"));
 }
 
-bool __fastcall TForm1::SaveMAMELayoutReelIsBandReel(int reelIndex)
+bool __fastcall TMainForm::SaveMAMELayoutReelIsBandReel(int reelIndex)
 {
     return (Reels[reelIndex] && Reels[reelIndex]->ClassNameIs("TBandReel"));
 }
 
 
-bool __fastcall TForm1::SaveMAMELayoutReelHasOverlay(int reelIndex)
+bool __fastcall TMainForm::SaveMAMELayoutReelHasOverlay(int reelIndex)
 {
     if(SaveMAMELayoutReelIsReel(reelIndex))
     {
@@ -5114,7 +5114,7 @@ bool __fastcall TForm1::SaveMAMELayoutReelHasOverlay(int reelIndex)
     return false; // shouldn't get here
 }
 
-bool __fastcall TForm1::SaveMAMELayoutReelHasOverlayReel(int reelIndex)
+bool __fastcall TMainForm::SaveMAMELayoutReelHasOverlayReel(int reelIndex)
 {
     // it's hard to determine this for TReel reels...
     if(!((TReel *)Reels[reelIndex])->Overlay)
@@ -5150,7 +5150,7 @@ bool __fastcall TForm1::SaveMAMELayoutReelHasOverlayReel(int reelIndex)
     return isEnoughTransparentPixels;
 }
 
-bool __fastcall TForm1::SaveMAMELayoutReelHasLamps(int reelIndex)
+bool __fastcall TMainForm::SaveMAMELayoutReelHasLamps(int reelIndex)
 {
     if(SaveMAMELayoutReelIsReel(reelIndex))
     {
@@ -5171,7 +5171,7 @@ bool __fastcall TForm1::SaveMAMELayoutReelHasLamps(int reelIndex)
     return false; // shouldn't get here
 }
 
-bool __fastcall TForm1::SaveMAMELayoutReelHasCustomLamps(int reelIndex)
+bool __fastcall TMainForm::SaveMAMELayoutReelHasCustomLamps(int reelIndex)
 {
     if(SaveMAMELayoutReelIsReel(reelIndex))
     {
@@ -5193,7 +5193,7 @@ bool __fastcall TForm1::SaveMAMELayoutReelHasCustomLamps(int reelIndex)
     return false; // shouldn't get here
 }
 
-int __fastcall TForm1::SaveMAMELayoutGetReelLampNumber(int reelIndex, int lampIndex)
+int __fastcall TMainForm::SaveMAMELayoutGetReelLampNumber(int reelIndex, int lampIndex)
 {
 // TODO will ultimately want to check if custom, otherwise lookup standard
 // indexes - seems to be Scorpion1 and MPU4 that do this standard lamp number system
@@ -5228,7 +5228,7 @@ int __fastcall TForm1::SaveMAMELayoutGetReelLampNumber(int reelIndex, int lampIn
     }
 }
 
-int __fastcall TForm1::SaveMAMELayoutGetReelLampNumberFromMFMEValues
+int __fastcall TMainForm::SaveMAMELayoutGetReelLampNumberFromMFMEValues
     (int reelIndex, int lampIndex)
 {
     if(SaveMAMELayoutReelIsReel(reelIndex))
@@ -5250,7 +5250,7 @@ int __fastcall TForm1::SaveMAMELayoutGetReelLampNumberFromMFMEValues
     return 0; // shouldn't get here
 }
 
-int __fastcall TForm1::SaveMAMELayoutGetReelLampNumberScorpion1
+int __fastcall TMainForm::SaveMAMELayoutGetReelLampNumberScorpion1
     (int reelIndex, int lampIndex)
 {
 // TODO consts for the 5 and 3
@@ -5266,7 +5266,7 @@ int __fastcall TForm1::SaveMAMELayoutGetReelLampNumberScorpion1
     return LAMP_NUMBERS[reelIndex][lampIndex];
 }
 
-int __fastcall TForm1::SaveMAMELayoutGetReelLampNumberMPU4
+int __fastcall TMainForm::SaveMAMELayoutGetReelLampNumberMPU4
     (int reelIndex, int lampIndex)
 {
 // TODO consts for the 5 and 3
@@ -5282,7 +5282,7 @@ int __fastcall TForm1::SaveMAMELayoutGetReelLampNumberMPU4
     return LAMP_NUMBERS[reelIndex][lampIndex];
 }
  
-bool __fastcall TForm1::SaveMAMELayoutReelIsHorizontal(int reelIndex)
+bool __fastcall TMainForm::SaveMAMELayoutReelIsHorizontal(int reelIndex)
 {
     if(SaveMAMELayoutReelIsReel(reelIndex))
     {
@@ -5304,7 +5304,7 @@ bool __fastcall TForm1::SaveMAMELayoutReelIsHorizontal(int reelIndex)
 
 }
 
-bool __fastcall TForm1::SaveMAMELayoutReelIsReversed(int reelIndex)
+bool __fastcall TMainForm::SaveMAMELayoutReelIsReversed(int reelIndex)
 {
     if(SaveMAMELayoutReelIsReel(reelIndex))
     {
@@ -5325,7 +5325,7 @@ bool __fastcall TForm1::SaveMAMELayoutReelIsReversed(int reelIndex)
     return false; // shouldn't get here
 }
 
-bool __fastcall TForm1::SaveMAMELayoutReelIsReversedForMAME(int reelIndex)
+bool __fastcall TMainForm::SaveMAMELayoutReelIsReversedForMAME(int reelIndex)
 {
     bool reversed = SaveMAMELayoutReelIsReversed(reelIndex);
     switch(mSaveMAMELayoutSystemType)
@@ -5352,7 +5352,7 @@ bool __fastcall TForm1::SaveMAMELayoutReelIsReversedForMAME(int reelIndex)
     }
 }
 
-int __fastcall TForm1::SaveMAMELayoutGetReelOffset(int reelIndex)
+int __fastcall TMainForm::SaveMAMELayoutGetReelOffset(int reelIndex)
 {
     if(SaveMAMELayoutReelIsReel(reelIndex))
     {
@@ -5372,13 +5372,13 @@ int __fastcall TForm1::SaveMAMELayoutGetReelOffset(int reelIndex)
     }
     return 0; // shouldn't get here
 }
-int __fastcall TForm1::SaveMAMELayoutGetReelRowCount(int reelIndex)
+int __fastcall TMainForm::SaveMAMELayoutGetReelRowCount(int reelIndex)
 {
     int reelRow;
     Graphics::TBitmap *bitmap;
     for(reelRow = 0; reelRow < NBR_STOPS; reelRow++)
     {
-        bitmap = Editor->GetSymbol(reelRow, Editor->Reels[reelIndex]);
+        bitmap = ReelEditorForm->GetSymbol(reelRow, ReelEditorForm->Reels[reelIndex]);
         if(SaveMAMELayoutIsBitmapBlank(bitmap))
         {
             delete bitmap;
@@ -5389,7 +5389,7 @@ int __fastcall TForm1::SaveMAMELayoutGetReelRowCount(int reelIndex)
     return reelRow;
 }
 
-bool __fastcall TForm1::SaveMAMELayoutIsBitmapBlank(Graphics::TBitmap *bitmap)
+bool __fastcall TMainForm::SaveMAMELayoutIsBitmapBlank(Graphics::TBitmap *bitmap)
 {
     static const int BLANK_PIXEL = 16777215;
     int width = bitmap->Width;
@@ -5409,7 +5409,7 @@ bool __fastcall TForm1::SaveMAMELayoutIsBitmapBlank(Graphics::TBitmap *bitmap)
     return true;
 }
 
-int __fastcall TForm1::SaveMAMELayoutGetVisibleSymbolCount(int reelIndex)
+int __fastcall TMainForm::SaveMAMELayoutGetVisibleSymbolCount(int reelIndex)
 {
     const static float NUMBER_REEL_MAXIMUM_HEIGHT_WIDTH_RATIO_12_STOPS = 1.30f; // usu. Number
     const static float NUMBER_REEL_MAXIMUM_HEIGHT_WIDTH_RATIO_16_STOPS = 1.04f; // usu. Main
@@ -5455,7 +5455,7 @@ int __fastcall TForm1::SaveMAMELayoutGetVisibleSymbolCount(int reelIndex)
     }
 }
 
-int __fastcall TForm1::SaveMAMELayoutGetStateOffset(int reelIndex)
+int __fastcall TMainForm::SaveMAMELayoutGetStateOffset(int reelIndex)
 {
     static const float MAME_REEL_SIZE = 65536;
     static const int REEL_STEP_COUNT = 96;
@@ -5518,7 +5518,7 @@ int __fastcall TForm1::SaveMAMELayoutGetStateOffset(int reelIndex)
     return stateOffset;
 }
    
-void __fastcall TForm1::SaveMAMELayoutCreateMask(
+void __fastcall TMainForm::SaveMAMELayoutCreateMask(
     Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *maskBitmap)
 {
     maskBitmap->Width = sourceBitmap->Width;
@@ -5543,7 +5543,7 @@ void __fastcall TForm1::SaveMAMELayoutCreateMask(
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutCreateRotated(
+void __fastcall TMainForm::SaveMAMELayoutCreateRotated(
     Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *rotatedBitmap)
 {
     rotatedBitmap->Width = sourceBitmap->Height;
@@ -5563,7 +5563,7 @@ void __fastcall TForm1::SaveMAMELayoutCreateRotated(
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutFixTransparentPixels(
+void __fastcall TMainForm::SaveMAMELayoutFixTransparentPixels(
     Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *targetBitmap)
 {
     static const int BLANK_PIXEL = 0;
@@ -5592,7 +5592,7 @@ void __fastcall TForm1::SaveMAMELayoutFixTransparentPixels(
     delete maskBitmap;
 }
 
-void __fastcall TForm1::SaveMAMELayoutFixTransparentPixel(
+void __fastcall TMainForm::SaveMAMELayoutFixTransparentPixel(
     Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *maskBitmap, Graphics::TBitmap *targetBitmap,
     const int &x, const int &y)
 {
@@ -5630,7 +5630,7 @@ void __fastcall TForm1::SaveMAMELayoutFixTransparentPixel(
 	}
 }
 
-void __fastcall TForm1::SaveMAMELayoutFixTransparentPixelTestValidPixel(
+void __fastcall TMainForm::SaveMAMELayoutFixTransparentPixelTestValidPixel(
     Graphics::TBitmap *sourceBitmap, Graphics::TBitmap *maskBitmap,
     const int &x, const int &y, int &validPixelCount,
     int &validPixelsRedTotal, int &validPixelsGreenTotal, int &validPixelsBlueTotal)
@@ -5654,7 +5654,7 @@ void __fastcall TForm1::SaveMAMELayoutFixTransparentPixelTestValidPixel(
 	}
 }
 
-void __fastcall TForm1::SaveMAMELayoutFixTransparentPixelIncludeInAverage(
+void __fastcall TMainForm::SaveMAMELayoutFixTransparentPixelIncludeInAverage(
     Graphics::TBitmap *sourceBitmap, const int &x, const int &y,
 	int &validPixelsRedTotal, int &validPixelsGreenTotal, int &validPixelsBlueTotal)
 {
@@ -5664,7 +5664,7 @@ void __fastcall TForm1::SaveMAMELayoutFixTransparentPixelIncludeInAverage(
 	validPixelsBlueTotal += ((sourceColour >> 16) & 255);
 }
           
-void __fastcall TForm1::SaveMAMELayoutGetCoinInputMaskText(int coinNumber, String &textBuffer)
+void __fastcall TMainForm::SaveMAMELayoutGetCoinInputMaskText(int coinNumber, String &textBuffer)
 {
     String STRING_MASK[8] =
     {
@@ -5714,7 +5714,7 @@ void __fastcall TForm1::SaveMAMELayoutGetCoinInputMaskText(int coinNumber, Strin
     textBuffer = STRING_MASK[coinNumber];
 }
 
-void __fastcall TForm1::SaveMAMELayoutGetCoinInputTagText(int coinNumber, String &textBuffer)
+void __fastcall TMainForm::SaveMAMELayoutGetCoinInputTagText(int coinNumber, String &textBuffer)
 {
     switch(mSaveMAMELayoutSystemType)
     {
@@ -5749,7 +5749,7 @@ void __fastcall TForm1::SaveMAMELayoutGetCoinInputTagText(int coinNumber, String
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutGetButtonInputMaskText(int buttonNumber, String &textBuffer)
+void __fastcall TMainForm::SaveMAMELayoutGetButtonInputMaskText(int buttonNumber, String &textBuffer)
 {
     int inputMaskIndex = buttonNumber % 8;
     String STRING_MASK[8] =
@@ -5766,7 +5766,7 @@ void __fastcall TForm1::SaveMAMELayoutGetButtonInputMaskText(int buttonNumber, S
     textBuffer = STRING_MASK[inputMaskIndex];
 }
 
-void __fastcall TForm1::SaveMAMELayoutGetButtonInputTagText(int buttonNumber, String &textBuffer)
+void __fastcall TMainForm::SaveMAMELayoutGetButtonInputTagText(int buttonNumber, String &textBuffer)
 {
     int inputTagIndex = buttonNumber / 8;
     String STRING_TAG_BFM_SCORPION_1_2[8] =
@@ -5845,7 +5845,7 @@ void __fastcall TForm1::SaveMAMELayoutGetButtonInputTagText(int buttonNumber, St
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutGetButtonInputMAMETypeText(int buttonNumber, String &textBuffer)
+void __fastcall TMainForm::SaveMAMELayoutGetButtonInputMAMETypeText(int buttonNumber, String &textBuffer)
 {
     // TODO Scorpion 1, 2, 4... (maybe split out to one function per architecture?
 
@@ -6087,7 +6087,7 @@ void __fastcall TForm1::SaveMAMELayoutGetButtonInputMAMETypeText(int buttonNumbe
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutGetButtonInputMAMEKeycodeText(int shortcutASCII,
+void __fastcall TMainForm::SaveMAMELayoutGetButtonInputMAMEKeycodeText(int shortcutASCII,
     String &textBuffer)
 {
     // These values from 'Button Input - lookup table approach.xlsx'
@@ -6354,7 +6354,7 @@ void __fastcall TForm1::SaveMAMELayoutGetButtonInputMAMEKeycodeText(int shortcut
     textBuffer = STRING_MAME_KEYCODE[shortcutASCII];
 }
 
-void __fastcall TForm1::SaveMAMELayoutCorrectMPU4ButtonNumber(int &buttonNumber)
+void __fastcall TMainForm::SaveMAMELayoutCorrectMPU4ButtonNumber(int &buttonNumber)
 {
     if(buttonNumber >= 44 && buttonNumber <= 47)
     {
@@ -6362,14 +6362,14 @@ void __fastcall TForm1::SaveMAMELayoutCorrectMPU4ButtonNumber(int &buttonNumber)
     }
 }
 
-bool __fastcall TForm1::SaveMAMELayoutIsVfdReversed()
+bool __fastcall TMainForm::SaveMAMELayoutIsVfdReversed()
 {
     // This may not be true for all techs, more testing required
     return SaveMAMELayoutIsVfd16Segment();
 }
 
 // TODO may end up having this populate a String instead so can cover all vfd types
-bool __fastcall TForm1::SaveMAMELayoutIsVfd16Segment()
+bool __fastcall TMainForm::SaveMAMELayoutIsVfd16Segment()
 {
     switch(mSaveMAMELayoutSystemType)
     {
@@ -6395,7 +6395,7 @@ bool __fastcall TForm1::SaveMAMELayoutIsVfd16Segment()
     }
 }
 
-void __fastcall TForm1::SaveMAMELayoutFillRect(Graphics::TBitmap *bitmap,
+void __fastcall TMainForm::SaveMAMELayoutFillRect(Graphics::TBitmap *bitmap,
     const int &x, const int &y, const int &width, const int &height,
     const int &colour)
 {
@@ -6408,7 +6408,7 @@ void __fastcall TForm1::SaveMAMELayoutFillRect(Graphics::TBitmap *bitmap,
     }
 }
 
-bool __fastcall TForm1::SaveMAMELayoutIsControlOutOfBounds(TControl *control)
+bool __fastcall TMainForm::SaveMAMELayoutIsControlOutOfBounds(TControl *control)
 {
     return
     (
@@ -6434,7 +6434,7 @@ bool __fastcall TForm1::SaveMAMELayoutIsControlOutOfBounds(TControl *control)
 
 /*
 
-bool __fastcall TForm1::SaveMAMELayoutIsAnyReelAreaTransparent()
+bool __fastcall TMainForm::SaveMAMELayoutIsAnyReelAreaTransparent()
 {
     // TOIMPROVE there may be layouts where only some reels are positioned
     // behind the background image, in which case I would lose those reels
@@ -6457,7 +6457,7 @@ bool __fastcall TForm1::SaveMAMELayoutIsAnyReelAreaTransparent()
     return anyReelAreaTransparent;
 }
 
-bool __fastcall TForm1::SaveMAMELayoutIsAnyReelAreaTransparent(
+bool __fastcall TMainForm::SaveMAMELayoutIsAnyReelAreaTransparent(
     int reelIndex, Graphics::TBitmap *backgroundMask)
 {
     static const int TRANSPARENT_COLOUR = 16777215;
@@ -6497,7 +6497,7 @@ bool __fastcall TForm1::SaveMAMELayoutIsAnyReelAreaTransparent(
 
 
 
-void __fastcall TForm1::ExportLampsClick(TObject *Sender)
+void __fastcall TMainForm::ExportLampsClick(TObject *Sender)
 {
 int count;
 TControl *ptr;
@@ -6532,7 +6532,7 @@ int number;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::ImportLampsClick(TObject *Sender)
+void __fastcall TMainForm::ImportLampsClick(TObject *Sender)
 {
 int count, nbr_images;
 String bmp_file;
@@ -6576,7 +6576,7 @@ Graphics::TBitmap *bgrnd_ptr;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::SpaceAlign(bool type, bool positive)
+void __fastcall TMainForm::SpaceAlign(bool type, bool positive)
 {
 struct Points *pptr;
 int left;
@@ -6649,38 +6649,38 @@ int spacing;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::SpacingClick(TObject *Sender)
+void __fastcall TMainForm::SpacingClick(TObject *Sender)
 {
   ((TMenuItem *)Sender)->Checked = true;  
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::BottomTopClick(TObject *Sender)
+void __fastcall TMainForm::BottomTopClick(TObject *Sender)
 {
   SpaceAlign(1, false);
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LeftRightClick(TObject *Sender)
+void __fastcall TMainForm::LeftRightClick(TObject *Sender)
 {
   SpaceAlign(0, true);
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::TopBottomClick(TObject *Sender)
+void __fastcall TMainForm::TopBottomClick(TObject *Sender)
 {
   SpaceAlign(1, true);
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::RightLeftClick(TObject *Sender)
+void __fastcall TMainForm::RightLeftClick(TObject *Sender)
 {
   SpaceAlign(0, false);
 }
 
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ClearLamp(int X)
+void __fastcall TMainForm::ClearLamp(int X)
 {
 struct lamp *ptr, *next_ptr;
 
@@ -6695,7 +6695,7 @@ struct lamp *ptr, *next_ptr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::CalculateGroupSize(void)
+void __fastcall TMainForm::CalculateGroupSize(void)
 {
 struct Points *pptr;
 
@@ -6715,7 +6715,7 @@ struct Points *pptr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LEDLampClick(TObject *Sender)
+void __fastcall TMainForm::LEDLampClick(TObject *Sender)
 {
 int count;
 
@@ -6727,7 +6727,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LampLEDClick(TObject *Sender)
+void __fastcall TMainForm::LampLEDClick(TObject *Sender)
 {
 int left, top;
 int Tag;
@@ -6752,7 +6752,7 @@ int Tag;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::CreateLEDLamp(int count, int left, int top)
+void __fastcall TMainForm::CreateLEDLamp(int count, int left, int top)
 {
 TzLed *led_ptr;
 
@@ -6769,7 +6769,7 @@ TzLed *led_ptr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LampHintToCaption(void)
+void __fastcall TMainForm::LampHintToCaption(void)
 {
 int count;
 TControl *ptr;
@@ -6788,7 +6788,7 @@ TLamp2 *lamp_ptr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::NewReelClick(TObject *Sender)
+void __fastcall TMainForm::NewReelClick(TObject *Sender)
 {
 TReel *reel_ptr;
 int count;
@@ -6810,7 +6810,7 @@ int count;
     }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::All1Click(TObject *Sender)
+void __fastcall TMainForm::All1Click(TObject *Sender)
 {
 String type;
 
@@ -6830,7 +6830,7 @@ String type;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::FrameClick(TObject *Sender)
+void __fastcall TMainForm::FrameClick(TObject *Sender)
 {
 TFrame2 *new_ptr;
 
@@ -6850,7 +6850,7 @@ TFrame2 *new_ptr;
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::CreateNewGraphic()
+void __fastcall TMainForm::CreateNewGraphic()
 {
 TLamp2 *ptr;
 int count;
@@ -6874,7 +6874,7 @@ int Top, Left, Right, Bottom;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::BitmapButtonClick(TObject *Sender)
+void __fastcall TMainForm::BitmapButtonClick(TObject *Sender)
 {
 int count;
 
@@ -6885,7 +6885,7 @@ int count;
     }
 }
 //---------------------------------------------------------------------------
-TControl * __fastcall TForm1::CreateBitmapButton(int nbr, int left, int top, String caption)
+TControl * __fastcall TMainForm::CreateBitmapButton(int nbr, int left, int top, String caption)
 {
 TzcShapeBitColBtn *new_ptr;
 
@@ -6920,7 +6920,7 @@ TzcShapeBitColBtn *new_ptr;
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::NewLamp21Click(TObject *Sender)
+void __fastcall TMainForm::NewLamp21Click(TObject *Sender)
 {
 int count;
 
@@ -6932,7 +6932,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-TLamp2 * __fastcall TForm1::CreateNewLamp(int nbr, int hint, int left, int top, TColor Colour)
+TLamp2 * __fastcall TMainForm::CreateNewLamp(int nbr, int hint, int left, int top, TColor Colour)
 {
 TLamp2 *new_ptr = NULL;
 
@@ -6967,7 +6967,7 @@ TLamp2 *new_ptr = NULL;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::EditCharacteriserClick(TObject *Sender)
+void __fastcall TMainForm::EditCharacteriserClick(TObject *Sender)
 {
   if ( NotLocked() )
     if ( ChrEditor == NULL )
@@ -6975,7 +6975,7 @@ void __fastcall TForm1::EditCharacteriserClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::NewBitmap(TObject *Sender)
+void __fastcall TMainForm::NewBitmap(TObject *Sender)
 {
 TImage *bmp_ptr;
 
@@ -6993,7 +6993,7 @@ TImage *bmp_ptr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::DoNewLayout(void)
+void __fastcall TMainForm::DoNewLayout(void)
 {
 int count, X, Y;
 struct lamp *ptr, *next_ptr;
@@ -7130,19 +7130,19 @@ struct lamp *ptr, *next_ptr;
   Status->Brush->Color = clBtnFace;
   
   Layout_Changed = false;
-  Manager->Visible = false;
+  ManagerForm->Visible = false;
   loading = false;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::DebugClick(TObject *Sender)
+void __fastcall TMainForm::DebugClick(TObject *Sender)
 {
   MainDebug->Show();
 }
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::MainPanelMouseDown(TObject *Sender, TMouseButton Button,
+void __fastcall TMainForm::MainPanelMouseDown(TObject *Sender, TMouseButton Button,
       TShiftState Shift, int X, int Y)
 {
 tagPOINT tp;
@@ -7166,7 +7166,7 @@ tagPOINT tp;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::MainPanelMouseMove(TObject *Sender, TShiftState Shift,
+void __fastcall TMainForm::MainPanelMouseMove(TObject *Sender, TShiftState Shift,
       int X, int Y)
 {
   if ( Shift.Contains(ssLeft) )
@@ -7182,7 +7182,7 @@ void __fastcall TForm1::MainPanelMouseMove(TObject *Sender, TShiftState Shift,
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::MainPanelMouseUp(TObject *Sender, TMouseButton Button,
+void __fastcall TMainForm::MainPanelMouseUp(TObject *Sender, TMouseButton Button,
       TShiftState Shift, int X, int Y)
 {
 TRect R;
@@ -7215,7 +7215,7 @@ int tmp;
     }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::MatrixChange(TObject *Sender, bool state)
+void __fastcall TMainForm::MatrixChange(TObject *Sender, bool state)
 {
     bool coin = false;
     if ( ((TComponent *)Sender)->Tag & _CoinMask )
@@ -7249,12 +7249,12 @@ void __fastcall TForm1::MatrixChange(TObject *Sender, bool state)
     MatrixChange2(_ButtonFromTag(((TComponent *)Sender)->Tag), state, coin);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::MatrixChange3(int Tag, bool state)
+void __fastcall TMainForm::MatrixChange3(int Tag, bool state)
 {
   MatrixChange2(_ButtonFromTag(Tag), state);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::MatrixChange2(int button, bool state, bool coin)
+void __fastcall TMainForm::MatrixChange2(int button, bool state, bool coin)
 {
 int ButX, ButY, row;
 
@@ -7330,7 +7330,7 @@ int ButX, ButY, row;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::HaltFruit(Byte state)
+void __fastcall TMainForm::HaltFruit(Byte state)
 {
 
   State = state;
@@ -7348,7 +7348,7 @@ void __fastcall TForm1::HaltFruit(Byte state)
 
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::FormClose(TObject *Sender, TCloseAction &Action)
+void __fastcall TMainForm::FormClose(TObject *Sender, TCloseAction &Action)
 {
   State = 0;
   if ( Fruit != NULL ) {
@@ -7365,7 +7365,7 @@ void __fastcall TForm1::FormClose(TObject *Sender, TCloseAction &Action)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::FruitTerminated(TObject *Sender)
+void __fastcall TMainForm::FruitTerminated(TObject *Sender)
 {
 
   Fruit = NULL;
@@ -7384,7 +7384,7 @@ void __fastcall TForm1::FruitTerminated(TObject *Sender)
       break;
     case 4:
       DoNewLayout();
-      Manager->Visible = false;
+      ManagerForm->Visible = false;
       Load(ListView1->Selected->SubItems->Strings[7]);
       break;
     case 5:
@@ -7395,13 +7395,13 @@ void __fastcall TForm1::FruitTerminated(TObject *Sender)
 
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::DisplayTerminated(TObject *Sender)
+void __fastcall TMainForm::DisplayTerminated(TObject *Sender)
 {
   Display = NULL;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::Exit1Click(TObject *Sender)
+void __fastcall TMainForm::Exit1Click(TObject *Sender)
 {
   if ( ExitGameBox(false) == IDOK )
     HaltFruit(0);
@@ -7409,7 +7409,7 @@ void __fastcall TForm1::Exit1Click(TObject *Sender)
 
 //---------------------------------------------------------------------------
 
-bool __fastcall TForm1::LoadResourceFile(String Filename)
+bool __fastcall TMainForm::LoadResourceFile(String Filename)
 {
 int count, X, Y;
 String type;
@@ -8003,7 +8003,7 @@ int stops[4] = { 12, 12, 16, 24 };
     return true;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::LoadGameClick(TObject *Sender)
+void __fastcall TMainForm::LoadGameClick(TObject *Sender)
 {
   if ( Fruit != NULL ) {
     if ( ExitGameBox(true) == IDCANCEL )
@@ -8013,7 +8013,7 @@ void __fastcall TForm1::LoadGameClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadAGame(void)
+void __fastcall TMainForm::LoadAGame(void)
 {
 
   SetCurrentDirectory(ScanDir.c_str());
@@ -8026,7 +8026,7 @@ void __fastcall TForm1::LoadAGame(void)
     Load(OpenDialog1->FileName);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::Load(String Name)
+void __fastcall TMainForm::Load(String Name)
 {
 char classname[100];
 char caption[150];
@@ -8370,14 +8370,14 @@ bool validres = false;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::About1Click(TObject *Sender)
+void __fastcall TMainForm::About1Click(TObject *Sender)
 {
   Credit = new TCredit(this);
   Credit->ShowModal();
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadSound(void)
+void __fastcall TMainForm::LoadSound(void)
 {
 TMemoryStream *file_ptr;
 int hdrcheck;
@@ -8415,7 +8415,7 @@ int volume;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::LoadJPMSound(int rate)
+void __fastcall TMainForm::LoadJPMSound(int rate)
 {
   if ( SoundList->Count ) {
     Sound->LoadJPMSound(SoundList, 8 * (2 - Volume_Type), rate);
@@ -8423,14 +8423,14 @@ void __fastcall TForm1::LoadJPMSound(int rate)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::LoadMPU5Sound(int length)
+void __fastcall TMainForm::LoadMPU5Sound(int length)
 {
   Sound->LoadMPU5Sound(((TMPU5 *)Fruit)->board.rom, length);
   HasSampledSound = true;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::HopperType(TObject *Sender)
+void __fastcall TMainForm::HopperType(TObject *Sender)
 {
   if (((TMenuItem *)Sender)->Checked )
     ((TMenuItem *)Sender)->Checked = false;
@@ -8442,7 +8442,7 @@ void __fastcall TForm1::HopperType(TObject *Sender)
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::ExtenderType(TObject *Sender)
+void __fastcall TMainForm::ExtenderType(TObject *Sender)
 {
   if (((TMenuItem *)Sender)->Checked )
     ((TMenuItem *)Sender)->Checked = false;
@@ -8452,34 +8452,34 @@ void __fastcall TForm1::ExtenderType(TObject *Sender)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::play(int nbr, int Channel)
+void __fastcall TMainForm::play(int nbr, int Channel)
 {
   if ( Sound->Details(nbr) || nbr == 0 )
     Sound->PlaySample2(nbr, Channel);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::play2(int nbr, int Channel)
+void __fastcall TMainForm::play2(int nbr, int Channel)
 {
   if ( Sound->Details(nbr) || nbr == 0 )
     Sound->PlaySample(nbr, Channel);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::PlayMPU5(int address, int channel)
+void __fastcall TMainForm::PlayMPU5(int address, int channel)
 {
     Sound->PlayMPU5sample(address, channel);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::StopMPU5(int channel)
+void __fastcall TMainForm::StopMPU5(int channel)
 {
     Sound->StopMPU5sample(channel);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::StopAllMPU5(void)
+void __fastcall TMainForm::StopAllMPU5(void)
 {
     Sound->StopAllMPU5sample();
 }
 //---------------------------------------------------------------------------
-int __fastcall TForm1::StatusMPU5(void)
+int __fastcall TMainForm::StatusMPU5(void)
 {
     return Sound->StatusMPU5();
 }
@@ -8537,7 +8537,7 @@ void __fastcall UpdateSoundBuffersys80(unsigned int cycles)
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::BinToStr(Byte value, Char *ptr)
+void __fastcall TMainForm::BinToStr(Byte value, Char *ptr)
 {
 Byte mask;
 Byte count;
@@ -8555,7 +8555,7 @@ Byte count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::TestMouseDown(TObject *Sender, TMouseButton Button,
+void __fastcall TMainForm::TestMouseDown(TObject *Sender, TMouseButton Button,
       TShiftState Shift, int X, int Y)
 {
   if ( Arch == BARCREST_MPU3 )
@@ -8575,7 +8575,7 @@ void __fastcall TForm1::TestMouseDown(TObject *Sender, TMouseButton Button,
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::TestMouseUp(TObject *Sender, TMouseButton Button,
+void __fastcall TMainForm::TestMouseUp(TObject *Sender, TMouseButton Button,
       TShiftState Shift, int X, int Y)
 {
   if ( Arch == BARCREST_MPU3 )
@@ -8595,7 +8595,7 @@ void __fastcall TForm1::TestMouseUp(TObject *Sender, TMouseButton Button,
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::BackDoorClick(TObject *Sender)
+void __fastcall TMainForm::BackDoorClick(TObject *Sender)
 {
   if ( ((TCheckBox *)Sender)->Checked ) {
     Config->StakeKey->Enabled = true;
@@ -8665,7 +8665,7 @@ void __fastcall TForm1::BackDoorClick(TObject *Sender)
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::UpdateMeters(void)
+void __fastcall TMainForm::UpdateMeters(void)
 {
 float percent;
 float Drift;
@@ -8715,13 +8715,13 @@ int Totin, Totout;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::UpdateLog(void)
+void __fastcall TMainForm::UpdateLog(void)
 {
 }
 
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ConfigurationClick(TObject *Sender)
+void __fastcall TMainForm::ConfigurationClick(TObject *Sender)
 {
   switch ( Arch ) {
     default:
@@ -8766,7 +8766,7 @@ void __fastcall TForm1::ConfigurationClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::FormKeyDown(TObject *Sender, WORD &Key,
+void __fastcall TMainForm::FormKeyDown(TObject *Sender, WORD &Key,
       TShiftState Shift)
 {
 int count;
@@ -8927,7 +8927,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::FormKeyUp(TObject *Sender, WORD &Key,
+void __fastcall TMainForm::FormKeyUp(TObject *Sender, WORD &Key,
       TShiftState Shift)
 {
   if ( Sender == TotalInMeter || Sender == TotalOutMeter ) {
@@ -8940,7 +8940,7 @@ void __fastcall TForm1::FormKeyUp(TObject *Sender, WORD &Key,
 }
 //---------------------------------------------------------------------------
 
-String __fastcall TForm1::IntToBin(unsigned char value)
+String __fastcall TMainForm::IntToBin(unsigned char value)
 {
 int count;
 char buff[9];
@@ -8976,7 +8976,7 @@ char buff[17];
   return AnsiString(buff);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::InsertLamp(int nbr, TObject *ptr, TColor Colour, int type, int mask)
+void __fastcall TMainForm::InsertLamp(int nbr, TObject *ptr, TColor Colour, int type, int mask)
 {
 struct lamp *last_ptr, *new_ptr;
 
@@ -9016,7 +9016,7 @@ struct lamp *last_ptr, *new_ptr;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::RemoveLamp(int lamp, TObject *ptr)
+void __fastcall TMainForm::RemoveLamp(int lamp, TObject *ptr)
 {
 struct lamp **last_ptr, *lamp_ptr;
 
@@ -9037,7 +9037,7 @@ struct lamp **last_ptr, *lamp_ptr;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::LampColour(int lamp, TObject *ptr, TColor Colour)
+void __fastcall TMainForm::LampColour(int lamp, TObject *ptr, TColor Colour)
 {
 struct lamp *lamp_ptr;
 
@@ -9051,7 +9051,7 @@ struct lamp *lamp_ptr;
   }
 }
 //---------------------------------------------------------------------------
-enum Arch_Types TForm1::SystemType(char *name)
+enum Arch_Types TMainForm::SystemType(char *name)
 {
 int i;
 
@@ -9062,7 +9062,7 @@ int i;
   return UNKNOWN;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::MonitorClick(TObject *Sender)
+void __fastcall TMainForm::MonitorClick(TObject *Sender)
 {
   switch ( Arch ) {
     default:
@@ -9086,7 +9086,7 @@ void __fastcall TForm1::MonitorClick(TObject *Sender)
   MonitorActive = true;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::LayoutChanged(void)
+void __fastcall TMainForm::LayoutChanged(void)
 {
   if ( !loading ) {
     if ( !Layout_Changed ) {
@@ -9097,12 +9097,12 @@ void __fastcall TForm1::LayoutChanged(void)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::UpdateCaption(void)
+void __fastcall TMainForm::UpdateCaption(void)
 {
   Caption = AnsiString(GameName) + Editing;
 }
 //---------------------------------------------------------------------------
-int __fastcall TForm1::ExitGameBox(bool Sure)
+int __fastcall TMainForm::ExitGameBox(bool Sure)
 {
   if ( Layout_Changed && NotLocked() ) {
     if ( Application->MessageBox("Layout has changed, Save before exit ?", "Confirm", MB_YESNO | MB_ICONSTOP /*| MB_DEFBUTTON2*/) == IDYES )
@@ -9114,7 +9114,7 @@ int __fastcall TForm1::ExitGameBox(bool Sure)
     return IDOK;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::RefillClick(TObject *Sender)
+void __fastcall TMainForm::RefillClick(TObject *Sender)
 {
   if ( ((TCheckBox *)Sender)->Checked ) {
     switch ( Arch ) {
@@ -9161,7 +9161,7 @@ void __fastcall TForm1::RefillClick(TObject *Sender)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::FormResize(TObject *Sender)
+void __fastcall TMainForm::FormResize(TObject *Sender)
 {
     if ( Width < 740 && !resized ) {
       MeterPanel->Height += 28;
@@ -9180,7 +9180,7 @@ void __fastcall TForm1::FormResize(TObject *Sender)
     }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::SetScreenSize(bool dir)
+void __fastcall TMainForm::SetScreenSize(bool dir)
 {
 int width, height;
 
@@ -9224,7 +9224,7 @@ int width, height;
     SetBounds( (Screen->Width/2) - (width/2), (Screen->Height/2) - (height/2), width, height);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::Timer1Timer(TObject *Sender)
+void __fastcall TMainForm::Timer1Timer(TObject *Sender)
 {
   Timer1->Enabled = false;
   switch ( Timer1->Tag ) {
@@ -9244,9 +9244,9 @@ void __fastcall TForm1::Timer1Timer(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::GameManager1Click(TObject *Sender)
+void __fastcall TMainForm::GameManager1Click(TObject *Sender)
 {
-  Manager->Visible = true;
+  ManagerForm->Visible = true;
   if ( !scanned ) {
     ScanClick(NULL);
 //    Timer1->Tag = 1;
@@ -9254,14 +9254,14 @@ void __fastcall TForm1::GameManager1Click(TObject *Sender)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::SetVTP(void)
+void __fastcall TMainForm::SetVTP(void)
 {
   TRegIniFile *RegFile = new TRegIniFile("SOFTWARE\\CJW");
   RegFile->WriteInteger("MFME","VTP",VTP);
   RegFile->Free();
 }
 //---------------------------------------------------------------------------
-bool __fastcall TForm1::NotLocked(bool box)
+bool __fastcall TMainForm::NotLocked(bool box)
 {
 #ifndef UNLOCKED
   if ( layoutsn != sn && layoutsn != UNLOCKEDSN ) {
@@ -9273,7 +9273,7 @@ bool __fastcall TForm1::NotLocked(bool box)
     return true;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::Search(String Path, int Attributes, int depth)
+void __fastcall TMainForm::Search(String Path, int Attributes, int depth)
 {
 TSearchRec sr;
 
@@ -9296,7 +9296,7 @@ TSearchRec sr;
     FindClose(sr);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::CheckFile(String Path)
+void __fastcall TMainForm::CheckFile(String Path)
 {
 FILE *fp;
 char classname[50];
@@ -9457,19 +9457,19 @@ int ret;
         ret = 1;
       break;
   }
-  ret = ret * Form1->sortstat[ParamSort];
+  ret = ret * MainForm->sortstat[ParamSort];
 
   return ret;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::ListView1DblClick(TObject *Sender)
+void __fastcall TMainForm::ListView1DblClick(TObject *Sender)
 {
   if ( done )
     RunGameClick(Sender);
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ListView1ColumnClick(TObject *Sender,
+void __fastcall TMainForm::ListView1ColumnClick(TObject *Sender,
       TListColumn *Column)
 {
   ListView1->CustomSort(CustomSortProc, Column->Index);
@@ -9477,7 +9477,7 @@ void __fastcall TForm1::ListView1ColumnClick(TObject *Sender,
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ListView1Click(TObject *Sender)
+void __fastcall TMainForm::ListView1Click(TObject *Sender)
 {
 String pic;
 
@@ -9492,7 +9492,7 @@ String pic;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::RunGameClick(TObject *Sender)
+void __fastcall TMainForm::RunGameClick(TObject *Sender)
 {
   if ( done ) {
     if ( ListView1->Selected && ListView1->Selected->SubItems->Strings[6] == "OK" ) {
@@ -9502,7 +9502,7 @@ void __fastcall TForm1::RunGameClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::SetvtpClick(TObject *Sender)
+void __fastcall TMainForm::SetvtpClick(TObject *Sender)
 {
   if ( done ) {
     VTP = Total_In;
@@ -9512,7 +9512,7 @@ void __fastcall TForm1::SetvtpClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::BackupRAMClick(TObject *Sender)
+void __fastcall TMainForm::BackupRAMClick(TObject *Sender)
 {
 int count;
 String src;
@@ -9543,7 +9543,7 @@ char message[50];
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::BrowseClick(TObject *Sender)
+void __fastcall TMainForm::BrowseClick(TObject *Sender)
 {
   if ( done ) {
     AnsiString Dir = RootDir->Text;
@@ -9558,7 +9558,7 @@ void __fastcall TForm1::BrowseClick(TObject *Sender)
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::ScanClick(TObject *Sender)
+void __fastcall TMainForm::ScanClick(TObject *Sender)
 {
 String dir;
 
@@ -9579,13 +9579,13 @@ String dir;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::HideClick(TObject *Sender)
+void __fastcall TMainForm::HideClick(TObject *Sender)
 {
   if ( done )
-    Manager->Visible = false;
+    ManagerForm->Visible = false;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::EnableConfig(bool state)
+void __fastcall TMainForm::EnableConfig(bool state)
 {
 int i;
 TMenuItem *ptr;
@@ -9619,7 +9619,7 @@ TMenuItem *ptr;
 
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::CompEnable(TWinControl *ptr, bool state)
+void __fastcall TMainForm::CompEnable(TWinControl *ptr, bool state)
 {
 int i;
 
@@ -9628,7 +9628,7 @@ int i;
     ptr->Controls[i]->Enabled = state;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::ReadHeader(String Filename, char *name, char *version)
+void __fastcall TMainForm::ReadHeader(String Filename, char *name, char *version)
 {
 unsigned int number, length;
 TECLFileStream *read_ptr;
@@ -9667,7 +9667,7 @@ char *ptr;
 }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::DumpScreen(void)
+void __fastcall TMainForm::DumpScreen(void)
 {
 Graphics::TBitmap *ptr = new Graphics::TBitmap();
 TRect area = Rect(0, 0, MainPanel->Width, MainPanel->Height);
@@ -9691,14 +9691,14 @@ int version = 1;
   delete ptr;
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::Shutdown(void)
+void __fastcall TMainForm::Shutdown(void)
 {
   if ( !NoSound )
     delete Sound;
   Application->Terminate();
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::ExtractOffImagesClick(TObject *Sender)
+void __fastcall TMainForm::ExtractOffImagesClick(TObject *Sender)
 {
 int loop;
 bool both = ((TComponent *)Sender)->Tag ? true : false;
@@ -9713,7 +9713,7 @@ bool both = ((TComponent *)Sender)->Tag ? true : false;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::MaskOffImagesClick(TObject *Sender)
+void __fastcall TMainForm::MaskOffImagesClick(TObject *Sender)
 {
 int loop;
 Graphics::TBitmap *mask = new Graphics::TBitmap();
@@ -9748,13 +9748,13 @@ Graphics::TBitmap *mask2 = new Graphics::TBitmap();
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::ExtractOneClick(TObject *Sender)
+void __fastcall TMainForm::ExtractOneClick(TObject *Sender)
 {
   if ( menu_ptr->ClassNameIs("TLamp2") )
     ExtractBitmapClick((TLamp2 *)menu_ptr);
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::ChangeVolume(void)
+void __fastcall TMainForm::ChangeVolume(void)
 {
   if ( Sound ) {
     if ( SoundList->Count )
@@ -9762,14 +9762,14 @@ void __fastcall TForm1::ChangeVolume(void)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::Samples1Click(TObject *Sender)
+void __fastcall TMainForm::Samples1Click(TObject *Sender)
 {
   if ( Sampler == NULL )
     Sampler = new TSampler(this);
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::UpdateStatus(int state)
+void __fastcall TMainForm::UpdateStatus(int state)
 {
   if ( (state & 0x30) == 0 )
     Status->Brush->Color = clBtnFace;
@@ -9782,7 +9782,7 @@ void __fastcall TForm1::UpdateStatus(int state)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadMPU5ROMClick(TObject *Sender)
+void __fastcall TMainForm::LoadMPU5ROMClick(TObject *Sender)
 {
 int count;
 
@@ -9811,7 +9811,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadIMPACTROMClick(TObject *Sender)
+void __fastcall TMainForm::LoadIMPACTROMClick(TObject *Sender)
 {
 int count;
 
@@ -9840,7 +9840,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ButtonMatrixJPM1Click(TObject *Sender)
+void __fastcall TMainForm::ButtonMatrixJPM1Click(TObject *Sender)
 {
 int X, Y;
 
@@ -9853,7 +9853,7 @@ int X, Y;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LampMatrixJPM1Click(TObject *Sender)
+void __fastcall TMainForm::LampMatrixJPM1Click(TObject *Sender)
 {
 int X, Y;
 
@@ -9866,7 +9866,7 @@ int X, Y;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::SnapToGridClick(TObject *Sender)
+void __fastcall TMainForm::SnapToGridClick(TObject *Sender)
 {
   if ( EditMode ) {
     if ( SnapToGrid->Checked ) {
@@ -9886,13 +9886,13 @@ void __fastcall TForm1::SnapToGridClick(TObject *Sender)
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::ChangetocheckboxClick(TObject *Sender)
+void __fastcall TMainForm::ChangetocheckboxClick(TObject *Sender)
 {
   ButtonCheckBox(menu_ptr);
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadSCORPION4ROMClick(TObject *Sender)
+void __fastcall TMainForm::LoadSCORPION4ROMClick(TObject *Sender)
 {
 int count;
 
@@ -9921,7 +9921,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::CashDoorClick(TObject *Sender)
+void __fastcall TMainForm::CashDoorClick(TObject *Sender)
 {
   if ( ((TCheckBox *)Sender)->Checked ) {
     switch ( Arch ) {
@@ -9954,19 +9954,19 @@ void __fastcall TForm1::CashDoorClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::DiagClick(TObject *Sender)
+void __fastcall TMainForm::DiagClick(TObject *Sender)
 {
   DataWindow->Show();
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::SendTobackClick(TObject *Sender)
+void __fastcall TMainForm::SendTobackClick(TObject *Sender)
 {
   menu_ptr->SendToBack();
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::DeleteCharacterClick(TObject *Sender)
+void __fastcall TMainForm::DeleteCharacterClick(TObject *Sender)
 {
   CharLoaded = false;
   for ( int i = 0; i < 72; i++ )
@@ -9975,7 +9975,7 @@ void __fastcall TForm1::DeleteCharacterClick(TObject *Sender)
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::SetBackgroundClick(TObject *Sender)
+void __fastcall TMainForm::SetBackgroundClick(TObject *Sender)
 {
 TRect Area;
 Graphics::TBitmap *ptr = new Graphics::TBitmap();
@@ -9996,7 +9996,7 @@ Graphics::TBitmap *ptr = new Graphics::TBitmap();
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LampMatrixMUX5Click(TObject *Sender)
+void __fastcall TMainForm::LampMatrixMUX5Click(TObject *Sender)
 {
 int X, Y;
 
@@ -10009,7 +10009,7 @@ int X, Y;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LampMatrixMPU5Click(TObject *Sender)
+void __fastcall TMainForm::LampMatrixMPU5Click(TObject *Sender)
 {
 int X, Y;
 
@@ -10023,7 +10023,7 @@ int X, Y;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadHistory(TObject *Sender)
+void __fastcall TMainForm::LoadHistory(TObject *Sender)
 {
   historynbr = ((TMenuItem *)Sender)->Tag;
   if ( Fruit != NULL ) {
@@ -10035,7 +10035,7 @@ void __fastcall TForm1::LoadHistory(TObject *Sender)
 
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::UpdateHistory(bool updateregistry)
+void __fastcall TMainForm::UpdateHistory(bool updateregistry)
 {
 TMenuItem *ptr;
 int loop, j;
@@ -10074,7 +10074,7 @@ bool exists;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ResetHistoryClick(TObject *Sender)
+void __fastcall TMainForm::ResetHistoryClick(TObject *Sender)
 {
 int i;
 
@@ -10084,7 +10084,7 @@ int i;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::DiscReelClick(TObject *Sender)
+void __fastcall TMainForm::DiscReelClick(TObject *Sender)
 {
 TDiscReel *reel_ptr;
 int count;
@@ -10107,7 +10107,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::TImageMouseDown(TObject *Sender,
+void __fastcall TMainForm::TImageMouseDown(TObject *Sender,
       TMouseButton Button, TShiftState Shift, int X, int Y,
       TCustomLayer *Layer)
 {
@@ -10115,14 +10115,14 @@ void __fastcall TForm1::TImageMouseDown(TObject *Sender,
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::TImageMouseMove(TObject *Sender,
+void __fastcall TMainForm::TImageMouseMove(TObject *Sender,
       TShiftState Shift, int X, int Y, TCustomLayer *Layer)
 {
   ShapeMouseMove( Sender, Shift, X, Y);
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::TImageMouseUp(TObject *Sender,
+void __fastcall TMainForm::TImageMouseUp(TObject *Sender,
       TMouseButton Button, TShiftState Shift, int X, int Y,
       TCustomLayer *Layer)
 {
@@ -10131,7 +10131,7 @@ void __fastcall TForm1::TImageMouseUp(TObject *Sender,
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::LoadM1AROMClick(TObject *Sender)
+void __fastcall TMainForm::LoadM1AROMClick(TObject *Sender)
 {
 int count;
 
@@ -10160,7 +10160,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LampMatrixMUX51Click(TObject *Sender)
+void __fastcall TMainForm::LampMatrixMUX51Click(TObject *Sender)
 {
 int X, Y;
 
@@ -10174,7 +10174,7 @@ int X, Y;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ChangeToGraphic1Click(TObject *Sender)
+void __fastcall TMainForm::ChangeToGraphic1Click(TObject *Sender)
 {
 int count;
 TControl *ptr;
@@ -10200,7 +10200,7 @@ TLamp2 *lamp_ptr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadM1ASoundROM1Click(TObject *Sender)
+void __fastcall TMainForm::LoadM1ASoundROM1Click(TObject *Sender)
 {
 int count;
 
@@ -10224,7 +10224,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LampMatrixM1A1Click(TObject *Sender)
+void __fastcall TMainForm::LampMatrixM1A1Click(TObject *Sender)
 {
 int X, Y;
 
@@ -10242,7 +10242,7 @@ int X, Y;
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::LoadMPS2ROMClick(TObject *Sender)
+void __fastcall TMainForm::LoadMPS2ROMClick(TObject *Sender)
 {
 int count;
 
@@ -10269,13 +10269,13 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::Diag1Click(TObject *Sender)
+void __fastcall TMainForm::Diag1Click(TObject *Sender)
 {
   DataWindow->Show();
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::FancyReelClick(TObject *Sender)
+void __fastcall TMainForm::FancyReelClick(TObject *Sender)
 {
 TFancyReel *reel_ptr;
 int count;
@@ -10298,7 +10298,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadSYS1ROM1Click(TObject *Sender)
+void __fastcall TMainForm::LoadSYS1ROM1Click(TObject *Sender)
 {
 int count;
 
@@ -10325,7 +10325,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadSCORPION2ROMClick(TObject *Sender)
+void __fastcall TMainForm::LoadSCORPION2ROMClick(TObject *Sender)
 {
 int count;
 
@@ -10352,7 +10352,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadSCORPION2SoundROMClick(TObject *Sender)
+void __fastcall TMainForm::LoadSCORPION2SoundROMClick(TObject *Sender)
 {
 int count;
 
@@ -10377,7 +10377,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadBFMDotmatrixROM1Click(TObject *Sender)
+void __fastcall TMainForm::LoadBFMDotmatrixROM1Click(TObject *Sender)
 {
 int count;
 
@@ -10401,7 +10401,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::SendChar(Byte value)
+void __fastcall TMainForm::SendChar(Byte value)
 {
   if ( Display ) {
     ((TDOTMATRIX *)Display)->QueueChar(value);
@@ -10412,14 +10412,14 @@ void __fastcall TForm1::SendChar(Byte value)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ResetMatrix(void)
+void __fastcall TMainForm::ResetMatrix(void)
 {
   if ( Display ) {
     ((TDOTMATRIX *)Display)->state = MS_RESET;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::DotMatrixDisplayClick(TObject *Sender)
+void __fastcall TMainForm::DotMatrixDisplayClick(TObject *Sender)
 {
 TDotmatrix *new_ptr;
 
@@ -10438,7 +10438,7 @@ TDotmatrix *new_ptr;
 }
 //---------------------------------------------------------------------------
 
-int __fastcall TForm1::LatchState(void)
+int __fastcall TMainForm::LatchState(void)
 {
   if ( Display ) {
     if ( /*(((TDOTMATRIX *)Display)->board.cc & 0x10 ) ||*/
@@ -10463,7 +10463,7 @@ int __fastcall TForm1::LatchState(void)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadState1Click(TObject *Sender)
+void __fastcall TMainForm::LoadState1Click(TObject *Sender)
 {
 TMemoryStream *ptr;
 
@@ -10488,7 +10488,7 @@ TMemoryStream *ptr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::SaveState1Click(TObject *Sender)
+void __fastcall TMainForm::SaveState1Click(TObject *Sender)
 {
 Byte *ptr;
 FILE *fp;
@@ -10515,13 +10515,13 @@ FILE *fp;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::DotMatrixBoard1Click(TObject *Sender)
+void __fastcall TMainForm::DotMatrixBoard1Click(TObject *Sender)
 {
   MatrixDebug->Show();    
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadScorp4Sound(void)
+void __fastcall TMainForm::LoadScorp4Sound(void)
 {
   if ( SoundList->Count ) {
     Sound->LoadScorp4Sound(SoundList, 8 * (2 - Volume_Type));
@@ -10531,7 +10531,7 @@ void __fastcall TForm1::LoadScorp4Sound(void)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadSCORPION4SoundROMClick(TObject *Sender)
+void __fastcall TMainForm::LoadSCORPION4SoundROMClick(TObject *Sender)
 {
 int count;
 
@@ -10555,7 +10555,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadSYSTEM80ROM1Click(TObject *Sender)
+void __fastcall TMainForm::LoadSYSTEM80ROM1Click(TObject *Sender)
 {
 int count;
 
@@ -10583,13 +10583,13 @@ int count;
 //---------------------------------------------------------------------------
 
 
-void __fastcall TForm1::SECClick(TObject *Sender)
+void __fastcall TMainForm::SECClick(TObject *Sender)
 {
   SECForm->Show();
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::DotAlpha1Click(TObject *Sender)
+void __fastcall TMainForm::DotAlpha1Click(TObject *Sender)
 {
 TDotAlpha *new_ptr;
 
@@ -10608,7 +10608,7 @@ TDotAlpha *new_ptr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::BFMLEDDisplay1Click(TObject *Sender)
+void __fastcall TMainForm::BFMLEDDisplay1Click(TObject *Sender)
 {
 TBFMLED *new_ptr;
 
@@ -10626,7 +10626,7 @@ TBFMLED *new_ptr;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::LoadspACEROM1Click(TObject *Sender)
+void __fastcall TMainForm::LoadspACEROM1Click(TObject *Sender)
 {
 int count;
 
@@ -10654,7 +10654,7 @@ int count;
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TForm1::BandReel1Click(TObject *Sender)
+void __fastcall TMainForm::BandReel1Click(TObject *Sender)
 {
 TBandReel *reel_ptr;
 int count;
@@ -10678,7 +10678,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadProconnROMClick(TObject *Sender)
+void __fastcall TMainForm::LoadProconnROMClick(TObject *Sender)
 {
 int count;
 
@@ -10706,7 +10706,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::ButtonMatrixBFMClick(TObject *Sender)
+void __fastcall TMainForm::ButtonMatrixBFMClick(TObject *Sender)
 {
 int X, Y;
 
@@ -10719,7 +10719,7 @@ int X, Y;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::DesignLoadECoinSndClick(TObject *Sender)
+void __fastcall TMainForm::DesignLoadECoinSndClick(TObject *Sender)
 {
 int count;
 
@@ -10743,7 +10743,7 @@ int count;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TForm1::LoadElectrocoinBarXROM1Click(TObject *Sender)
+void __fastcall TMainForm::LoadElectrocoinBarXROM1Click(TObject *Sender)
 {
 int count;
 
@@ -10766,4 +10766,1131 @@ int count;
   }
 }
 //---------------------------------------------------------------------------
-
+//---------------------------------------------------------------------------
+// v20.1 handlers
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LoadGame1Click(TObject *Sender)
+{
+  // V20TODO 4e8bfc (495 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Notes1Click(TObject *Sender)
+{
+  // V20TODO 4f1b34 (96 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::GeneralClick(TObject *Sender)
+{
+  // V20TODO 4f1c34 (79 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SEC1Click(TObject *Sender)
+{
+  // V20TODO 4f1cf4 (127 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::FullScreen1Click(TObject *Sender)
+{
+  // V20TODO 4f1d74 (6 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Properties1Click(TObject *Sender)
+{
+  // V20TODO 4f755c (137 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SendToback1Click(TObject *Sender)
+{
+  // V20TODO 4f75e8 (44 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::BringToFront1Click(TObject *Sender)
+{
+  // V20TODO 4f7614 (44 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ComponentList1Click(TObject *Sender)
+{
+  // V20TODO 4f7640 (22 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::BackgroundVisible1Click(TObject *Sender)
+{
+  // V20TODO 4f7658 (57 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NewLamp1Click(TObject *Sender)
+{
+  // V20TODO 4f7694 (76 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NewLampMatrixStd1Click(TObject *Sender)
+{
+  // V20TODO 4f77e8 (22 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LampMatrixMPU1Click(TObject *Sender)
+{
+  // V20TODO 4f7918 (22 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LampMatrixMUXClick(TObject *Sender)
+{
+  // V20TODO 4f7930 (24 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::DeleteSelectionClick(TObject *Sender)
+{
+  // V20TODO 4f7a28 (42 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::BitmapButton1Click(TObject *Sender)
+{
+  // V20TODO 4f7a54 (185 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ButtonMatrixBFM1Click(TObject *Sender)
+{
+  // V20TODO 4f7b48 (27 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NewCheckBox1Click(TObject *Sender)
+{
+  // V20TODO 4f7b64 (194 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NewDisplay1Click(TObject *Sender)
+{
+  // V20TODO 4f8050 (308 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::BFMAlphaDisplay1Click(TObject *Sender)
+{
+  // V20TODO 4f8184 (312 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::DotMatrixDisplay1Click(TObject *Sender)
+{
+  // V20TODO 4f82bc (166 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ProconnAlpha1Click(TObject *Sender)
+{
+  // V20TODO 4f8408 (163 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::FancyReel1Click(TObject *Sender)
+{
+  // V20TODO 4f84ac (229 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::DiscReel1Click(TObject *Sender)
+{
+  // V20TODO 4f8594 (261 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NewLED1Click(TObject *Sender)
+{
+  // V20TODO 4f877c (263 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ACELEDDisplay1Click(TObject *Sender)
+{
+  // V20TODO 4f8928 (166 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LED1Click(TObject *Sender)
+{
+  // V20TODO 4f89d0 (180 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LEDLamp1Click(TObject *Sender)
+{
+  // V20TODO 4f8a9c (71 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NewLabel1Click(TObject *Sender)
+{
+  // V20TODO 4f8c50 (217 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Bitmap1Click(TObject *Sender)
+{
+  // V20TODO 4f8d2c (163 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Frame1Click(TObject *Sender)
+{
+  // V20TODO 4f8dd0 (170 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::VideoScreen1Click(TObject *Sender)
+{
+  // V20TODO 4f8e7c (166 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SaveLayoutClick(TObject *Sender)
+{
+  // V20TODO 4f8f40 (231 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Visible1Click(TObject *Sender)
+{
+  // V20TODO 4fb480 (108 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::GraphicEditorClick(TObject *Sender)
+{
+  // V20TODO 4fb4ec (62 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::PlatformClick(TObject *Sender)
+{
+  // V20TODO 4fd110 (35 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::RestorePositionClick(TObject *Sender)
+{
+  // V20TODO 4fd134 (11 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ReelEditor1Click(TObject *Sender)
+{
+  // V20TODO 4fd140 (88 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::DeleteItemClick(TObject *Sender)
+{
+  // V20TODO 4fd198 (115 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Swap1Click(TObject *Sender)
+{
+  // V20TODO 4fd248 (25 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::MainBoard1Click(TObject *Sender)
+{
+  // V20TODO 4fd264 (97 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::AlignmentClick(TObject *Sender)
+{
+  // V20TODO 4fd408 (17 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SizeClick(TObject *Sender)
+{
+  // V20TODO 4fd518 (244 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::GroupMenuPopup(TObject *Sender)
+{
+  // V20TODO 4fd60c (2167 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Changetocheckbox1Click(TObject *Sender)
+{
+  // V20TODO 4fe120 (585 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LampLED1Click(TObject *Sender)
+{
+  // V20TODO 4fe36c (741 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Paste1Click(TObject *Sender)
+{
+  // V20TODO 4fe654 (239 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::PropertiesMenuPopup(TObject *Sender)
+{
+  // V20TODO 4fe8e8 (2580 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NewMenuPopup(TObject *Sender)
+{
+  // V20TODO 4ff634 (280 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CopyPropertiesClick(TObject *Sender)
+{
+  // V20TODO 4ff80c (10 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CopyComponentClick(TObject *Sender)
+{
+  // V20TODO 4ff818 (25 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SelectionApplyClick(TObject *Sender)
+{
+  // V20TODO 4ff890 (244 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LampMatrixMUX5E11Click(TObject *Sender)
+{
+  // V20TODO 4ff984 (24 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LampMatrixEPOCH1Click(TObject *Sender)
+{
+  // V20TODO 4ff99c (22 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::EpochAlphaDisplay1Click(TObject *Sender)
+{
+  // V20TODO 4ff9b4 (235 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SavePositionClick(TObject *Sender)
+{
+  // V20TODO 500ef4 (12 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SetTransparentClick(TObject *Sender)
+{
+  // V20TODO 500f00 (178 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ChangetoGraphic2Click(TObject *Sender)
+{
+  // V20TODO 500fb4 (146 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SetTransparent2Click(TObject *Sender)
+{
+  // V20TODO 501048 (85 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ImportOn2Bitmap3Click(TObject *Sender)
+{
+  // V20TODO 5010a0 (1 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ExtractOn2Bitmap3Click(TObject *Sender)
+{
+  // V20TODO 5010a4 (1 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CharacterEditor1Click(TObject *Sender)
+{
+  // V20TODO 5010a8 (13 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LampImageEditor1Click(TObject *Sender)
+{
+  // V20TODO 5010b8 (22 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SetChecked1Click(TObject *Sender)
+{
+  // V20TODO 5010d0 (183 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ClearLayoutClick(TObject *Sender)
+{
+  // V20TODO 501188 (28 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ChangeToGraphicClick(TObject *Sender)
+{
+  // V20TODO 5011a4 (226 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SetOverlap1Click(TObject *Sender)
+{
+  // V20TODO 501a30 (144 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LampCreator1Click(TObject *Sender)
+{
+  // V20TODO 501b10 (79 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SwapNumbers1Click(TObject *Sender)
+{
+  // V20TODO 501b60 (410 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::RandomGameClick(TObject *Sender)
+{
+  // V20TODO 501d84 (44 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::AllVisibleClick(TObject *Sender)
+{
+  // V20TODO 501db0 (87 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Visible2Click(TObject *Sender)
+{
+  // V20TODO 501e08 (78 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NewAlphaDisplay1Click(TObject *Sender)
+{
+  // V20TODO 5021c8 (204 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SwapButtonsClick(TObject *Sender)
+{
+  // V20TODO 501cfc (136 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::FullScreenBorderlessClick(TObject *Sender)
+{
+  // V20TODO 502f88 (20 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::FullScreenBorderlessMaxClick(TObject *Sender)
+{
+  // V20TODO 502f9c (20 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NormalBorderlessClick(TObject *Sender)
+{
+  // V20TODO 502f74 (20 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::QuickAlignClick(TObject *Sender)
+{
+  // V20TODO 502fb0 (46 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LoadGroupClick(TObject *Sender)
+{
+  // V20TODO 50307c (653 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SaveToFile1Click(TObject *Sender)
+{
+  // V20TODO 5036e0 (722 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::GroupBrowser1Click(TObject *Sender)
+{
+  // V20TODO 5039b4 (22 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::GroupAll1Click(TObject *Sender)
+{
+  // V20TODO 503d3c (12 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CreateOverlayClick(TObject *Sender)
+{
+  // V20TODO 503d48 (205 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::DeleteOverlayClick(TObject *Sender)
+{
+  // V20TODO 503e18 (69 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LockUnlockAllClick(TObject *Sender)
+{
+  // V20TODO 503e60 (24 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LockUnlockClick(TObject *Sender)
+{
+  // V20TODO 503e78 (14 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LockUnlockGroupClick(TObject *Sender)
+{
+  // V20TODO 503e88 (24 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::BFMDotMatrixAlphaClick(TObject *Sender)
+{
+  // V20TODO 503ea0 (163 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SetNoOutlineClick(TObject *Sender)
+{
+  // V20TODO 503f44 (169 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LampMatrixUnused1Click(TObject *Sender)
+{
+  // V20TODO 503ff0 (124 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SevenSegBlock1Click(TObject *Sender)
+{
+  // V20TODO 5045c4 (163 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CreateBlockClick(TObject *Sender)
+{
+  // V20TODO 504668 (188 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::UnBlockClick(TObject *Sender)
+{
+  // V20TODO 504724 (44 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CreateBorder(TObject *Sender)
+{
+  // V20TODO 504750 (225 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LaunchModeClick(TObject *Sender)
+{
+  // V20TODO 504878 (27 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::BFMVideoClick(TObject *Sender)
+{
+  // V20TODO 504894 (166 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ButtonMatrixMPU5Mux1Click(TObject *Sender)
+{
+  // V20TODO 504b24 (71 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ButtonMatrixMPU5Click(TObject *Sender)
+{
+  // V20TODO 504b6c (27 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ReverseReelsMPU5Click(TObject *Sender)
+{
+  // V20TODO 504b88 (157 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CheckFonts1Click(TObject *Sender)
+{
+  // V20TODO 504c28 (68 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ConvertAlphaClick(TObject *Sender)
+{
+  // V20TODO 504dfc (794 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LED2Click(TObject *Sender)
+{
+  // V20TODO 505118 (71 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LEDMatrix1Click(TObject *Sender)
+{
+  // V20TODO 505160 (106 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::RefillMouseActivate(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y, int HitTest, TMouseActivate &MouseActivate)
+{
+  // V20TODO 5051cc (13 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ApplicationEvents1ModalBegin(TObject *Sender)
+{
+  // V20TODO 5051dc (95 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ApplicationEvents1ModalEnd(TObject *Sender)
+{
+  // V20TODO 50523c (13 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::IGTVFD1Click(TObject *Sender)
+{
+  // V20TODO 50524c (163 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::BringToFront2Click(TObject *Sender)
+{
+  // V20TODO 5052f0 (93 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SendToBack2Click(TObject *Sender)
+{
+  // V20TODO 505350 (93 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ACEVideoClick(TObject *Sender)
+{
+  // V20TODO 5053b0 (166 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SpriteViewer1Click(TObject *Sender)
+{
+  // V20TODO 505458 (13 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::EpochLEDDisplayClick(TObject *Sender)
+{
+  // V20TODO 505468 (166 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::BarcrestPlasmaDisplay1Click(TObject *Sender)
+{
+  // V20TODO 505510 (166 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::BFMColourLedClick(TObject *Sender)
+{
+  // V20TODO 5055b8 (163 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::PictureViewerClick(TObject *Sender)
+{
+  // V20TODO 50565c (144 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::DeleteAllBordersClick(TObject *Sender)
+{
+  // V20TODO 5056ec (74 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::UndoClick(TObject *Sender)
+{
+  // V20TODO 505738 (235 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::UndoAlignClick(TObject *Sender)
+{
+  // V20TODO 505d0c (25 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SwapTextClick(TObject *Sender)
+{
+  // V20TODO 505d28 (338 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NewLCDClickClick(TObject *Sender)
+{
+  // V20TODO 505e7c (169 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::RGBLEDClick(TObject *Sender)
+{
+  // V20TODO 505f28 (45 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ClearAllLampNumbersClick(TObject *Sender)
+{
+  // V20TODO 505f58 (181 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ButtonMatrixMPU6LedUnit1Click(TObject *Sender)
+{
+  // V20TODO 506010 (27 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LampMatrixLedUnit1Click(TObject *Sender)
+{
+  // V20TODO 5067ac (25 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::DeleteAllOverlays1Click(TObject *Sender)
+{
+  // V20TODO 506a1c (94 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ReelLampsREEL5Click(TObject *Sender)
+{
+  // V20TODO 506a7c (24 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::JPMReelBonusReel1Click(TObject *Sender)
+{
+  // V20TODO 506a94 (218 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ButtonLamp1Click(TObject *Sender)
+{
+  // V20TODO 506b70 (144 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ConvertButtonstoLamps1Click(TObject *Sender)
+{
+  // V20TODO 507134 (116 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::EncodeMPU5SampleClick(TObject *Sender)
+{
+  // V20TODO 5071a8 (381 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::EMEditor1Click(TObject *Sender)
+{
+  // V20TODO 507328 (79 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Effects1Click(TObject *Sender)
+{
+  // V20TODO 507378 (74 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::MAYGAYVideo1Click(TObject *Sender)
+{
+  // V20TODO 5073c4 (166 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::RotateClick(TObject *Sender)
+{
+  // V20TODO 50746c (28 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::WindowSizeClick(TObject *Sender)
+{
+  // V20TODO 507488 (203 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LampMatrixAll1Click(TObject *Sender)
+{
+  // V20TODO 50772c (22 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::MaygayM1FTU1Click(TObject *Sender)
+{
+  // V20TODO 507744 (97 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::DeleteOffScreenCompsClick(TObject *Sender)
+{
+  // V20TODO 5077a8 (15 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::HideCursorTimeout(TObject *Sender)
+{
+  // V20TODO 5077b8 (33 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::AllButtons1Click(TObject *Sender)
+{
+  // V20TODO 5082ec (27 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Screen1Click(TObject *Sender)
+{
+  // V20TODO 508308 (155 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SplitROMClick(TObject *Sender)
+{
+  // V20TODO 5083a4 (2651 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::PrismLampClick(TObject *Sender)
+{
+  // V20TODO 508e14 (284 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::BitmapCopy(TObject *Sender)
+{
+  // V20TODO 508f30 (20 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::FlipClick(TObject *Sender)
+{
+  // V20TODO 508f44 (28 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SpecialLampClick(TObject *Sender)
+{
+  // V20TODO 509c70 (24 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::OKISoundROMeditor1Click(TObject *Sender)
+{
+  // V20TODO 509c88 (74 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::FormCloseQuery(TObject *Sender, bool &CanClose)
+{
+  // V20TODO 509cd4 (23 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ConsolidateLamps1Click(TObject *Sender)
+{
+  // V20TODO 50a268 (409 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Timer1Timeout(TObject *Sender)
+{
+  // V20TODO 50a404 (4854 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CreateBlendedLampClick(TObject *Sender)
+{
+  // V20TODO 50b71c (1190 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SendTriggerClick(TObject *Sender)
+{
+  // V20TODO 50bbc4 (18 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ExitWithoutSave1Click(TObject *Sender)
+{
+  // V20TODO 50bcb8 (41 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Timer2Timer(TObject *Sender)
+{
+  // V20TODO 50bce4 (80 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ReverseReelsMPS2Click(TObject *Sender)
+{
+  // V20TODO 50bd34 (99 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LampPrismLampClick(TObject *Sender)
+{
+  // V20TODO 50bd98 (512 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LampLED3Click(TObject *Sender)
+{
+  // V20TODO 50bf98 (76 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::QuitGameClick(TObject *Sender)
+{
+  // V20TODO 50c52c (28 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LightSourceClick(TObject *Sender)
+{
+  // V20TODO 50c548 (163 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::HintTimerTimer(TObject *Sender)
+{
+  // V20TODO 50c664 (510 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LoadSoundROMs1Click(TObject *Sender)
+{
+  // V20TODO 50cc1c (939 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::DeleteAllShortcuts1Click(TObject *Sender)
+{
+  // V20TODO 50f434 (152 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::FixOverlapClick(TObject *Sender)
+{
+  // V20TODO 50f71c (715 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::FormCanResize(TObject *Sender, int &NewWidth, int &NewHeight, bool &Resize)
+{
+  // V20TODO 50f9e8 (146 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::MoveMux2Lamps1Click(TObject *Sender)
+{
+  // V20TODO 50fa7c (225 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::AutoPlay1Click(TObject *Sender)
+{
+  // V20TODO 50fb60 (13 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::HiddenFromManagerClick(TObject *Sender)
+{
+  // V20TODO 50fd04 (44 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CcTalkInhibitsClick(TObject *Sender)
+{
+  // V20TODO 510930 (24 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::FormMouseDown(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y)
+{
+  // V20TODO 510948 (38 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CopyImagestoBGClick(TObject *Sender)
+{
+  // V20TODO 510970 (367 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::FullScreenStretch1Click(TObject *Sender)
+{
+  // V20TODO 510ae0 (20 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::DeleteUnusedBitmapsClick(TObject *Sender)
+{
+  // V20TODO 510af4 (562 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::RebaseLampsClick(TObject *Sender)
+{
+  // V20TODO 511130 (171 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::AstraLEDDisplay1Click(TObject *Sender)
+{
+  // V20TODO 511da8 (166 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::RenumberClick(TObject *Sender)
+{
+  // V20TODO 511e50 (300 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::UnpackBlendedLamp1Click(TObject *Sender)
+{
+  // V20TODO 511f7c (412 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::UnpackBlendedLamps3Click(TObject *Sender)
+{
+  // V20TODO 512694 (402 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::FlipReel1Click(TObject *Sender)
+{
+  // V20TODO 512878 (227 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ResizeLayouttoBackgroundImage1Click(TObject *Sender)
+{
+  // V20TODO 51295c (252 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::OptimiseLampsizesClick(TObject *Sender)
+{
+  // V20TODO 5130c8 (730 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SetReelBounceClick(TObject *Sender)
+{
+  // V20TODO 5137ac (181 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::OriginalSizeClick(TObject *Sender)
+{
+  // V20TODO 513894 (79 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::FormShow(TObject *Sender)
+{
+  // V20TODO 513d78 (8 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::DeleteScreenClick(TObject *Sender)
+{
+  // V20TODO 513db4 (18 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::EditScreenTitleClick(TObject *Sender)
+{
+  // V20TODO 514910 (440 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::A5VideoViewer1Click(TObject *Sender)
+{
+  // V20TODO 514fb4 (66 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ApplicationEvents1Deactivate(TObject *Sender)
+{
+  // V20TODO 515548 (8 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::M1aLEDDisplay1Click(TObject *Sender)
+{
+  // V20TODO 515660 (166 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SetInvertedClick(TObject *Sender)
+{
+  // V20TODO 515708 (148 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Cropped1Click(TObject *Sender)
+{
+  // V20TODO 515f14 (40 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SetCrop1Click(TObject *Sender)
+{
+  // V20TODO 515fdc (97 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ResetCrop1Click(TObject *Sender)
+{
+  // V20TODO 516040 (57 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SetNoOutline1Click(TObject *Sender)
+{
+  // V20TODO 516380 (155 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NoShadow1Click(TObject *Sender)
+{
+  // V20TODO 51641c (155 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NetHTTPClient1AuthEvent(TObject * const Sender, TAuthTargetType AnAuthTarget, const UnicodeString ARealm, const UnicodeString AURL, UnicodeString &AUserName, UnicodeString &APassword, bool &AbortAuth, TAuthPersistenceType &Persistence)
+{
+  // V20TODO 516e18 (246 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NetHTTPRequest2RequestCompleted(TObject * const Sender, IHTTPResponse * const AResponse)
+{
+  // V20TODO 51760c (159 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NetHTTPRequest2RequestError(TObject * const Sender, const UnicodeString AError)
+{
+  // V20TODO 5176ac (82 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::GetFile1Click(TObject *Sender)
+{
+  // V20TODO 517700 (196 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NetHTTPRequest2ReceiveData(TObject * const Sender, __int64 AContentLength, __int64 AReadCount, bool &Abort)
+{
+  // V20TODO 5177c4 (7 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NetHTTPRequest2NeedClientCertificate(TObject * const Sender, const TURLRequest *ARequest, const TCertificateList *ACertificateList, int &AnIndex)
+{
+  // V20TODO 519710 (33 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NetHTTPClient1NeedClientCertificate(TObject * const Sender, const TURLRequest *ARequest, const TCertificateList *ACertificateList, int &AnIndex)
+{
+  // V20TODO 519734 (33 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NetHTTPClient1ValidateServerCertificate(TObject * const Sender, const TURLRequest *ARequest, const TCertificate &Certificate, bool &Accepted)
+{
+  // V20TODO 519758 (33 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NetHTTPClient1RequestCompleted(TObject * const Sender, IHTTPResponse * const AResponse)
+{
+  // V20TODO 51977c (460 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::NetHTTPClient1RequestError(TObject * const Sender, const UnicodeString AError)
+{
+  // V20TODO 519948 (139 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::GetGame21Click(TObject *Sender)
+{
+  // V20TODO 5199d4 (196 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::GetGame31Click(TObject *Sender)
+{
+  // V20TODO 519a98 (196 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::UpdateCheckTimeout(TObject *Sender)
+{
+  // V20TODO 519b5c (308 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ButtonMouseDown(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y)
+{
+  // V20TODO 519d10 (40 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ButtonMouseUp(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y)
+{
+  // V20TODO 519d38 (40 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ButtonLabelMouseDown(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y)
+{
+  // V20TODO 519d60 (79 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ButtonLabelMouseUp(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y)
+{
+  // V20TODO 519db0 (74 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ButtonUpClick(TObject *Sender)
+{
+  // V20TODO 519dfc (51 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ToggleClick(TObject *Sender)
+{
+  // V20TODO 519e78 (88 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::Properties2Click(TObject *Sender)
+{
+  // V20TODO 519f18 (139 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CheckForUpdates1Click(TObject *Sender)
+{
+  // V20TODO 51a3e8 (28 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::DiscoButtonClick(TObject *Sender)
+{
+  // V20TODO 51bb00 (16 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CreateDiscoButton1Click(TObject *Sender)
+{
+  // V20TODO 51beb8 (16 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CoinmasterVideo1Click(TObject *Sender)
+{
+  // V20TODO 51c168 (166 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LEDRGBLED1Click(TObject *Sender)
+{
+  // V20TODO 51c210 (820 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::SnapShotTimerTimeout(TObject *Sender)
+{
+  // V20TODO 51c664 (25 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::RemoveAllMasks1Click(TObject *Sender)
+{
+  // V20TODO 51c990 (210 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::CreateDefaultMasks1Click(TObject *Sender)
+{
+  // V20TODO 51ca64 (600 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::MaskFromClick(TObject *Sender)
+{
+  // V20TODO 51ccbc (559 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::LEDMuxRGBLED1Click(TObject *Sender)
+{
+  // V20TODO 51ceec (737 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TMainForm::ClearPublished1Click(TObject *Sender)
+{
+  // V20TODO 51d1d0 (1 bytes)
+}
+//---------------------------------------------------------------------------

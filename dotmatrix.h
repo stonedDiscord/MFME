@@ -5,7 +5,7 @@
 #include <vcl\Classes.hpp>
 //---------------------------------------------------------------------------
 
-#include "system.h"
+#include "systembase.h"
 #include "mc6809.h"
 #include "alpha.h"
 

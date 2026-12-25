@@ -2,10 +2,10 @@ object SECForm: TSECForm
   Left = 815
   Top = 223
   BorderIcons = [biSystemMenu]
-  BorderStyle = bsSingle
+  BorderStyle = bsToolWindow
   Caption = 'SEC'
-  ClientHeight = 281
-  ClientWidth = 151
+  ClientHeight = 27
+  ClientWidth = 172
   Color = clBtnFace
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
@@ -15,256 +15,60 @@ object SECForm: TSECForm
   FormStyle = fsStayOnTop
   OldCreateOrder = False
   Position = poMainFormCenter
+  OnDestroy = FormDestroy
+  OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 13
   object Label1: TLabel
-    Left = 24
+    Left = 34
     Top = 8
-    Width = 32
-    Height = 15
+    Width = 31
+    Height = 13
     Caption = 'NAME'
     Font.Charset = ANSI_CHARSET
     Font.Color = clWindowText
     Font.Height = -11
-    Font.Name = 'Fixedsys'
+    Font.Name = 'MS Sans Serif'
     Font.Style = []
     ParentFont = False
   end
   object Label2: TLabel
-    Left = 88
+    Left = 103
     Top = 8
-    Width = 40
-    Height = 15
+    Width = 35
+    Height = 13
     Caption = 'VALUE'
     Font.Charset = ANSI_CHARSET
     Font.Color = clWindowText
     Font.Height = -11
-    Font.Name = 'Fixedsys'
+    Font.Name = 'MS Sans Serif'
     Font.Style = []
     ParentFont = False
   end
-  object Value1: TEdit
-    Left = 80
-    Top = 24
-    Width = 64
-    Height = 23
-    Enabled = False
+  object Label3: TLabel
+    Left = 210
+    Top = 8
+    Width = 31
+    Height = 13
+    Caption = 'NAME'
     Font.Charset = ANSI_CHARSET
     Font.Color = clWindowText
     Font.Height = -11
-    Font.Name = 'Fixedsys'
+    Font.Name = 'MS Sans Serif'
     Font.Style = []
     ParentFont = False
-    TabOrder = 0
   end
-  object Value2: TEdit
-    Left = 80
-    Top = 56
-    Width = 64
-    Height = 23
-    Enabled = False
+  object Label4: TLabel
+    Left = 279
+    Top = 8
+    Width = 35
+    Height = 13
+    Caption = 'VALUE'
     Font.Charset = ANSI_CHARSET
     Font.Color = clWindowText
     Font.Height = -11
-    Font.Name = 'Fixedsys'
+    Font.Name = 'MS Sans Serif'
     Font.Style = []
     ParentFont = False
-    TabOrder = 1
-  end
-  object Value3: TEdit
-    Left = 80
-    Top = 88
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 2
-  end
-  object Value4: TEdit
-    Left = 80
-    Top = 120
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 3
-  end
-  object Value5: TEdit
-    Left = 80
-    Top = 152
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 4
-  end
-  object Value6: TEdit
-    Left = 80
-    Top = 184
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 5
-  end
-  object Text1: TEdit
-    Left = 8
-    Top = 24
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 6
-  end
-  object Text2: TEdit
-    Left = 8
-    Top = 56
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 7
-  end
-  object Text3: TEdit
-    Left = 8
-    Top = 88
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 8
-  end
-  object Text4: TEdit
-    Left = 8
-    Top = 120
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 9
-  end
-  object Text5: TEdit
-    Left = 8
-    Top = 152
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 10
-  end
-  object Text6: TEdit
-    Left = 8
-    Top = 184
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 11
-  end
-  object Text7: TEdit
-    Left = 8
-    Top = 216
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 12
-  end
-  object Value7: TEdit
-    Left = 79
-    Top = 216
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 13
-  end
-  object Text8: TEdit
-    Left = 8
-    Top = 248
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 14
-  end
-  object Value8: TEdit
-    Left = 79
-    Top = 248
-    Width = 64
-    Height = 23
-    Enabled = False
-    Font.Charset = ANSI_CHARSET
-    Font.Color = clWindowText
-    Font.Height = -11
-    Font.Name = 'Fixedsys'
-    Font.Style = []
-    ParentFont = False
-    TabOrder = 15
   end
 end

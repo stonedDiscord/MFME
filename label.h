@@ -1,43 +1,25 @@
 //---------------------------------------------------------------------------
-#ifndef labelH
-#define labelH
+#ifndef LabelH
+#define LabelH
 //---------------------------------------------------------------------------
-#include <Classes.hpp>
-#include <Controls.hpp>
-#include <StdCtrls.hpp>
-#include <Forms.hpp>
-#include <ExtCtrls.hpp>
-#include <Dialogs.hpp>
+#include <System.Classes.hpp>
+#include <Vcl.Controls.hpp>
+#include <Vcl.StdCtrls.hpp>
+#include <Vcl.Forms.hpp>
 //---------------------------------------------------------------------------
-class TPropertiesForm : public TForm
+class TLabelForm : public TForm
 {
 __published:	// IDE-managed Components
-    TLabel *Label1;
-    TEdit *Xval;
-    TButton *OK;
-    TButton *Cancel;
-    TEdit *Yval;
-    TLabel *Label2;
-    TEdit *Caption;
-    TLabel *Label3;
-    TLabel *Label4;
-    TShape *Colour;
-    TColorDialog *ColorDialog1;
-    TEdit *ButY;
-    TEdit *ButX;
-    TLabel *Label5;
-    TLabel *Label6;
-    void __fastcall OKClick(TObject *Sender);
-    void __fastcall CancelClick(TObject *Sender);
-    void __fastcall ColourMouseDown(TObject *Sender, TMouseButton Button,
-          TShiftState Shift, int X, int Y);
-    
-    
+    TEdit *Label;
+    TButton *Apply;
+    void __fastcall ApplyClick(TObject *Sender);
+    void __fastcall FormKeyPress(TObject *Sender, System::WideChar &Key);
+    // V20TODO 4 bytes of private/public data at 0x3d8
 private:	// User declarations
 public:		// User declarations
-    __fastcall TPropertiesForm(TComponent* Owner);
+    __fastcall TLabelForm(TComponent* Owner);
 };
 //---------------------------------------------------------------------------
-extern PACKAGE TPropertiesForm *PropertiesForm;
+extern PACKAGE TLabelForm *LabelForm;
 //---------------------------------------------------------------------------
 #endif

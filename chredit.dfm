@@ -1,8 +1,8 @@
 object ChrEditor: TChrEditor
-  Left = 864
-  Top = 631
+  Left = 1240
+  Top = 678
   BorderIcons = [biSystemMenu]
-  BorderStyle = bsSingle
+  BorderStyle = bsToolWindow
   Caption = 'Character Editor'
   ClientHeight = 210
   ClientWidth = 284
@@ -14,11 +14,42 @@ object ChrEditor: TChrEditor
   Font.Style = []
   FormStyle = fsStayOnTop
   OldCreateOrder = True
-  Visible = True
-  OnClose = FormClose
+  Position = poScreenCenter
   OnShow = FormShow
   PixelsPerInch = 96
   TextHeight = 13
+  object Load: TSpeedButton
+    Left = 222
+    Top = 108
+    Width = 57
+    Height = 25
+    Caption = 'Load'
+    OnClick = LoadClick
+  end
+  object Reset: TSpeedButton
+    Left = 222
+    Top = 16
+    Width = 57
+    Height = 25
+    Caption = 'Clear'
+    OnClick = ResetClick
+  end
+  object ClearAll: TSpeedButton
+    Left = 222
+    Top = 70
+    Width = 57
+    Height = 25
+    Caption = 'Clear All'
+    OnClick = ClearAllClick
+  end
+  object Save: TSpeedButton
+    Left = 222
+    Top = 131
+    Width = 57
+    Height = 25
+    Caption = 'Save'
+    OnClick = SaveClick
+  end
   object Patch1: TEdit
     Left = 16
     Top = 176
@@ -155,7 +186,7 @@ object ChrEditor: TChrEditor
     OnDblClick = PatchDblClick
   end
   object Box: TListBox
-    Left = 44
+    Left = 20
     Top = 16
     Width = 194
     Height = 140
@@ -168,5 +199,19 @@ object ChrEditor: TChrEditor
     ParentFont = False
     TabOrder = 8
     OnClick = BoxClick
+  end
+  object OpenDialog1: TOpenDialog
+    DefaultExt = '.chr'
+    Filter = 'chr files ( *.chr )|*.chr'
+    Options = [ofReadOnly, ofHideReadOnly, ofPathMustExist, ofFileMustExist, ofEnableSizing]
+    Left = 142
+    Top = 90
+  end
+  object SaveDialog1: TSaveDialog
+    DefaultExt = 'chr'
+    Filter = 'chr files ( *.chr )|*.chr'
+    Options = [ofOverwritePrompt, ofHideReadOnly, ofEnableSizing]
+    Left = 88
+    Top = 95
   end
 end

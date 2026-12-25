@@ -31,5 +31,21 @@ void __fastcall TDataWindow::AddMessage(String Message,int unit)
     Data->Lines->Add(Message);
 }
 //---------------------------------------------------------------------------
-
-
+//---------------------------------------------------------------------------
+// v20.1 handlers
+//---------------------------------------------------------------------------
+void __fastcall TDataWindow::ClearButtonClick(TObject *Sender)
+{
+  // V20TODO 457388 (15 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDataWindow::BoxClick(TObject *Sender)
+{
+  // V20TODO 4574c8 (46 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDataWindow::FormShow(TObject *Sender)
+{
+  // V20TODO 4574f8 (8 bytes)
+}
+//---------------------------------------------------------------------------

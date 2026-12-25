@@ -2,21 +2,209 @@
 #ifndef reeleditorH
 #define reeleditorH
 //---------------------------------------------------------------------------
-#include <Classes.hpp>
-#include <Controls.hpp>
-#include <StdCtrls.hpp>
-#include <Forms.hpp>
-#include <ExtCtrls.hpp>
-#include <Menus.hpp>
-#include <Dialogs.hpp>
-#include <ExtDlgs.hpp>
-#include <Buttons.hpp>
-#include <ComCtrls.hpp>
+#include <System.Classes.hpp>
+#include <Vcl.Controls.hpp>
+#include <Vcl.StdCtrls.hpp>
+#include <Vcl.Forms.hpp>
+#include <Vcl.Menus.hpp>
+#include <Vcl.ExtDlgs.hpp>
+#include <Vcl.Dialogs.hpp>
+#include <Vcl.ExtCtrls.hpp>
+#include <Vcl.Buttons.hpp>
+#include "GR32_Image.hpp"
 //---------------------------------------------------------------------------
-class TEditor : public TForm
+class TReelEditorForm : public TForm
 {
 __published:	// IDE-managed Components
-    TPanel *Panel1;
+    TMainMenu *MainMenu1;
+    TOpenPictureDialog *OpenPictureDialog1;
+    TMenuItem *Edit1;
+    TSaveDialog *SaveDialog1;
+    TMenuItem *Clear;
+    TMenuItem *Default;
+    TFontDialog *FontDialog1;
+    TFontDialog *FontDialog2;
+    TMenuItem *File1;
+    TMenuItem *LoadImages1;
+    TMenuItem *SaveImages1;
+    TColorDialog *ColorDialog;
+    TPopupMenu *ImageMenu;
+    TMenuItem *LoadBand2;
+    TMenuItem *SaveBand1;
+    TMenuItem *Clear1;
+    TPopupMenu *BigReelMenu;
+    TMenuItem *MenuItem1;
+    TMenuItem *AddOverlay1;
+    TMenuItem *GraphicEditor1;
+    TScrollBox *Panel1;
+    TMenuItem *ScrollUp;
+    TMenuItem *ScrollDown;
+    TMenuItem *Undo1;
+    TMenuItem *Preview;
+    TMenuItem *GraphicEditor2;
+    TMenuItem *Default1;
+    TMenuItem *Clear2;
+    TPopupMenu *ScratchPadMenu;
+    TMenuItem *LoadScratcthpad1;
+    TMenuItem *SaveScratchpad1;
+    TMenuItem *Clear3;
+    TOpenDialog *OpenDialog1;
+    TMenuItem *Reverse;
+    TMenuItem *CopyToScratch;
+    TMenuItem *Copy;
+    TMenuItem *Paste;
+    TMenuItem *LoadBitmaps1;
+    TMenuItem *RollUp1;
+    TMenuItem *RollDown1;
+    TMenuItem *Browser;
+    TMenuItem *Split1;
+    TMenuItem *SplitRight1;
+    TMenuItem *Preview1;
+    TMenuItem *ResizeBand1;
+    TMenuItem *SaveBands1;
+    TPopupMenu *ColourMenu;
+    TMenuItem *SetColour1;
+    TMenuItem *Copy1;
+    TMenuItem *Paste1;
+    TMenuItem *Split2;
+    TMenuItem *woSymbols1;
+    TMenuItem *hreeSymbols1;
+    TMenuItem *SplitLeft1;
+    TMenuItem *SplitMiddle1;
+    TMenuItem *SplitRight2;
+    TMenuItem *Copy2;
+    TMenuItem *Paste2;
+    TPanel *Panel3;
+    TSpeedButton *Apply;
+    TSpeedButton *Undo;
+    TLabel *Label1;
+    TLabel *Label2;
+    TGroupBox *GroupBox1;
+    TLabel *PreviewSize;
+    TSpeedButton *RollUp;
+    TSpeedButton *RollDown;
+    TSpeedButton *ScrollLeft;
+    TSpeedButton *ScrollRight;
+    TImage32 *BigReel;
+    TGroupBox *GroupBox2;
+    TLabel *OverlaySize;
+    TImage32 *Overlay;
+    TGroupBox *GroupBox3;
+    TLabel *Label7;
+    TLabel *Label9;
+    TSpeedButton *AddBox;
+    TEdit *Thickness;
+    TEdit *Offset;
+    TGroupBox *GroupBox4;
+    TSpeedButton *AddNumber;
+    TSpeedButton *SymbolFont;
+    TEdit *Symbol;
+    TPanel *SymFont;
+    TGroupBox *GroupBox5;
+    TSpeedButton *TxtFont;
+    TSpeedButton *AddText;
+    TEdit *Word;
+    TPanel *TextFont;
+    TImage32 *Scratch;
+    TPanel *DefaultBGColour;
+    TGroupBox *GroupBox6;
+    TLabel *Label3;
+    TLabel *Label4;
+    TEdit *BorderX;
+    TEdit *BorderY;
+    TSpeedButton *SpeedButton1;
+    TSpeedButton *SpeedButton2;
+    TSpeedButton *SpeedButton3;
+    TSpeedButton *SpeedButton4;
+    TMenuItem *LoadImages2;
+    TMenuItem *DefaultVert1;
+    TMenuItem *Rotate1801;
+    TMenuItem *Flip1;
+    TMenuItem *ConvertToHorizontal1;
+    TMenuItem *N100Width1;
+    TMenuItem *N75Width1;
+    TMenuItem *N80Width1;
+    TMenuItem *N85Width1;
+    TMenuItem *N90Width1;
+    TMenuItem *N95Width1;
+    TLabel *Label5;
+    TLabel *Label6;
+    void __fastcall ApplyClick(TObject *Sender);
+    void __fastcall ImageDrop(TObject *Sender, TObject *Source, int X, int Y);
+    void __fastcall SaveImagesClick(TObject *Sender);
+    void __fastcall LoadImagesClick(TObject *Sender);
+    void __fastcall ClearClick(TObject *Sender);
+    void __fastcall DefaultClick(TObject *Sender);
+    void __fastcall TxtFontClick(TObject *Sender);
+    void __fastcall AddNumberClick(TObject *Sender);
+    void __fastcall AddTextClick(TObject *Sender);
+    void __fastcall SymbolFontClick(TObject *Sender);
+    void __fastcall DeleteColumn(TObject *Sender);
+    void __fastcall FormCloseQuery(TObject *Sender, bool &CanClose);
+    void __fastcall AddBoxClick(TObject *Sender);
+    void __fastcall FontBGClick(TObject *Sender);
+    void __fastcall ReelDragOver(TObject *Sender, TObject *Source, int X, int Y, TDragState State, bool &Accept);
+    void __fastcall FormShow(TObject *Sender);
+    void __fastcall ColumnMouseDown(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y);
+    void __fastcall BigReelMouseDown(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y, TCustomLayer *Layer);
+    void __fastcall Clear1Click(TObject *Sender);
+    void __fastcall LoadBand2Click(TObject *Sender);
+    void __fastcall SaveBand1Click(TObject *Sender);
+    void __fastcall MenuItem1Click(TObject *Sender);
+    void __fastcall AddOverlay1Click(TObject *Sender);
+    void __fastcall UndoClick(TObject *Sender);
+    void __fastcall GraphicEditor1Click(TObject *Sender);
+    void __fastcall ImageMenuPopup(TObject *Sender);
+    void __fastcall OverlayMouseDown(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y, TCustomLayer *Layer);
+    void __fastcall FormClose(TObject *Sender, TCloseAction &Action);
+    void __fastcall ScrollClick(TObject *Sender);
+    void __fastcall Undo1Click(TObject *Sender);
+    void __fastcall PreviewClick(TObject *Sender);
+    void __fastcall ScratchDrag(TObject *Sender, TObject *Source, int X, int Y, TDragState State, bool &Accept);
+    void __fastcall ScratchDrop(TObject *Sender, TObject *Source, int X, int Y);
+    void __fastcall ScratchMouseDown(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y, TCustomLayer *Layer);
+    void __fastcall DefaultVertClick(TObject *Sender);
+    void __fastcall Clear2Click(TObject *Sender);
+    void __fastcall LoadScratcthpad1Click(TObject *Sender);
+    void __fastcall SaveScratchpad1Click(TObject *Sender);
+    void __fastcall Clear3Click(TObject *Sender);
+    void __fastcall ReverseClick(TObject *Sender);
+    void __fastcall CopyToScratchClick(TObject *Sender);
+    void __fastcall CopyClick(TObject *Sender);
+    void __fastcall PasteClick(TObject *Sender);
+    void __fastcall RollClick(TObject *Sender);
+    void __fastcall LoadBitmaps1Click(TObject *Sender);
+    void __fastcall RollUpClick(TObject *Sender);
+    void __fastcall BrowserClick(TObject *Sender);
+    void __fastcall LoadScratchpad(TObject *Sender);
+    void __fastcall SplitTwoClick(TObject *Sender);
+    void __fastcall Preview1Click(TObject *Sender);
+    void __fastcall ResizeBand1Click(TObject *Sender);
+    void __fastcall ResizeBand(TObject *Sender);
+    void __fastcall ReelUpdated(TObject *Sender);
+    void __fastcall SaveBands1Click(TObject *Sender);
+    void __fastcall DefaultBGColourClick(TObject *Sender);
+    void __fastcall SetColour1Click(TObject *Sender);
+    void __fastcall Copy1Click(TObject *Sender);
+    void __fastcall Paste1Click(TObject *Sender);
+    void __fastcall SplitThreeClick(TObject *Sender);
+    void __fastcall Copy2Click(TObject *Sender);
+    void __fastcall Paste2Click(TObject *Sender);
+    void __fastcall BorderXChange(TObject *Sender);
+    void __fastcall BorderYChange(TObject *Sender);
+    void __fastcall RollClickOverlay(TObject *Sender);
+    void __fastcall LoadImages2Click(TObject *Sender);
+    void __fastcall DefaultHorzClick(TObject *Sender);
+    void __fastcall Rotate1801Click(TObject *Sender);
+    void __fastcall Flip1Click(TObject *Sender);
+    void __fastcall ConvertToHorizontal1Click(TObject *Sender);
+    void __fastcall BigReelMenuPopup(TObject *Sender);
+    void __fastcall BigReelChange(TObject *Sender);
+    void __fastcall OverlayChange(TObject *Sender);
+    void __fastcall GraphicEditor2Click(TObject *Sender);
+    void __fastcall FormMouseWheel(TObject *Sender, TShiftState Shift, int WheelDelta, TPoint &MousePos, bool &Handled);
+    // V20TODO 560 bytes of private/public data at 0x594
+public:		// v10 members with no published v20.1 counterpart
     TLabel *Label21;
     TLabel *Label25;
     TLabel *Label26;
@@ -34,60 +222,23 @@ __published:	// IDE-managed Components
     TLabel *Label38;
     TLabel *Label39;
     TLabel *Label40;
-    TLabel *Label1;
-    TLabel *Label2;
-    TLabel *Label3;
-    TLabel *Label4;
-    TMainMenu *MainMenu1;
-    TOpenPictureDialog *OpenPictureDialog1;
-    TMenuItem *Edit1;
-    TSpeedButton *Apply;
-    TSaveDialog *SaveDialog1;
-    TMenuItem *Clear;
-    TMenuItem *Default;
     TLabel *Label41;
-    TLabel *Label5;
-    TLabel *Label6;
     TLabel *Label8;
     TLabel *Label13;
     TLabel *Label14;
     TLabel *Label15;
     TLabel *Label16;
     TLabel *Label22;
-    TFontDialog *FontDialog1;
-    TFontDialog *FontDialog2;
-    TMenuItem *File1;
-    TMenuItem *LoadImages1;
-    TMenuItem *SaveImages1;
     TLabel *Label10;
     TMenuItem *LoadBand1;
     TLabel *Label11;
     TLabel *Label12;
     TLabel *Label17;
-  TGroupBox *GroupBox1;
-  TImage *BigReel;
-  TSpeedButton *AddOverlay;
-  TSpeedButton *SpeedButton1;
-  TGroupBox *GroupBox2;
-  TImage *Overlay;
-  TSpeedButton *LoadOverlay;
-  TGroupBox *GroupBox3;
-  TEdit *Thickness;
-  TLabel *Label7;
-  TEdit *Offset;
-  TLabel *Label9;
-  TSpeedButton *AddBox;
-  TGroupBox *GroupBox4;
-  TSpeedButton *AddNumber;
-  TEdit *Symbol;
-  TSpeedButton *Font1;
-  TGroupBox *GroupBox5;
-  TSpeedButton *Font2;
-  TSpeedButton *AddText;
-  TEdit *Word;
-  TPanel *SymFont;
-  TPanel *TextFont;
-  TColorDialog *ColorDialog1;
+    TSpeedButton *AddOverlay;
+    TSpeedButton *LoadOverlay;
+    TSpeedButton *Font1;
+    TSpeedButton *Font2;
+    TColorDialog *ColorDialog1;
     TLabel *Label18;
     TMenuItem *SaveBands;
     TImage *Reel1;
@@ -100,35 +251,16 @@ __published:	// IDE-managed Components
     TImage *Reel8;
     TImage *Reel9;
     TImage *Reel10;
-    void __fastcall ApplyClick(TObject *Sender);
-    void __fastcall ImageDrop(TObject *Sender, TObject *Source,
-          int X, int Y);
-    void __fastcall ImageDragOver(TObject *Sender, TObject *Source,
-          int X, int Y, TDragState State, bool &Accept);
-    void __fastcall SaveImagesClick(TObject *Sender);
-    void __fastcall LoadImagesClick(TObject *Sender);
-    void __fastcall ClearClick(TObject *Sender);
-    void __fastcall DefaultClick(TObject *Sender);
+    void __fastcall ImageDragOver(TObject *Sender, TObject *Source, int X, int Y, TDragState State, bool &Accept);
     void __fastcall Font2Click(TObject *Sender);
-    void __fastcall AddNumberClick(TObject *Sender);
-    void __fastcall CopyToBigReel(TObject *Sender,
-      TMouseButton Button, TShiftState Shift, int X, int Y);
-    void __fastcall BigReelMouseDown(TObject *Sender, TMouseButton Button,
-          TShiftState Shift, int X, int Y);
-    void __fastcall AddTextClick(TObject *Sender);
+    void __fastcall CopyToBigReel(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y);
     void __fastcall Font1Click(TObject *Sender);
     void __fastcall DeleteRow(TObject *Sender);
-    void __fastcall DeleteColumn(TObject *Sender);
     void __fastcall DoneClick(TObject *Sender);
-    void __fastcall FormCloseQuery(TObject *Sender, bool &CanClose);
-    void __fastcall AddBoxClick(TObject *Sender);
-    
     void __fastcall LoadOverlayClick(TObject *Sender);
     void __fastcall AddOverlayClick(TObject *Sender);
     void __fastcall LoadBand1Click(TObject *Sender);
     void __fastcall SpeedButton1Click(TObject *Sender);
-    void __fastcall FormClose(TObject *Sender, TCloseAction &Action);
-  void __fastcall FontBGClick(TObject *Sender);
     void __fastcall SaveBandsClick(TObject *Sender);
 private:	// User declarations
     void __fastcall ClearImage(TImage *Sender, TColor colour);
@@ -138,10 +270,10 @@ public:
     void __fastcall SetSymbol(int symbol, TImage *dest, Graphics::TBitmap *src);
     TImage *Reels[10];
 		// User declarations
-    __fastcall TEditor(TComponent* Owner);
+    __fastcall TReelEditorForm(TComponent* Owner);
     bool HasImage;
 };
 //---------------------------------------------------------------------------
-extern PACKAGE TEditor *Editor;
+extern PACKAGE TReelEditorForm *ReelEditorForm;
 //---------------------------------------------------------------------------
 #endif

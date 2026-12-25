@@ -8,45 +8,61 @@
 #ifndef __mc6840_h__
 #define __mc6840_h__
 
+struct mc6840_timer {
+    unsigned int     out;            // 00 internal output state
+    unsigned int     fired;          // 04 single shot has completed
+    unsigned int     gate;           // 08 gate input, high = stopped
+    unsigned int     reserved;       // 0c
+    mc6840_timer     *clock_link;    // 10 timer clocked by our output
+    mc6840_timer     *gate_link;     // 14 timer gated by our output
+    unsigned int     ticks;          // 18 cycles in the current frequency sample
+    unsigned int     timeouts;       // 1c timeouts in the current frequency sample
+    unsigned int     cnt;            // 20
+    unsigned int     lat;            // 24
+    unsigned int     cr;             // 28
+    unsigned int     output;         // 2c output pin
+    unsigned int     freq;           // 30 measured output frequency
+    unsigned int     cycled;         // 34 output has completed a cycle
+    unsigned int     mask;           // 38 status register bit
+    unsigned int     nbr;            // 3c
+};
+
 class mc6840 {
 
 // Internal registers
 
+public:
+    unsigned int     MSB;            // 00
+    unsigned int     LSB;            // 04
+    unsigned int     status_read;    // 08
+    unsigned int     irq_mask;       // 0c timers with interrupts enabled
+    unsigned int     sr;             // 10
+    mc6840_timer     timer[3];       // 14
+    unsigned int     clock_speed;    // d4
+    unsigned int     output;         // d8 exclusive or of the output pins
+    int              prescaler;      // dc
+
 protected:
-    Byte         MSB;
-    Byte         LSB;
-	int			 clk;
-    Byte         status_read;
-    Byte         prescaler;
-
-// Initialisation functions
-
-protected:
-
+    void             tick_timer(mc6840_timer *t);
+    void             set_output(mc6840_timer *t);
+    void             set_gate(mc6840_timer *t, unsigned int state);
+    void             clock_timer(mc6840_timer *t);
 
 // Read and write functions
 public:
-	unsigned short		 lat1, lat2, lat3;
-	Byte		 cr1, cr2, cr3;
-    bool          t1_changed, t2_changed, t3_changed;
-    bool          lat1_changed, lat2_changed, lat3_changed;
-    Byte             g1, g2, g3, c1, c2, c3, o1, o2, o3;
-    Byte             sr;
-    unsigned short   cnt1, cnt2, cnt3;
 	Byte			 read(Word offset);
 	void			 write(Word offset, Byte val);
-	void			 clock(int);
-	void			 reset(void);
-    void             clock1(void);
-    void             clock2(void);
-    void __fastcall SaveToStream(Byte *&ptr);
-    void __fastcall LoadFromStream(Byte *&ptr);
+	void			 tick(int clocks);
+	void			 tick(void);
+	void			 reset(unsigned int Aclock_speed);
+    void             link_clock(int from, int to);
+    void             link_gate(int from, int to);
+    void             clock(int nbr);
+    unsigned int     tone_frequency(void);
 
 // Public constructor and destructor
 
 				 mc6840();
-				~mc6840();
-
 };
 
-#endif // __mc6821_h__
+#endif // __mc6840_h__

@@ -34,6 +34,36 @@ void __fastcall TCredit::FormClose(TObject *Sender, TCloseAction &Action)
   Credit = NULL;
 }
 //---------------------------------------------------------------------------
-
-
-
+//---------------------------------------------------------------------------
+// v20.1 handlers
+//---------------------------------------------------------------------------
+void __fastcall TCredit::scrollMouseDown(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y)
+{
+  // V20TODO 42e1e0 (20 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TCredit::scrollMouseUp(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y)
+{
+  // V20TODO 42e1f4 (23 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TCredit::FormShow(TObject *Sender)
+{
+  // V20TODO 42e238 (348 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TCredit::scrollCompleted(TObject *Sender)
+{
+  // V20TODO 42e4a0 (17 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TCredit::CloseButtonClick(TObject *Sender)
+{
+  // V20TODO 42e4b4 (161 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TCredit::LogoClick(TObject *Sender)
+{
+  // V20TODO 42e558 (291 bytes)
+}
+//---------------------------------------------------------------------------

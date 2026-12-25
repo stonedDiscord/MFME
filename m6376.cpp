@@ -6,7 +6,7 @@
 //
 //	(C) C.J.Wren 1998, 1999, 2000
 //
-#include "system.h"
+#include "systembase.h"
 //#include "typedefs.h"
 #include "m6376.h"
 #include "sample.h"

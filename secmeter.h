@@ -1,17 +1,23 @@
 //---------------------------------------------------------------------------
-
 #ifndef secmeterH
 #define secmeterH
 //---------------------------------------------------------------------------
-#include <Classes.hpp>
-#include <Controls.hpp>
-#include <StdCtrls.hpp>
-#include <Forms.hpp>
-#include <ExtCtrls.hpp>
+#include <System.Classes.hpp>
+#include <Vcl.Controls.hpp>
+#include <Vcl.StdCtrls.hpp>
+#include <Vcl.Forms.hpp>
 //---------------------------------------------------------------------------
 class TSECForm : public TForm
 {
 __published:	// IDE-managed Components
+    TLabel *Label1;
+    TLabel *Label2;
+    TLabel *Label3;
+    TLabel *Label4;
+    void __fastcall FormDestroy(TObject *Sender);
+    void __fastcall FormShow(TObject *Sender);
+    // V20TODO 148 bytes of private/public data at 0x3e0
+public:		// v10 members with no published v20.1 counterpart
     TEdit *Value1;
     TEdit *Value2;
     TEdit *Value3;
@@ -24,8 +30,6 @@ __published:	// IDE-managed Components
     TEdit *Text4;
     TEdit *Text5;
     TEdit *Text6;
-    TLabel *Label1;
-    TLabel *Label2;
     TEdit *Text7;
     TEdit *Value7;
     TEdit *Text8;

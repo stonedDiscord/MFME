@@ -8,7 +8,7 @@
 //
 #include <stdio.h>
 //#include "typedefs.h"
-#include "system.h"
+#include "systembase.h"
 #include "m1a6376.h"
 #include "shared.h"
 #include "sample.h"

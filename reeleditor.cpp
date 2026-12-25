@@ -15,10 +15,10 @@
 //---------------------------------------------------------------------------
 #pragma package(smart_init)
 #pragma resource "*.dfm"
-TEditor *Editor;
+TReelEditorForm *ReelEditorForm;
 
 //---------------------------------------------------------------------------
-__fastcall TEditor::TEditor(TComponent* Owner)
+__fastcall TReelEditorForm::TReelEditorForm(TComponent* Owner)
     : TForm(Owner)
 {
 int X, Y;
@@ -40,29 +40,29 @@ int stops;
 
   for ( X = 0; X < NBR_REELS; X++ ) {
     Reels[X]->Picture->Bitmap->Width = SWIDTH;
-    if ( Form1->Reels[X] ) {
-      switch ( Form1->ReelType[X] ) {
+    if ( MainForm->Reels[X] ) {
+      switch ( MainForm->ReelType[X] ) {
         case RT_REEL:
-          stops = ((TReel *)Form1->Reels[X])->Stops;
+          stops = ((TReel *)MainForm->Reels[X])->Stops;
           Reels[X]->Height = stops * 21;
           Reels[X]->Picture->Bitmap->Height = stops * SHEIGHT;
           for ( Y = 0; Y < NBR_STOPS; Y++ ) {
-            if ( ((TReel *)Form1->Reels[X])->GetBitmap(Y) != NULL ) {
+            if ( ((TReel *)MainForm->Reels[X])->GetBitmap(Y) != NULL ) {
               rect = Rect( 0, SHEIGHT * Y, SWIDTH, SHEIGHT + SHEIGHT * Y);
-              Reels[X]->Picture->Bitmap->Canvas->StretchDraw(rect,((TReel *)Form1->Reels[X])->GetBitmap(Y));
+              Reels[X]->Picture->Bitmap->Canvas->StretchDraw(rect,((TReel *)MainForm->Reels[X])->GetBitmap(Y));
             }
           }
           break;
         case RT_FANCY:
-          stops = ((TFancyReel *)Form1->Reels[X])->Stops;
+          stops = ((TFancyReel *)MainForm->Reels[X])->Stops;
           Reels[X]->Height = stops * 21;
-          Reels[X]->Picture->Bitmap->Assign(((TFancyReel *)Form1->Reels[X])->GetBand());
+          Reels[X]->Picture->Bitmap->Assign(((TFancyReel *)MainForm->Reels[X])->GetBand());
           Reels[X]->Picture->Bitmap->Height = stops * SHEIGHT;
           break;
         case RT_BAND:
-          stops = ((TBandReel *)Form1->Reels[X])->Stops;
+          stops = ((TBandReel *)MainForm->Reels[X])->Stops;
           Reels[X]->Height = stops * 21;
-          Reels[X]->Picture->Bitmap->Assign(((TBandReel *)Form1->Reels[X])->GetBand());
+          Reels[X]->Picture->Bitmap->Assign(((TBandReel *)MainForm->Reels[X])->GetBand());
           Reels[X]->Picture->Bitmap->Height = stops * SHEIGHT;
           break;
       }
@@ -79,29 +79,29 @@ int stops;
   Apply->Enabled = false;
 }
 //---------------------------------------------------------------------------
-void __fastcall TEditor::ApplyClick(TObject *Sender)
+void __fastcall TReelEditorForm::ApplyClick(TObject *Sender)
 {
 int X, Y;
 Graphics::TBitmap *ptr;
 
-  Form1->LayoutChanged();
+  MainForm->LayoutChanged();
   for ( X = 0; X < NBR_REELS; X++ ) {
-    if ( Form1->Reels[X] ) {
-      switch ( Form1->ReelType[X] ) {
+    if ( MainForm->Reels[X] ) {
+      switch ( MainForm->ReelType[X] ) {
         case RT_REEL:
           for ( Y = 0; Y < NBR_STOPS; Y++ ) {
             ptr = GetSymbol( Y, Reels[X] );
-            ((TReel *)Form1->Reels[X])->SetBitmap( Y, ptr);
+            ((TReel *)MainForm->Reels[X])->SetBitmap( Y, ptr);
             delete ptr;
           }
-          ((TReel *)Form1->Reels[X])->DrawReels();
-          ((TReel *)Form1->Reels[X])->Draw();
+          ((TReel *)MainForm->Reels[X])->DrawReels();
+          ((TReel *)MainForm->Reels[X])->Draw();
           break;
         case RT_FANCY:
-          ((TFancyReel *)Form1->Reels[X])->SetBand(Reels[X]->Picture->Bitmap);
+          ((TFancyReel *)MainForm->Reels[X])->SetBand(Reels[X]->Picture->Bitmap);
           break;
         case RT_BAND:
-          ((TBandReel *)Form1->Reels[X])->SetBand(Reels[X]->Picture->Bitmap);
+          ((TBandReel *)MainForm->Reels[X])->SetBand(Reels[X]->Picture->Bitmap);
           break;
       }
     }
@@ -110,7 +110,7 @@ Graphics::TBitmap *ptr;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::ImageDrop(TObject *Sender, TObject *Source,
+void __fastcall TReelEditorForm::ImageDrop(TObject *Sender, TObject *Source,
       int X, int Y)
 {
 Graphics::TBitmap *ptr;
@@ -125,7 +125,7 @@ Graphics::TBitmap *ptr;
     Apply->Enabled = true;
 }
 //---------------------------------------------------------------------------
-void __fastcall TEditor::CopyToBigReel(TObject *Sender,
+void __fastcall TReelEditorForm::CopyToBigReel(TObject *Sender,
       TMouseButton Button, TShiftState Shift, int X, int Y)
 {
     if ( Button == mbLeft ) {
@@ -152,7 +152,7 @@ void __fastcall TEditor::CopyToBigReel(TObject *Sender,
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::ImageDragOver(TObject *Sender, TObject *Source,
+void __fastcall TReelEditorForm::ImageDragOver(TObject *Sender, TObject *Source,
       int X, int Y, TDragState State, bool &Accept)
 {
   if ( drag_symbol == ( Y / 21 ) && Sender == Source )
@@ -161,7 +161,7 @@ void __fastcall TEditor::ImageDragOver(TObject *Sender, TObject *Source,
     Accept = TRUE;
 }
 //---------------------------------------------------------------------------
-void __fastcall TEditor::SaveImagesClick(TObject *Sender)
+void __fastcall TReelEditorForm::SaveImagesClick(TObject *Sender)
 {
 int X, Y;
 char FileName[8];
@@ -185,7 +185,7 @@ String Path;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::LoadImagesClick(TObject *Sender)
+void __fastcall TReelEditorForm::LoadImagesClick(TObject *Sender)
 {
 int count;
 String bmp_file;
@@ -221,7 +221,7 @@ bool updated = false;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::ClearClick(TObject *Sender)
+void __fastcall TReelEditorForm::ClearClick(TObject *Sender)
 {
 int X;
 
@@ -231,7 +231,7 @@ int X;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::DefaultClick(TObject *Sender)
+void __fastcall TReelEditorForm::DefaultClick(TObject *Sender)
 {
 int X, Y, width, height;
 String Text;
@@ -270,7 +270,7 @@ Graphics::TBitmap *ptr = new Graphics::TBitmap();
 //---------------------------------------------------------------------------
 
 
-void __fastcall TEditor::Font2Click(TObject *Sender)
+void __fastcall TReelEditorForm::Font2Click(TObject *Sender)
 {
   FontDialog2->Font = TextFont->Font;
   if ( FontDialog2->Execute() ) {
@@ -279,7 +279,7 @@ void __fastcall TEditor::Font2Click(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::AddNumberClick(TObject *Sender)
+void __fastcall TReelEditorForm::AddNumberClick(TObject *Sender)
 {
   int ogx, ogy;
   unsigned int Flags;
@@ -310,15 +310,16 @@ void __fastcall TEditor::AddNumberClick(TObject *Sender)
 //---------------------------------------------------------------------------
 
 
-void __fastcall TEditor::BigReelMouseDown(TObject *Sender,
-      TMouseButton Button, TShiftState Shift, int X, int Y)
+void __fastcall TReelEditorForm::BigReelMouseDown(TObject *Sender,
+      TMouseButton Button, TShiftState Shift, int X, int Y,
+      TCustomLayer *Layer)
 {
   if ( Button == mbLeft && !Shift.Contains(ssShift) && HasImage )
       BigReel->BeginDrag(false,0);
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::AddTextClick(TObject *Sender)
+void __fastcall TReelEditorForm::AddTextClick(TObject *Sender)
 {
   int ogx, ogy;
   unsigned int Flags;
@@ -348,7 +349,7 @@ void __fastcall TEditor::AddTextClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::Font1Click(TObject *Sender)
+void __fastcall TReelEditorForm::Font1Click(TObject *Sender)
 {
   FontDialog1->Font = SymFont->Font;
   if ( FontDialog1->Execute() ) {
@@ -356,7 +357,7 @@ void __fastcall TEditor::Font1Click(TObject *Sender)
   }
 }
 //---------------------------------------------------------------------------
-void __fastcall TEditor::ClearImage(TImage *Sender, TColor colour)
+void __fastcall TReelEditorForm::ClearImage(TImage *Sender, TColor colour)
 {
   Sender->Picture->Bitmap->Assign(NULL);
   Sender->Picture->Bitmap->Width = Sender->Width;
@@ -368,7 +369,7 @@ void __fastcall TEditor::ClearImage(TImage *Sender, TColor colour)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::DeleteRow(TObject *Sender)
+void __fastcall TReelEditorForm::DeleteRow(TObject *Sender)
 {
 int i, row;
 TRect rect;
@@ -382,7 +383,7 @@ TRect rect;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::DeleteColumn(TObject *Sender)
+void __fastcall TReelEditorForm::DeleteColumn(TObject *Sender)
 {
 int row;
 
@@ -392,13 +393,13 @@ int row;
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::DoneClick(TObject *Sender)
+void __fastcall TReelEditorForm::DoneClick(TObject *Sender)
 {
   Close();
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::FormCloseQuery(TObject *Sender, bool &CanClose)
+void __fastcall TReelEditorForm::FormCloseQuery(TObject *Sender, bool &CanClose)
 {
 
   if ( Apply->Enabled )
@@ -407,7 +408,7 @@ void __fastcall TEditor::FormCloseQuery(TObject *Sender, bool &CanClose)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::AddBoxClick(TObject *Sender)
+void __fastcall TReelEditorForm::AddBoxClick(TObject *Sender)
 {
 int thickness, offset;
 
@@ -426,7 +427,7 @@ int thickness, offset;
 //---------------------------------------------------------------------------
 
 
-void __fastcall TEditor::LoadOverlayClick(TObject *Sender)
+void __fastcall TReelEditorForm::LoadOverlayClick(TObject *Sender)
 {
   OpenPictureDialog1->FileName = "";
   if ( OpenPictureDialog1->Execute() ) {
@@ -436,13 +437,13 @@ void __fastcall TEditor::LoadOverlayClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::AddOverlayClick(TObject *Sender)
+void __fastcall TReelEditorForm::AddOverlayClick(TObject *Sender)
 {
   BigReel->Picture->Bitmap->Canvas->Draw(0,0, Overlay->Picture->Bitmap);
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::LoadBand1Click(TObject *Sender)
+void __fastcall TReelEditorForm::LoadBand1Click(TObject *Sender)
 {
 int reel_nbr, stops, loop, width, height;
 Graphics::TBitmap *ptr = new Graphics::TBitmap();
@@ -482,7 +483,7 @@ static int Stops[] = { 8, 12, 16, 20, 24, 25 };
 //---------------------------------------------------------------------------
 
 
-void __fastcall TEditor::SpeedButton1Click(TObject *Sender)
+void __fastcall TReelEditorForm::SpeedButton1Click(TObject *Sender)
 {
       OpenPictureDialog1->FileName = "";
       if ( OpenPictureDialog1->Execute() ) {
@@ -492,19 +493,19 @@ void __fastcall TEditor::SpeedButton1Click(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::FormClose(TObject *Sender, TCloseAction &Action)
+void __fastcall TReelEditorForm::FormClose(TObject *Sender, TCloseAction &Action)
 {
 int X;
 
   for ( X = 0; X < NBR_REELS; X++ )
     delete Reels[X];
   Release();
-  Editor = NULL;
+  ReelEditorForm = NULL;
 }
 //---------------------------------------------------------------------------
 
 
-void __fastcall TEditor::FontBGClick(TObject *Sender)
+void __fastcall TReelEditorForm::FontBGClick(TObject *Sender)
 {
    // Select new Font BG Color
    // First pull the existing color
@@ -516,7 +517,7 @@ void __fastcall TEditor::FontBGClick(TObject *Sender)
 }
 //---------------------------------------------------------------------------
 
-void __fastcall TEditor::SaveBandsClick(TObject *Sender)
+void __fastcall TReelEditorForm::SaveBandsClick(TObject *Sender)
 {
 int X, stops, height, width, reel;
 String Path;
@@ -550,7 +551,7 @@ TRect rect;
 }
 //---------------------------------------------------------------------------
 
-Graphics::TBitmap * __fastcall TEditor::GetSymbol(int symbol, TImage *source)
+Graphics::TBitmap * __fastcall TReelEditorForm::GetSymbol(int symbol, TImage *source)
 {
 Graphics::TBitmap *ptr = new Graphics::TBitmap();
 TRect rect;
@@ -566,11 +567,313 @@ int width, height;
   return ptr;
 }
 //---------------------------------------------------------------------------
-void __fastcall TEditor::SetSymbol(int symbol, TImage *dest, Graphics::TBitmap *src)
+void __fastcall TReelEditorForm::SetSymbol(int symbol, TImage *dest, Graphics::TBitmap *src)
 {
 TRect rect;
 
   rect = Rect( 0, SHEIGHT * symbol, SWIDTH, SHEIGHT + SHEIGHT * symbol);
   dest->Picture->Bitmap->Canvas->StretchDraw(rect,src);
 }
-
+//---------------------------------------------------------------------------
+// v20.1 handlers
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::TxtFontClick(TObject *Sender)
+{
+  // V20TODO 5ee46c (60 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::SymbolFontClick(TObject *Sender)
+{
+  // V20TODO 5ee9cc (60 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::ReelDragOver(TObject *Sender, TObject *Source, int X, int Y, TDragState State, bool &Accept)
+{
+  // V20TODO 5ef690 (53 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::FormShow(TObject *Sender)
+{
+  // V20TODO 5ef6c8 (8 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::ColumnMouseDown(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y)
+{
+  // V20TODO 5ef6d0 (66 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::Clear1Click(TObject *Sender)
+{
+  // V20TODO 5ef75c (15 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::LoadBand2Click(TObject *Sender)
+{
+  // V20TODO 5ef76c (763 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::SaveBand1Click(TObject *Sender)
+{
+  // V20TODO 5efa68 (807 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::MenuItem1Click(TObject *Sender)
+{
+  // V20TODO 5efd90 (459 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::AddOverlay1Click(TObject *Sender)
+{
+  // V20TODO 5eff5c (35 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::UndoClick(TObject *Sender)
+{
+  // V20TODO 5eff80 (86 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::GraphicEditor1Click(TObject *Sender)
+{
+  // V20TODO 5effd8 (205 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::ImageMenuPopup(TObject *Sender)
+{
+  // V20TODO 5f00a8 (242 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::OverlayMouseDown(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y, TCustomLayer *Layer)
+{
+  // V20TODO 5f019c (69 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::ScrollClick(TObject *Sender)
+{
+  // V20TODO 5f0854 (381 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::Undo1Click(TObject *Sender)
+{
+  // V20TODO 5f09d4 (81 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::PreviewClick(TObject *Sender)
+{
+  // V20TODO 5f0a48 (187 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::ScratchDrag(TObject *Sender, TObject *Source, int X, int Y, TDragState State, bool &Accept)
+{
+  // V20TODO 5f0b04 (74 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::ScratchDrop(TObject *Sender, TObject *Source, int X, int Y)
+{
+  // V20TODO 5f0b50 (877 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::ScratchMouseDown(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y, TCustomLayer *Layer)
+{
+  // V20TODO 5f0ecc (83 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::DefaultVertClick(TObject *Sender)
+{
+  // V20TODO 5f0f20 (6 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::Clear2Click(TObject *Sender)
+{
+  // V20TODO 5f1344 (18 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::LoadScratcthpad1Click(TObject *Sender)
+{
+  // V20TODO 5f1358 (402 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::SaveScratchpad1Click(TObject *Sender)
+{
+  // V20TODO 5f166c (384 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::Clear3Click(TObject *Sender)
+{
+  // V20TODO 5f17ec (131 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::ReverseClick(TObject *Sender)
+{
+  // V20TODO 5f1870 (444 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::CopyToScratchClick(TObject *Sender)
+{
+  // V20TODO 5f1a2c (521 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::CopyClick(TObject *Sender)
+{
+  // V20TODO 5f1c44 (154 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::PasteClick(TObject *Sender)
+{
+  // V20TODO 5f1ce0 (78 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::RollClick(TObject *Sender)
+{
+  // V20TODO 5f1db0 (226 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::LoadBitmaps1Click(TObject *Sender)
+{
+  // V20TODO 5f2648 (466 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::RollUpClick(TObject *Sender)
+{
+  // V20TODO 5f2978 (617 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::BrowserClick(TObject *Sender)
+{
+  // V20TODO 5f2be4 (44 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::LoadScratchpad(TObject *Sender)
+{
+  // V20TODO 5f14ec (382 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::SplitTwoClick(TObject *Sender)
+{
+  // V20TODO 5f2c10 (340 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::Preview1Click(TObject *Sender)
+{
+  // V20TODO 5f2d64 (75 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::ResizeBand1Click(TObject *Sender)
+{
+  // V20TODO 5f2db0 (131 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::ResizeBand(TObject *Sender)
+{
+  // V20TODO 5f2e34 (309 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::ReelUpdated(TObject *Sender)
+{
+  // V20TODO 5f2624 (34 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::SaveBands1Click(TObject *Sender)
+{
+  // V20TODO 5f2f90 (877 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::DefaultBGColourClick(TObject *Sender)
+{
+  // V20TODO 5f35f4 (46 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::SetColour1Click(TObject *Sender)
+{
+  // V20TODO 5f3624 (6 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::Copy1Click(TObject *Sender)
+{
+  // V20TODO 5f362c (34 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::Paste1Click(TObject *Sender)
+{
+  // V20TODO 5f3650 (36 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::SplitThreeClick(TObject *Sender)
+{
+  // V20TODO 5f3674 (6 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::Copy2Click(TObject *Sender)
+{
+  // V20TODO 5f3830 (26 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::Paste2Click(TObject *Sender)
+{
+  // V20TODO 5f384c (26 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::BorderXChange(TObject *Sender)
+{
+  // V20TODO 5f3a24 (103 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::BorderYChange(TObject *Sender)
+{
+  // V20TODO 5f3a8c (103 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::RollClickOverlay(TObject *Sender)
+{
+  // V20TODO 5f3af4 (671 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::LoadImages2Click(TObject *Sender)
+{
+  // V20TODO 5f3df0 (1135 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::DefaultHorzClick(TObject *Sender)
+{
+  // V20TODO 5f4260 (6 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::Rotate1801Click(TObject *Sender)
+{
+  // V20TODO 5f4684 (28 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::Flip1Click(TObject *Sender)
+{
+  // V20TODO 5f46a0 (28 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::ConvertToHorizontal1Click(TObject *Sender)
+{
+  // V20TODO 5f46bc (502 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::BigReelMenuPopup(TObject *Sender)
+{
+  // V20TODO 5f48dc (89 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::BigReelChange(TObject *Sender)
+{
+  // V20TODO 5f4938 (280 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::OverlayChange(TObject *Sender)
+{
+  // V20TODO 5f4a50 (280 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::GraphicEditor2Click(TObject *Sender)
+{
+  // V20TODO 5f4b68 (101 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TReelEditorForm::FormMouseWheel(TObject *Sender, TShiftState Shift, int WheelDelta, TPoint &MousePos, bool &Handled)
+{
+  // V20TODO 5f4be8 (934 bytes)
+}
+//---------------------------------------------------------------------------

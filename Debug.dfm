@@ -1,36 +1,62 @@
 object DebugForm: TDebugForm
-  Left = 410
-  Top = 155
+  Left = 564
+  Top = 383
   BorderIcons = [biSystemMenu]
-  BorderStyle = bsDialog
   Caption = 'Debugger'
-  ClientHeight = 573
-  ClientWidth = 637
+  ClientHeight = 767
+  ClientWidth = 784
   Color = clBtnFace
+  Constraints.MinHeight = 665
+  Constraints.MinWidth = 800
   Font.Charset = DEFAULT_CHARSET
   Font.Color = clWindowText
   Font.Height = -10
   Font.Name = 'MS Sans Serif'
   Font.Style = []
   FormStyle = fsStayOnTop
+  Menu = MainMenu1
   OldCreateOrder = True
-  Position = poMainFormCenter
-  OnShow = FormShow
+  Position = poScreenCenter
+  Scaled = False
+  OnClose = FormClose
+  OnDestroy = FormDestroy
+  OnMouseWheel = FormMouseWheel
+  OnResize = FormResize
   PixelsPerInch = 96
   TextHeight = 13
+  object Splitter1: TSplitter
+    Left = 0
+    Top = 587
+    Width = 784
+    Height = 4
+    Cursor = crVSplit
+    Align = alBottom
+    ResizeStyle = rsUpdate
+    OnMoved = Splitter1Moved
+    ExplicitTop = 487
+  end
   object Panel8: TPanel
     Left = 0
     Top = 0
-    Width = 637
-    Height = 257
+    Width = 784
+    Height = 300
     Align = alTop
     Alignment = taLeftJustify
+    BevelOuter = bvNone
+    DoubleBuffered = True
+    FullRepaint = False
+    ParentDoubleBuffered = False
     TabOrder = 0
+    DesignSize = (
+      784
+      300)
     object Panel2: TPanel
       Left = 3
       Top = 3
       Width = 94
-      Height = 254
+      Height = 291
+      BevelOuter = bvNone
+      FullRepaint = False
       TabOrder = 0
       object Run: TButton
         Left = 7
@@ -54,7 +80,7 @@ object DebugForm: TDebugForm
       end
       object Stop: TButton
         Left = 7
-        Top = 129
+        Top = 128
         Width = 66
         Height = 29
         Caption = 'STOP'
@@ -73,7 +99,7 @@ object DebugForm: TDebugForm
       end
       object Trace: TButton
         Left = 7
-        Top = 160
+        Top = 159
         Width = 66
         Height = 29
         Caption = 'TRACE'
@@ -82,30 +108,32 @@ object DebugForm: TDebugForm
         OnClick = TraceClick
       end
       object Update: TCheckBox
-        Left = 10
-        Top = 210
-        Width = 77
-        Height = 21
+        Left = 7
+        Top = 252
+        Width = 56
+        Height = 16
         Caption = 'Update'
+        Checked = True
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -11
-        Font.Name = 'Fixedsys'
+        Font.Name = 'MS Sans Serif'
         Font.Style = []
         ParentFont = False
+        State = cbChecked
         TabOrder = 5
         OnClick = UpdateClick
       end
       object CatchErrors: TCheckBox
-        Left = 10
-        Top = 228
-        Width = 76
-        Height = 21
+        Left = 7
+        Top = 271
+        Width = 56
+        Height = 16
         Caption = 'Errors'
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -12
-        Font.Name = 'Fixedsys'
+        Font.Name = 'MS Sans Serif'
         Font.Style = []
         ParentFont = False
         TabOrder = 6
@@ -113,7 +141,7 @@ object DebugForm: TDebugForm
       end
       object FastStep: TButton
         Left = 7
-        Top = 98
+        Top = 97
         Width = 66
         Height = 29
         Caption = 'FAST STEP'
@@ -122,15 +150,15 @@ object DebugForm: TDebugForm
         OnClick = FastStepClick
       end
       object Traceon: TCheckBox
-        Left = 10
-        Top = 192
-        Width = 77
-        Height = 21
+        Left = 7
+        Top = 233
+        Width = 51
+        Height = 16
         Caption = 'Trace'
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -11
-        Font.Name = 'Fixedsys'
+        Font.Name = 'MS Sans Serif'
         Font.Style = []
         ParentFont = False
         TabOrder = 8
@@ -138,36 +166,40 @@ object DebugForm: TDebugForm
       end
     end
     object Panel6: TPanel
-      Left = 450
-      Top = 154
-      Width = 184
-      Height = 103
+      Left = 592
+      Top = 177
+      Width = 189
+      Height = 105
+      Anchors = [akRight]
+      BevelOuter = bvNone
+      FullRepaint = False
       ParentShowHint = False
       ShowHint = True
       TabOrder = 1
       object Label15: TLabel
-        Left = 121
-        Top = 60
-        Width = 40
-        Height = 15
+        Left = 118
+        Top = 81
+        Width = 42
+        Height = 13
         Caption = 'WRITE'
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
+        Font.Name = 'MS Sans Serif'
+        Font.Style = [fsBold]
         ParentFont = False
       end
       object ClearWrite: TSpeedButton
         Left = 4
-        Top = 58
+        Top = 84
         Width = 12
         Height = 12
+        Hint = 'Clear Count'
         OnClick = ClearWriteClick
       end
       object CbWrite: TCheckBox
         Left = 3
-        Top = 5
+        Top = 1
         Width = 14
         Height = 17
         Hint = 'Enable Write Breakpoint'
@@ -175,12 +207,13 @@ object DebugForm: TDebugForm
         TabOrder = 0
         OnClick = CbWriteClick
       end
-      object Break3: TEdit
-        Left = 24
-        Top = 3
+      object WriteValue: TEdit
+        Tag = 4
+        Left = 23
+        Top = 50
         Width = 72
         Height = 23
-        Hint = 'Write Address'
+        Hint = 'Write Value'
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -11
@@ -191,40 +224,9 @@ object DebugForm: TDebugForm
         TabOrder = 1
         OnChange = BreakChange
       end
-      object WriteValue: TEdit
-        Left = 24
-        Top = 29
-        Width = 72
-        Height = 23
-        Hint = 'Write Value'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        MaxLength = 8
-        ParentFont = False
-        TabOrder = 2
-        OnChange = BreakChange
-      end
-      object OnChange: TCheckBox
-        Left = 3
-        Top = 82
-        Width = 78
-        Height = 17
-        Hint = 'Value Changed'
-        Caption = 'Change'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        ParentFont = False
-        TabOrder = 3
-      end
       object Waddr: TEdit
-        Left = 104
-        Top = 3
+        Left = 116
+        Top = 4
         Width = 72
         Height = 23
         Hint = 'Write Address'
@@ -237,12 +239,11 @@ object DebugForm: TDebugForm
         MaxLength = 8
         ParentFont = False
         ReadOnly = True
-        TabOrder = 4
-        OnChange = BreakChange
+        TabOrder = 2
       end
       object Wvalue: TEdit
-        Left = 104
-        Top = 29
+        Left = 114
+        Top = 50
         Width = 72
         Height = 23
         Hint = 'Write Value'
@@ -255,15 +256,14 @@ object DebugForm: TDebugForm
         MaxLength = 8
         ParentFont = False
         ReadOnly = True
-        TabOrder = 5
-        OnChange = BreakChange
+        TabOrder = 3
       end
       object WriteCount: TEdit
-        Left = 24
-        Top = 53
+        Left = 23
+        Top = 79
         Width = 72
         Height = 23
-        Hint = 'Read Value'
+        Hint = 'Trigger Count'
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -11
@@ -271,41 +271,107 @@ object DebugForm: TDebugForm
         Font.Style = []
         MaxLength = 8
         ParentFont = False
+        ReadOnly = True
+        TabOrder = 4
+      end
+      object WriteBreak: TComboBox
+        Tag = 2
+        Left = 23
+        Top = 5
+        Width = 89
+        Height = 23
+        Hint = 'Write Address'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clBlack
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 8
+        ParentFont = False
+        PopupMenu = BPMenu
+        TabOrder = 5
+        OnChange = BreakChange
+      end
+      object WriteNot: TCheckBox
+        Tag = 4
+        Left = 3
+        Top = 46
+        Width = 14
+        Height = 17
+        Hint = 'Not Value'
+        Caption = 'Write Not'
         TabOrder = 6
-        Text = '0'
+        OnClick = CbWriteClick
+      end
+      object WriteTrace: TCheckBox
+        Tag = 2
+        Left = 3
+        Top = 16
+        Width = 14
+        Height = 17
+        Hint = 'Enable Write Trace'
+        Caption = 'CheckBox1'
+        TabOrder = 7
+        OnClick = CbWriteClick
+      end
+      object WriteDiff: TCheckBox
+        Tag = 4
+        Left = 3
+        Top = 61
+        Width = 14
+        Height = 17
+        Hint = 'Changed'
+        Caption = 'WriteDiff'
+        TabOrder = 8
+        OnClick = CbWriteClick
+      end
+      object PortWrite: TCheckBox
+        Tag = 2
+        Left = 3
+        Top = 31
+        Width = 14
+        Height = 17
+        Hint = 'Port Address'
+        Caption = 'PortWrite'
+        TabOrder = 9
+        OnClick = CbWriteClick
       end
     end
     object Panel5: TPanel
-      Left = 450
+      Left = 592
       Top = 70
-      Width = 184
-      Height = 83
+      Width = 189
+      Height = 105
+      Anchors = [akRight]
+      BevelOuter = bvNone
+      FullRepaint = False
       ParentShowHint = False
       ShowHint = True
       TabOrder = 2
       object Label13: TLabel
-        Left = 124
-        Top = 60
-        Width = 32
-        Height = 15
+        Left = 118
+        Top = 81
+        Width = 35
+        Height = 13
         Caption = 'READ'
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
+        Font.Name = 'MS Sans Serif'
+        Font.Style = [fsBold]
         ParentFont = False
       end
       object ClearRead: TSpeedButton
         Left = 4
-        Top = 58
+        Top = 84
         Width = 12
         Height = 12
+        Hint = 'Clear Count'
         OnClick = ClearReadClick
       end
       object CbRead: TCheckBox
         Left = 3
-        Top = 5
+        Top = 1
         Width = 14
         Height = 17
         Hint = 'Enable Read Breakpoint'
@@ -313,25 +379,10 @@ object DebugForm: TDebugForm
         TabOrder = 0
         OnClick = CbReadClick
       end
-      object Break2: TEdit
-        Left = 24
-        Top = 3
-        Width = 72
-        Height = 23
-        Hint = 'Read Address'
-        Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
-        Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
-        MaxLength = 8
-        ParentFont = False
-        TabOrder = 1
-        OnChange = BreakChange
-      end
       object ReadValue: TEdit
-        Left = 24
-        Top = 29
+        Tag = 3
+        Left = 23
+        Top = 50
         Width = 72
         Height = 23
         Hint = 'Read Value'
@@ -342,12 +393,29 @@ object DebugForm: TDebugForm
         Font.Style = []
         MaxLength = 8
         ParentFont = False
-        TabOrder = 2
+        TabOrder = 1
         OnChange = BreakChange
       end
       object Raddr: TEdit
-        Left = 104
-        Top = 3
+        Left = 116
+        Top = 5
+        Width = 72
+        Height = 23
+        Hint = 'Read Address'
+        Color = clBtnFace
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 8
+        ParentFont = False
+        ReadOnly = True
+        TabOrder = 2
+      end
+      object Rvalue: TEdit
+        Left = 116
+        Top = 50
         Width = 72
         Height = 23
         Hint = 'Read Address'
@@ -361,15 +429,13 @@ object DebugForm: TDebugForm
         ParentFont = False
         ReadOnly = True
         TabOrder = 3
-        OnChange = BreakChange
       end
-      object Rvalue: TEdit
-        Left = 104
-        Top = 29
+      object ReadCount: TEdit
+        Left = 23
+        Top = 79
         Width = 72
         Height = 23
-        Hint = 'Read Address'
-        Color = clBtnFace
+        Hint = 'Trigger Count'
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -11
@@ -379,49 +445,105 @@ object DebugForm: TDebugForm
         ParentFont = False
         ReadOnly = True
         TabOrder = 4
-        OnChange = BreakChange
       end
-      object ReadCount: TEdit
-        Left = 24
-        Top = 53
-        Width = 72
+      object ReadBreak: TComboBox
+        Tag = 1
+        Left = 23
+        Top = 5
+        Width = 89
         Height = 23
-        Hint = 'Read Value'
+        Hint = 'Read Address'
         Font.Charset = ANSI_CHARSET
-        Font.Color = clWindowText
+        Font.Color = clBlack
         Font.Height = -11
         Font.Name = 'Fixedsys'
         Font.Style = []
         MaxLength = 8
         ParentFont = False
+        PopupMenu = BPMenu
         TabOrder = 5
-        Text = '0'
+        OnChange = BreakChange
+      end
+      object ReadNot: TCheckBox
+        Tag = 3
+        Left = 3
+        Top = 46
+        Width = 14
+        Height = 17
+        Hint = 'Not Value'
+        Caption = 'ReadNot'
+        TabOrder = 6
+        OnClick = CbReadClick
+      end
+      object ReadTrace: TCheckBox
+        Tag = 1
+        Left = 3
+        Top = 16
+        Width = 14
+        Height = 17
+        Hint = 'Enable Read Trace'
+        Caption = 'CheckBox1'
+        TabOrder = 7
+        OnClick = CbReadClick
+      end
+      object ReadDiff: TCheckBox
+        Tag = 3
+        Left = 3
+        Top = 61
+        Width = 14
+        Height = 17
+        Hint = 'Changed'
+        Caption = 'Read Changed'
+        TabOrder = 8
+        OnClick = CbReadClick
+      end
+      object PortRead: TCheckBox
+        Tag = 1
+        Left = 3
+        Top = 31
+        Width = 14
+        Height = 17
+        Hint = 'Port Address'
+        Caption = 'PortRead'
+        TabOrder = 9
+        OnClick = CbReadClick
       end
     end
     object Panel4: TPanel
-      Left = 450
-      Top = 23
-      Width = 184
-      Height = 46
+      Left = 592
+      Top = 13
+      Width = 189
+      Height = 57
+      Anchors = [akRight]
+      BevelOuter = bvNone
+      FullRepaint = False
       ParentShowHint = False
       ShowHint = True
       TabOrder = 3
       object Label12: TLabel
-        Left = 27
-        Top = 2
-        Width = 56
-        Height = 15
+        Left = 118
+        Top = 7
+        Width = 58
+        Height = 13
         Caption = 'EXECUTE'
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -11
-        Font.Name = 'Fixedsys'
-        Font.Style = []
+        Font.Name = 'MS Sans Serif'
+        Font.Style = [fsBold]
         ParentFont = False
+      end
+      object ClearExecute: TSpeedButton
+        Left = 4
+        Top = 34
+        Width = 12
+        Height = 12
+        Hint = 'Clear Count'
+        OnClick = ClearExecuteClick
       end
       object CbExecute: TCheckBox
         Left = 3
-        Top = 20
+        Top = -1
         Width = 14
         Height = 17
         Hint = 'Enable Execution Breakpoint'
@@ -429,12 +551,30 @@ object DebugForm: TDebugForm
         TabOrder = 0
         OnClick = CbExecuteClick
       end
-      object Break1: TEdit
-        Left = 24
-        Top = 18
-        Width = 73
+      object ExecuteBreak: TComboBox
+        Left = 23
+        Top = 3
+        Width = 89
         Height = 23
         Hint = 'Execute Address'
+        AutoComplete = False
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clBlack
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 8
+        ParentFont = False
+        PopupMenu = BPMenu
+        TabOrder = 1
+        OnChange = BreakChange
+      end
+      object ExecuteCount: TEdit
+        Left = 24
+        Top = 29
+        Width = 72
+        Height = 23
+        Hint = 'Trigger Count'
         Font.Charset = ANSI_CHARSET
         Font.Color = clWindowText
         Font.Height = -11
@@ -442,181 +582,51 @@ object DebugForm: TDebugForm
         Font.Style = []
         MaxLength = 8
         ParentFont = False
-        TabOrder = 1
-        OnChange = BreakChange
+        ReadOnly = True
+        TabOrder = 2
+      end
+      object ExecuteTrace: TCheckBox
+        Left = 3
+        Top = 14
+        Width = 14
+        Height = 17
+        Hint = 'Enable Execute Trace'
+        Caption = 'CbExecute'
+        TabOrder = 3
+        OnClick = CbExecuteClick
       end
     end
-    object Registers: TPageControl
+    object Registers: TTabControl
       Left = 98
-      Top = 3
-      Width = 351
-      Height = 254
-      ActivePage = Z80
+      Top = 2
+      Width = 488
+      Height = 292
+      Anchors = [akLeft, akTop, akRight]
       TabOrder = 4
-      object m6809: TTabSheet
-        Caption = '6809'
-        object Label19: TLabel
-          Left = 8
-          Top = 4
-          Width = 26
-          Height = 16
-          Caption = 'PC :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label1: TLabel
+      Tabs.Strings = (
+        'Updates')
+      TabIndex = 0
+      OnChange = RegistersChange
+      object Panel_6840: TPanel
+        Tag = 7
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 7
+        Visible = False
+        object Label76: TLabel
           Left = 18
           Top = 30
-          Width = 16
+          Width = 8
           Height = 16
-          Caption = 'A :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label2: TLabel
-          Left = 70
-          Top = 30
-          Width = 18
-          Height = 16
-          Caption = 'B :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label10: TLabel
-          Left = 62
-          Top = 174
-          Width = 17
-          Height = 16
-          Caption = 'P :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label3: TLabel
-          Left = 18
-          Top = 56
-          Width = 18
-          Height = 16
-          Caption = 'D :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label4: TLabel
-          Left = 18
-          Top = 82
-          Width = 17
-          Height = 16
-          Caption = 'X :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label6: TLabel
-          Left = 100
-          Top = 82
-          Width = 18
-          Height = 16
-          Caption = 'U :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label7: TLabel
-          Left = 100
-          Top = 108
-          Width = 17
-          Height = 16
-          Caption = 'S :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label5: TLabel
-          Left = 18
-          Top = 108
-          Width = 18
-          Height = 16
-          Caption = 'Y :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label9: TLabel
-          Left = 12
-          Top = 134
-          Width = 24
-          Height = 15
-          Caption = 'CC:'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          ParentFont = False
-        end
-        object Label11: TLabel
-          Left = 41
-          Top = 155
-          Width = 64
-          Height = 15
-          Caption = 'EFHISZVC'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          ParentFont = False
-        end
-        object Label14: TLabel
-          Left = 5
-          Top = 174
-          Width = 32
-          Height = 15
-          Caption = 'MUX:'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          ParentFont = False
-        end
-        object Label8: TLabel
-          Left = 117
-          Top = 30
-          Width = 27
-          Height = 16
-          Caption = 'DP :'
+          Caption = '1'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -625,7 +635,7 @@ object DebugForm: TDebugForm
           ParentFont = False
         end
         object Label27: TLabel
-          Left = 228
+          Left = 36
           Top = 4
           Width = 27
           Height = 16
@@ -638,7 +648,7 @@ object DebugForm: TDebugForm
           ParentFont = False
         end
         object Label75: TLabel
-          Left = 292
+          Left = 100
           Top = 4
           Width = 24
           Height = 16
@@ -650,38 +660,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label76: TLabel
-          Left = 210
-          Top = 30
-          Width = 8
+        object Label82: TLabel
+          Left = 82
+          Top = 110
+          Width = 19
           Height = 16
-          Caption = '1'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label77: TLabel
-          Left = 210
-          Top = 54
-          Width = 8
-          Height = 16
-          Caption = '2'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label78: TLabel
-          Left = 210
-          Top = 78
-          Width = 8
-          Height = 16
-          Caption = '3'
+          Caption = 'SR'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -690,7 +674,7 @@ object DebugForm: TDebugForm
           ParentFont = False
         end
         object Label79: TLabel
-          Left = 202
+          Left = 10
           Top = 110
           Width = 27
           Height = 16
@@ -703,7 +687,7 @@ object DebugForm: TDebugForm
           ParentFont = False
         end
         object Label80: TLabel
-          Left = 202
+          Left = 10
           Top = 134
           Width = 27
           Height = 16
@@ -716,7 +700,7 @@ object DebugForm: TDebugForm
           ParentFont = False
         end
         object Label81: TLabel
-          Left = 202
+          Left = 10
           Top = 158
           Width = 27
           Height = 16
@@ -728,8 +712,138 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label82: TLabel
-          Left = 274
+        object Label77: TLabel
+          Left = 18
+          Top = 54
+          Width = 8
+          Height = 16
+          Caption = '2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label78: TLabel
+          Left = 18
+          Top = 78
+          Width = 8
+          Height = 16
+          Caption = '3'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label208: TLabel
+          Left = 218
+          Top = 4
+          Width = 27
+          Height = 16
+          Caption = 'CNT'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label209: TLabel
+          Left = 282
+          Top = 4
+          Width = 24
+          Height = 16
+          Caption = 'LAT'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label216: TLabel
+          Left = 200
+          Top = 30
+          Width = 8
+          Height = 16
+          Caption = '1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label215: TLabel
+          Left = 200
+          Top = 54
+          Width = 8
+          Height = 16
+          Caption = '2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label214: TLabel
+          Left = 200
+          Top = 78
+          Width = 8
+          Height = 16
+          Caption = '3'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label211: TLabel
+          Left = 192
+          Top = 110
+          Width = 27
+          Height = 16
+          Caption = 'CR1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label212: TLabel
+          Left = 192
+          Top = 134
+          Width = 27
+          Height = 16
+          Caption = 'CR2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label213: TLabel
+          Left = 192
+          Top = 158
+          Width = 27
+          Height = 16
+          Caption = 'CR3'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label210: TLabel
+          Left = 264
           Top = 110
           Width = 19
           Height = 16
@@ -741,16 +855,61 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object SpeedButton1: TSpeedButton
-          Left = 160
-          Top = 200
-          Width = 25
-          Height = 25
-          OnClick = SpeedButton1Click
+        object Label300: TLabel
+          Left = 339
+          Top = 4
+          Width = 19
+          Height = 16
+          Caption = 'OP'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
         end
-        object M6809_PC: TEdit
-          Left = 38
-          Top = 2
+        object Label326: TLabel
+          Left = 155
+          Top = 4
+          Width = 19
+          Height = 16
+          Caption = 'OP'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label328: TLabel
+          Left = 406
+          Top = 4
+          Width = 37
+          Height = 16
+          Caption = 'FREQ'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label356: TLabel
+          Left = 10
+          Top = 183
+          Width = 28
+          Height = 16
+          Caption = 'PRE'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object PTM_CNT1: TEdit
+          Left = 30
+          Top = 28
           Width = 42
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -763,187 +922,24 @@ object DebugForm: TDebugForm
           TabOrder = 0
           OnChange = RegChange
         end
-        object M6809_A: TEdit
-          Left = 38
+        object PTM_LAT1: TEdit
+          Left = 94
           Top = 28
-          Width = 27
+          Width = 42
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
-          Font.Height = -11
+          Font.Height = -15
           Font.Name = 'Fixedsys'
           Font.Style = []
-          MaxLength = 2
+          MaxLength = 4
           ParentFont = False
+          ReadOnly = True
           TabOrder = 1
           OnChange = RegChange
         end
-        object M6809_B: TEdit
-          Left = 90
-          Top = 28
-          Width = 27
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 2
-          ParentFont = False
-          TabOrder = 2
-          OnChange = RegChange
-        end
-        object Pagelatch: TEdit
-          Left = 81
-          Top = 171
-          Width = 24
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 2
-          ParentFont = False
-          TabOrder = 3
-          OnChange = RegChange
-        end
-        object M6809_D: TEdit
-          Left = 38
-          Top = 54
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 4
-          OnChange = RegChange
-        end
-        object M6809_X: TEdit
-          Left = 38
-          Top = 80
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 5
-          OnChange = RegChange
-        end
-        object M6809_U: TEdit
-          Left = 119
-          Top = 80
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 6
-          OnChange = RegChange
-        end
-        object M6809_S: TEdit
-          Left = 119
-          Top = 106
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 7
-          OnChange = RegChange
-        end
-        object M6809_Y: TEdit
-          Left = 38
-          Top = 106
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 8
-          OnChange = RegChange
-        end
-        object M6809_flags: TEdit
-          Left = 38
-          Top = 132
-          Width = 72
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 9
-          OnChange = RegChange
-        end
-        object MPU4_mux: TEdit
-          Left = 38
-          Top = 171
-          Width = 19
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 1
-          ParentFont = False
-          TabOrder = 10
-        end
-        object M6809_DP: TEdit
-          Left = 148
-          Top = 28
-          Width = 27
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 2
-          ParentFont = False
-          TabOrder = 11
-          OnChange = RegChange
-        end
-        object PTM_CNT1: TEdit
-          Left = 222
-          Top = 28
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 12
-          OnChange = RegChange
-        end
-        object PTM_CNT2: TEdit
-          Left = 222
+        object PTM_LAT2: TEdit
+          Left = 94
           Top = 52
           Width = 42
           Height = 23
@@ -954,11 +950,12 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
-          TabOrder = 13
+          ReadOnly = True
+          TabOrder = 2
           OnChange = RegChange
         end
-        object PTM_CNT3: TEdit
-          Left = 222
+        object PTM_LAT3: TEdit
+          Left = 94
           Top = 76
           Width = 42
           Height = 23
@@ -969,11 +966,106 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
-          TabOrder = 14
+          ReadOnly = True
+          TabOrder = 3
           OnChange = RegChange
         end
-        object PTM_LAT1: TEdit
-          Left = 286
+        object PTM_SR: TEdit
+          Left = 108
+          Top = 108
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 4
+          OnChange = RegChange
+        end
+        object PTM_CR1: TEdit
+          Left = 44
+          Top = 108
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 5
+          OnChange = RegChange
+        end
+        object PTM_CR2: TEdit
+          Left = 44
+          Top = 132
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 6
+          OnChange = RegChange
+        end
+        object PTM_CR3: TEdit
+          Left = 44
+          Top = 156
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 7
+          OnChange = RegChange
+        end
+        object PTM_CNT2: TEdit
+          Left = 30
+          Top = 52
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 8
+          OnChange = RegChange
+        end
+        object PTM_CNT3: TEdit
+          Left = 30
+          Top = 76
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 9
+          OnChange = RegChange
+        end
+        object PTM_CNT1_1: TEdit
+          Left = 212
           Top = 28
           Width = 42
           Height = 23
@@ -984,13 +1076,771 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          ReadOnly = True
+          TabOrder = 10
+          OnChange = RegChange
+        end
+        object PTM_CNT2_1: TEdit
+          Left = 212
+          Top = 52
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 11
+          OnChange = RegChange
+        end
+        object PTM_CNT3_1: TEdit
+          Left = 212
+          Top = 76
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 12
+          OnChange = RegChange
+        end
+        object PTM_LAT1_1: TEdit
+          Left = 276
+          Top = 28
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 13
+          OnChange = RegChange
+        end
+        object PTM_LAT2_1: TEdit
+          Left = 276
+          Top = 52
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 14
+          OnChange = RegChange
+        end
+        object PTM_LAT3_1: TEdit
+          Left = 276
+          Top = 76
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          ReadOnly = True
           TabOrder = 15
           OnChange = RegChange
         end
-        object PTM_LAT2: TEdit
-          Left = 286
+        object PTM_CR1_1: TEdit
+          Left = 226
+          Top = 108
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 16
+          OnChange = RegChange
+        end
+        object PTM_CR2_1: TEdit
+          Left = 226
+          Top = 132
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 17
+          OnChange = RegChange
+        end
+        object PTM_CR3_1: TEdit
+          Left = 226
+          Top = 156
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 18
+          OnChange = RegChange
+        end
+        object PTM_SR_1: TEdit
+          Left = 290
+          Top = 108
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 19
+          OnChange = RegChange
+        end
+        object PTM_O1: TEdit
+          Left = 340
+          Top = 28
+          Width = 16
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 20
+          OnChange = RegChange
+        end
+        object PTM_O2: TEdit
+          Left = 340
           Top = 52
-          Width = 42
+          Width = 16
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 21
+          OnChange = RegChange
+        end
+        object PTM_O3: TEdit
+          Left = 340
+          Top = 76
+          Width = 16
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 22
+          OnChange = RegChange
+        end
+        object PTM1_O1: TEdit
+          Left = 156
+          Top = 28
+          Width = 16
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 23
+          OnChange = RegChange
+        end
+        object PTM1_O2: TEdit
+          Left = 156
+          Top = 52
+          Width = 16
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 24
+          OnChange = RegChange
+        end
+        object PTM1_O3: TEdit
+          Left = 156
+          Top = 76
+          Width = 16
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 25
+          OnChange = RegChange
+        end
+        object Freq1: TEdit
+          Left = 374
+          Top = 28
+          Width = 101
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 26
+          OnChange = RegChange
+        end
+        object PTM_PRE: TEdit
+          Left = 44
+          Top = 180
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 27
+          OnChange = RegChange
+        end
+      end
+      object Panel_H830002: TPanel
+        Tag = 12
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 8
+        Visible = False
+        object Label160: TLabel
+          Left = 11
+          Top = 4
+          Width = 26
+          Height = 16
+          Caption = 'PC :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label159: TLabel
+          Left = 3
+          Top = 28
+          Width = 35
+          Height = 16
+          Caption = 'ER0 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label158: TLabel
+          Left = 3
+          Top = 52
+          Width = 35
+          Height = 16
+          Caption = 'ER1 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label157: TLabel
+          Left = 3
+          Top = 76
+          Width = 35
+          Height = 16
+          Caption = 'ER2 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label156: TLabel
+          Left = 3
+          Top = 100
+          Width = 35
+          Height = 16
+          Caption = 'ER3 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label155: TLabel
+          Left = 3
+          Top = 124
+          Width = 35
+          Height = 16
+          Caption = 'ER4 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label154: TLabel
+          Left = 3
+          Top = 148
+          Width = 35
+          Height = 16
+          Caption = 'ER5 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label153: TLabel
+          Left = 3
+          Top = 172
+          Width = 35
+          Height = 16
+          Caption = 'ER6 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label152: TLabel
+          Left = 3
+          Top = 196
+          Width = 35
+          Height = 16
+          Caption = 'ER7 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label161: TLabel
+          Left = 132
+          Top = 11
+          Width = 28
+          Height = 16
+          Caption = 'CCR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label162: TLabel
+          Left = 164
+          Top = 33
+          Width = 64
+          Height = 15
+          Caption = 'IUHUNZVC'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label163: TLabel
+          Left = 164
+          Top = 49
+          Width = 72
+          Height = 15
+          Caption = ' I       '
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label348: TLabel
+          Left = 238
+          Top = 67
+          Width = 47
+          Height = 16
+          Caption = 'SYSCR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label349: TLabel
+          Left = 262
+          Top = 9
+          Width = 23
+          Height = 16
+          Caption = 'IER'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label350: TLabel
+          Left = 262
+          Top = 40
+          Width = 23
+          Height = 16
+          Caption = 'ISR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label351: TLabel
+          Left = 340
+          Top = 9
+          Width = 69
+          Height = 16
+          Caption = 'EPINTENB'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label352: TLabel
+          Left = 340
+          Top = 40
+          Width = 65
+          Height = 16
+          Caption = 'EPINTSTT'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object h8pc: TEdit
+          Left = 43
+          Top = 2
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 0
+          OnChange = RegChange
+        end
+        object h8reg1: TEdit
+          Left = 43
+          Top = 26
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 1
+          OnChange = RegChange
+        end
+        object h8reg2: TEdit
+          Left = 43
+          Top = 50
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 2
+          OnChange = RegChange
+        end
+        object h8reg3: TEdit
+          Left = 43
+          Top = 74
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 3
+          OnChange = RegChange
+        end
+        object h8reg4: TEdit
+          Left = 43
+          Top = 98
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 4
+          OnChange = RegChange
+        end
+        object h8reg5: TEdit
+          Left = 43
+          Top = 122
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 5
+          OnChange = RegChange
+        end
+        object h8reg6: TEdit
+          Left = 43
+          Top = 146
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 6
+          OnChange = RegChange
+        end
+        object h8reg7: TEdit
+          Left = 43
+          Top = 170
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 7
+          OnChange = RegChange
+        end
+        object h8reg8: TEdit
+          Left = 43
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 8
+          OnChange = RegChange
+        end
+        object h8ccr: TEdit
+          Left = 162
+          Top = 7
+          Width = 73
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 9
+          OnChange = RegChange
+        end
+        object ier: TEdit
+          Left = 296
+          Top = 7
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 10
+          OnChange = RegChange
+        end
+        object isr: TEdit
+          Left = 296
+          Top = 36
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 11
+          OnChange = RegChange
+        end
+        object syscr: TEdit
+          Left = 296
+          Top = 65
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 12
+          OnChange = RegChange
+        end
+        object epintstt: TEdit
+          Left = 413
+          Top = 36
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 13
+          OnChange = RegChange
+        end
+        object epintenb: TEdit
+          Left = 413
+          Top = 7
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 14
+          OnChange = RegChange
+        end
+        object tcr0: TEdit
+          Left = 132
+          Top = 98
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 15
+          OnChange = RegChange
+        end
+        object tcr1: TEdit
+          Left = 132
+          Top = 122
+          Width = 24
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -1002,9 +1852,1077 @@ object DebugForm: TDebugForm
           TabOrder = 16
           OnChange = RegChange
         end
-        object PTM_LAT3: TEdit
-          Left = 286
+        object tcr2: TEdit
+          Left = 132
+          Top = 146
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 17
+          OnChange = RegChange
+        end
+        object tcr3: TEdit
+          Left = 132
+          Top = 170
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 18
+          OnChange = RegChange
+        end
+        object tcr4: TEdit
+          Left = 132
+          Top = 194
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 19
+          OnChange = RegChange
+        end
+        object tior0: TEdit
+          Left = 157
+          Top = 98
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 20
+          OnChange = RegChange
+        end
+        object tior1: TEdit
+          Left = 157
+          Top = 122
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 21
+          OnChange = RegChange
+        end
+        object tior2: TEdit
+          Left = 157
+          Top = 146
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 22
+          OnChange = RegChange
+        end
+        object tior3: TEdit
+          Left = 157
+          Top = 170
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 23
+          OnChange = RegChange
+        end
+        object tior4: TEdit
+          Left = 157
+          Top = 194
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 24
+          OnChange = RegChange
+        end
+        object tier0: TEdit
+          Left = 182
+          Top = 98
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 25
+          OnChange = RegChange
+        end
+        object tier1: TEdit
+          Left = 182
+          Top = 122
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 26
+          OnChange = RegChange
+        end
+        object tier2: TEdit
+          Left = 182
+          Top = 146
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 27
+          OnChange = RegChange
+        end
+        object tier3: TEdit
+          Left = 182
+          Top = 170
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 28
+          OnChange = RegChange
+        end
+        object tier4: TEdit
+          Left = 182
+          Top = 194
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 29
+          OnChange = RegChange
+        end
+        object tsr0: TEdit
+          Left = 207
+          Top = 98
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 30
+          OnChange = RegChange
+        end
+        object tsr1: TEdit
+          Left = 207
+          Top = 122
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 31
+          OnChange = RegChange
+        end
+        object tsr2: TEdit
+          Left = 207
+          Top = 146
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 32
+          OnChange = RegChange
+        end
+        object tsr3: TEdit
+          Left = 207
+          Top = 170
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 33
+          OnChange = RegChange
+        end
+        object tsr4: TEdit
+          Left = 207
+          Top = 194
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 34
+          OnChange = RegChange
+        end
+        object counter0: TEdit
+          Left = 232
+          Top = 98
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 35
+          OnChange = RegChange
+        end
+        object counter1: TEdit
+          Left = 232
+          Top = 122
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 36
+          OnChange = RegChange
+        end
+        object counter2: TEdit
+          Left = 232
+          Top = 146
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 37
+          OnChange = RegChange
+        end
+        object counter3: TEdit
+          Left = 232
+          Top = 170
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 38
+          OnChange = RegChange
+        end
+        object counter4: TEdit
+          Left = 232
+          Top = 194
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 39
+          OnChange = RegChange
+        end
+        object gra0: TEdit
+          Left = 275
+          Top = 98
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 40
+          OnChange = RegChange
+        end
+        object gra1: TEdit
+          Left = 275
+          Top = 122
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 41
+          OnChange = RegChange
+        end
+        object gra2: TEdit
+          Left = 275
+          Top = 146
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 42
+          OnChange = RegChange
+        end
+        object gra3: TEdit
+          Left = 275
+          Top = 170
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 43
+          OnChange = RegChange
+        end
+        object gra4: TEdit
+          Left = 275
+          Top = 194
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 44
+          OnChange = RegChange
+        end
+        object vector1: TEdit
+          Left = 320
+          Top = 98
+          Width = 72
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 45
+          OnChange = RegChange
+        end
+        object vector2: TEdit
+          Left = 320
+          Top = 122
+          Width = 72
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 46
+          OnChange = RegChange
+        end
+        object vector3: TEdit
+          Left = 320
+          Top = 146
+          Width = 72
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 47
+          OnChange = RegChange
+        end
+        object vector4: TEdit
+          Left = 320
+          Top = 170
+          Width = 72
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 48
+          OnChange = RegChange
+        end
+        object vector5: TEdit
+          Left = 320
+          Top = 194
+          Width = 72
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 49
+          OnChange = RegChange
+        end
+      end
+      object Panel_2674: TPanel
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 9
+        Visible = False
+        object Label164: TLabel
+          Left = 0
+          Top = 4
+          Width = 22
+          Height = 16
+          Caption = 'IR0'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label165: TLabel
+          Left = 0
+          Top = 28
+          Width = 22
+          Height = 16
+          Caption = 'IR1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label166: TLabel
+          Left = 0
+          Top = 52
+          Width = 22
+          Height = 16
+          Caption = 'IR2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label167: TLabel
+          Left = 0
           Top = 76
+          Width = 22
+          Height = 16
+          Caption = 'IR3'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label168: TLabel
+          Left = 0
+          Top = 100
+          Width = 22
+          Height = 16
+          Caption = 'IR4'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label169: TLabel
+          Left = 0
+          Top = 124
+          Width = 22
+          Height = 16
+          Caption = 'IR5'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label170: TLabel
+          Left = 0
+          Top = 148
+          Width = 22
+          Height = 16
+          Caption = 'IR6'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label171: TLabel
+          Left = 0
+          Top = 172
+          Width = 22
+          Height = 16
+          Caption = 'IR7'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label172: TLabel
+          Left = 168
+          Top = 4
+          Width = 22
+          Height = 16
+          Caption = 'IR8'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label173: TLabel
+          Left = 168
+          Top = 28
+          Width = 22
+          Height = 16
+          Caption = 'IR9'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label174: TLabel
+          Left = 160
+          Top = 52
+          Width = 30
+          Height = 16
+          Caption = 'IR10'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label175: TLabel
+          Left = 160
+          Top = 76
+          Width = 30
+          Height = 16
+          Caption = 'IR11'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label176: TLabel
+          Left = 160
+          Top = 100
+          Width = 30
+          Height = 16
+          Caption = 'IR12'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label177: TLabel
+          Left = 160
+          Top = 124
+          Width = 30
+          Height = 16
+          Caption = 'IR13'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label178: TLabel
+          Left = 160
+          Top = 148
+          Width = 30
+          Height = 16
+          Caption = 'IR14'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label192: TLabel
+          Left = 136
+          Top = 180
+          Width = 58
+          Height = 16
+          Caption = 'Graphics'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label193: TLabel
+          Left = 144
+          Top = 204
+          Width = 50
+          Height = 16
+          Caption = 'Display'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label179: TLabel
+          Left = 248
+          Top = 4
+          Width = 26
+          Height = 16
+          Caption = 'SS1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label180: TLabel
+          Left = 248
+          Top = 28
+          Width = 26
+          Height = 16
+          Caption = 'SS2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label181: TLabel
+          Left = 248
+          Top = 52
+          Width = 17
+          Height = 16
+          Caption = 'CA'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label182: TLabel
+          Left = 248
+          Top = 92
+          Width = 24
+          Height = 16
+          Caption = 'IRQ'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label183: TLabel
+          Left = 248
+          Top = 116
+          Width = 17
+          Height = 16
+          Caption = 'ST'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label184: TLabel
+          Left = 232
+          Top = 148
+          Width = 38
+          Height = 16
+          Caption = 'MASK'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object scnir0: TEdit
+          Left = 30
+          Top = 2
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 0
+          OnChange = RegChange
+        end
+        object scnir1: TEdit
+          Left = 30
+          Top = 26
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 1
+          OnChange = RegChange
+        end
+        object scnir2: TEdit
+          Left = 30
+          Top = 50
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 2
+          OnChange = RegChange
+        end
+        object scnir3: TEdit
+          Left = 30
+          Top = 74
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 3
+          OnChange = RegChange
+        end
+        object scnir4: TEdit
+          Left = 30
+          Top = 98
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 4
+          OnChange = RegChange
+        end
+        object scnir5: TEdit
+          Left = 30
+          Top = 122
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 5
+          OnChange = RegChange
+        end
+        object scnir6: TEdit
+          Left = 30
+          Top = 146
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 6
+          OnChange = RegChange
+        end
+        object scnir7: TEdit
+          Left = 30
+          Top = 170
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 7
+          OnChange = RegChange
+        end
+        object scnir8: TEdit
+          Left = 198
+          Top = 2
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 8
+          OnChange = RegChange
+        end
+        object scnir9: TEdit
+          Left = 198
+          Top = 26
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 9
+          OnChange = RegChange
+        end
+        object scnir10: TEdit
+          Left = 198
+          Top = 50
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 10
+          OnChange = RegChange
+        end
+        object scnir11: TEdit
+          Left = 198
+          Top = 74
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 11
+          OnChange = RegChange
+        end
+        object scnir12: TEdit
+          Left = 198
+          Top = 98
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 12
+          OnChange = RegChange
+        end
+        object scnir13: TEdit
+          Left = 198
+          Top = 122
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 13
+          OnChange = RegChange
+        end
+        object scnir14: TEdit
+          Left = 198
+          Top = 146
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 14
+          OnChange = RegChange
+        end
+        object Graphics: TEdit
+          Left = 198
+          Top = 178
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 15
+          OnChange = RegChange
+        end
+        object Display: TEdit
+          Left = 198
+          Top = 202
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 16
+          OnChange = RegChange
+        end
+        object scnss1: TEdit
+          Left = 278
+          Top = 2
           Width = 42
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -1017,69 +2935,9 @@ object DebugForm: TDebugForm
           TabOrder = 17
           OnChange = RegChange
         end
-        object PTM_CR1: TEdit
-          Left = 236
-          Top = 108
-          Width = 27
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 2
-          ParentFont = False
-          TabOrder = 18
-          OnChange = RegChange
-        end
-        object PTM_CR2: TEdit
-          Left = 236
-          Top = 132
-          Width = 27
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 2
-          ParentFont = False
-          TabOrder = 19
-          OnChange = RegChange
-        end
-        object PTM_CR3: TEdit
-          Left = 236
-          Top = 156
-          Width = 27
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 2
-          ParentFont = False
-          TabOrder = 20
-          OnChange = RegChange
-        end
-        object PTM_SR: TEdit
-          Left = 300
-          Top = 108
-          Width = 27
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 2
-          ParentFont = False
-          TabOrder = 21
-          OnChange = RegChange
-        end
-        object scnCnt: TEdit
-          Left = 222
-          Top = 180
+        object scnss2: TEdit
+          Left = 278
+          Top = 26
           Width = 42
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -1089,26 +2947,341 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
-          TabOrder = 22
+          TabOrder = 18
+          OnChange = RegChange
         end
-        object Edit1: TEdit
-          Left = 120
-          Top = 200
-          Width = 33
+        object scnca: TEdit
+          Left = 278
+          Top = 50
+          Width = 42
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
-          Font.Height = -11
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 19
+          OnChange = RegChange
+        end
+        object scnirq: TEdit
+          Left = 278
+          Top = 90
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
           Font.Name = 'Fixedsys'
           Font.Style = []
           MaxLength = 2
           ParentFont = False
-          TabOrder = 23
+          TabOrder = 20
+          OnChange = RegChange
+        end
+        object scnstatus: TEdit
+          Left = 278
+          Top = 114
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 21
+          OnChange = RegChange
+        end
+        object scnmask: TEdit
+          Left = 278
+          Top = 146
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 22
+          OnChange = RegChange
         end
       end
-      object m6800: TTabSheet
-        Caption = '6800'
-        object Label16: TLabel
+      object Panel_6850: TPanel
+        Tag = 8
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 10
+        Visible = False
+        object Label185: TLabel
+          Left = 0
+          Top = 4
+          Width = 17
+          Height = 16
+          Caption = 'ST'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label186: TLabel
+          Left = 0
+          Top = 28
+          Width = 25
+          Height = 16
+          Caption = 'CTL'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label187: TLabel
+          Left = 0
+          Top = 52
+          Width = 18
+          Height = 16
+          Caption = 'TR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label188: TLabel
+          Left = 0
+          Top = 76
+          Width = 27
+          Height = 16
+          Caption = 'RCV'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label189: TLabel
+          Left = 0
+          Top = 100
+          Width = 29
+          Height = 16
+          Caption = 'DCD'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label190: TLabel
+          Left = 0
+          Top = 124
+          Width = 27
+          Height = 16
+          Caption = 'RTS'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label191: TLabel
+          Left = 0
+          Top = 148
+          Width = 26
+          Height = 16
+          Caption = 'CTS'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object mc6850st: TEdit
+          Left = 38
+          Top = 2
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 0
+          OnChange = RegChange
+        end
+        object mc6850ctl: TEdit
+          Left = 38
+          Top = 26
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 1
+          OnChange = RegChange
+        end
+        object mc6850tr: TEdit
+          Left = 38
+          Top = 50
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 2
+          OnChange = RegChange
+        end
+        object mc6850rc: TEdit
+          Left = 38
+          Top = 74
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 3
+          OnChange = RegChange
+        end
+        object mc6850dcd: TEdit
+          Left = 38
+          Top = 98
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 4
+          OnChange = RegChange
+        end
+        object mc6850rts: TEdit
+          Left = 38
+          Top = 122
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 5
+          OnChange = RegChange
+        end
+        object mc6850cts: TEdit
+          Left = 38
+          Top = 146
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 6
+          OnChange = RegChange
+        end
+        object TrackballIn: TEdit
+          Left = 134
+          Top = 10
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 7
+          OnChange = RegChange
+        end
+        object YCount: TEdit
+          Left = 134
+          Top = 58
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 8
+          OnChange = RegChange
+        end
+        object XCount: TEdit
+          Left = 134
+          Top = 34
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 9
+          OnChange = RegChange
+        end
+      end
+      object Panel_MCS51: TPanel
+        Tag = 14
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 11
+        Visible = False
+        object Label17: TLabel
           Left = 8
           Top = 4
           Width = 26
@@ -1121,9 +3294,152 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label20: TLabel
-          Left = 18
-          Top = 30
+        object Label83: TLabel
+          Left = 290
+          Top = 4
+          Width = 40
+          Height = 16
+          Caption = 'PSW :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label217: TLabel
+          Left = 336
+          Top = 26
+          Width = 64
+          Height = 15
+          Caption = 'CAF10VUP'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label224: TLabel
+          Left = 55
+          Top = 92
+          Width = 18
+          Height = 16
+          Caption = 'R0'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label225: TLabel
+          Left = 87
+          Top = 92
+          Width = 18
+          Height = 16
+          Caption = 'R1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label226: TLabel
+          Left = 113
+          Top = 92
+          Width = 18
+          Height = 16
+          Caption = 'R2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label227: TLabel
+          Left = 142
+          Top = 92
+          Width = 18
+          Height = 16
+          Caption = 'R3'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label228: TLabel
+          Left = 171
+          Top = 92
+          Width = 18
+          Height = 16
+          Caption = 'R4'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label229: TLabel
+          Left = 196
+          Top = 92
+          Width = 18
+          Height = 16
+          Caption = 'R5'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label230: TLabel
+          Left = 223
+          Top = 92
+          Width = 18
+          Height = 16
+          Caption = 'R6'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label231: TLabel
+          Left = 255
+          Top = 92
+          Width = 18
+          Height = 16
+          Caption = 'R7'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label28: TLabel
+          Left = 6
+          Top = 33
+          Width = 26
+          Height = 16
+          Caption = 'SP :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label242: TLabel
+          Left = 109
+          Top = 4
           Width = 16
           Height = 16
           Caption = 'A :'
@@ -1134,9 +3450,9 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label21: TLabel
-          Left = 70
-          Top = 30
+        object Label251: TLabel
+          Left = 107
+          Top = 33
           Width = 18
           Height = 16
           Caption = 'B :'
@@ -1147,12 +3463,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label30: TLabel
-          Left = 18
-          Top = 108
-          Width = 17
+        object Label218: TLabel
+          Left = 4
+          Top = 114
+          Width = 45
           Height = 16
-          Caption = 'S :'
+          Caption = 'Bank 1'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -1160,12 +3476,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label32: TLabel
-          Left = 18
-          Top = 82
-          Width = 17
+        object Label219: TLabel
+          Left = 4
+          Top = 142
+          Width = 45
           Height = 16
-          Caption = 'X :'
+          Caption = 'Bank 2'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -1173,12 +3489,3362 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label33: TLabel
-          Left = 18
+        object Label220: TLabel
+          Left = 4
+          Top = 171
+          Width = 45
+          Height = 16
+          Caption = 'Bank 3'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label221: TLabel
+          Left = 4
+          Top = 200
+          Width = 45
+          Height = 16
+          Caption = 'Bank 4'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label222: TLabel
+          Left = 173
+          Top = 4
+          Width = 53
+          Height = 16
+          Caption = 'DPTR0 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label223: TLabel
+          Left = 173
+          Top = 33
+          Width = 53
+          Height = 16
+          Caption = 'DPTR1 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label232: TLabel
+          Left = 173
+          Top = 60
+          Width = 53
+          Height = 16
+          Caption = 'AUXR1 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label233: TLabel
+          Left = 306
+          Top = 46
+          Width = 21
+          Height = 16
+          Caption = 'IE :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label234: TLabel
+          Left = 283
+          Top = 104
+          Width = 49
+          Height = 16
+          Caption = 'T2CON:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label235: TLabel
+          Left = 301
+          Top = 142
+          Width = 28
+          Height = 16
+          Caption = 'TL0:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label236: TLabel
+          Left = 367
+          Top = 142
+          Width = 30
+          Height = 16
+          Caption = 'TH0:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label237: TLabel
+          Left = 301
+          Top = 171
+          Width = 28
+          Height = 16
+          Caption = 'TL1:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label238: TLabel
+          Left = 301
+          Top = 200
+          Width = 28
+          Height = 16
+          Caption = 'TL2:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label239: TLabel
+          Left = 368
+          Top = 47
+          Width = 41
+          Height = 16
+          Caption = 'TCON:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label240: TLabel
+          Left = 367
+          Top = 171
+          Width = 30
+          Height = 16
+          Caption = 'TH1:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label241: TLabel
+          Left = 367
+          Top = 200
+          Width = 30
+          Height = 16
+          Caption = 'TH2:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label321: TLabel
+          Left = 368
+          Top = 75
+          Width = 42
+          Height = 16
+          Caption = 'SCON:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label322: TLabel
+          Left = 368
+          Top = 104
+          Width = 51
+          Height = 16
+          Caption = 'SADDR:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label323: TLabel
+          Left = 92
+          Top = 60
+          Width = 32
+          Height = 16
+          Caption = 'DPS:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label324: TLabel
+          Left = 297
+          Top = 74
+          Width = 30
+          Height = 16
+          Caption = 'EIE :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label325: TLabel
+          Left = 1
+          Top = 61
+          Width = 57
+          Height = 16
+          Caption = 'WDCON:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object MCS51_PC: TEdit
+          Left = 38
+          Top = 2
+          Width = 39
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 0
+          OnChange = RegChange
+        end
+        object MCS51_PSW: TEdit
+          Left = 333
+          Top = 2
+          Width = 71
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 16
+          ParentFont = False
+          TabOrder = 1
+          OnChange = RegChange
+        end
+        object MCS51_R0: TEdit
+          Left = 51
+          Top = 111
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 2
+          OnChange = RegChange
+        end
+        object MCS51_R1: TEdit
+          Left = 83
+          Top = 111
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 3
+          OnChange = RegChange
+        end
+        object MCS51_R2: TEdit
+          Left = 110
+          Top = 111
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 4
+          OnChange = RegChange
+        end
+        object MCS51_R3: TEdit
+          Left = 139
+          Top = 111
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 5
+          OnChange = RegChange
+        end
+        object MCS51_R4: TEdit
+          Left = 167
+          Top = 111
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 6
+          OnChange = RegChange
+        end
+        object MCS51_R5: TEdit
+          Left = 195
+          Top = 111
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 7
+          OnChange = RegChange
+        end
+        object MCS51_R6: TEdit
+          Left = 223
+          Top = 111
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 8
+          OnChange = RegChange
+        end
+        object MCS51_R7: TEdit
+          Left = 251
+          Top = 111
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 9
+          OnChange = RegChange
+        end
+        object MCS51_SP: TEdit
+          Left = 38
+          Top = 31
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 10
+          OnChange = RegChange
+        end
+        object MCS51_1R0: TEdit
+          Left = 51
+          Top = 140
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 11
+          OnChange = RegChange
+        end
+        object MCS51_1R1: TEdit
+          Left = 83
+          Top = 140
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 12
+          OnChange = RegChange
+        end
+        object MCS51_1R2: TEdit
+          Left = 110
+          Top = 140
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 13
+          OnChange = RegChange
+        end
+        object MCS51_1R3: TEdit
+          Left = 139
+          Top = 140
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 14
+          OnChange = RegChange
+        end
+        object MCS51_1R4: TEdit
+          Left = 167
+          Top = 140
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 15
+          OnChange = RegChange
+        end
+        object MCS51_1R5: TEdit
+          Left = 195
+          Top = 140
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 16
+          OnChange = RegChange
+        end
+        object MCS51_1R6: TEdit
+          Left = 223
+          Top = 140
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 17
+          OnChange = RegChange
+        end
+        object MCS51_1R7: TEdit
+          Left = 251
+          Top = 140
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 18
+          OnChange = RegChange
+        end
+        object MCS51_2R0: TEdit
+          Left = 51
+          Top = 169
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 19
+          OnChange = RegChange
+        end
+        object MCS51_2R1: TEdit
+          Left = 83
+          Top = 169
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 20
+          OnChange = RegChange
+        end
+        object MCS51_2R2: TEdit
+          Left = 110
+          Top = 169
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 21
+          OnChange = RegChange
+        end
+        object MCS51_2R3: TEdit
+          Left = 139
+          Top = 169
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 22
+          OnChange = RegChange
+        end
+        object MCS51_2R4: TEdit
+          Left = 167
+          Top = 169
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 23
+          OnChange = RegChange
+        end
+        object MCS51_2R5: TEdit
+          Left = 195
+          Top = 169
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 24
+          OnChange = RegChange
+        end
+        object MCS51_2R6: TEdit
+          Left = 223
+          Top = 169
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 25
+          OnChange = RegChange
+        end
+        object MCS51_2R7: TEdit
+          Left = 251
+          Top = 169
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 26
+          OnChange = RegChange
+        end
+        object MCS51_ACC: TEdit
+          Left = 131
+          Top = 2
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 27
+          OnChange = RegChange
+        end
+        object MCS51_3R0: TEdit
+          Left = 51
+          Top = 198
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 28
+          OnChange = RegChange
+        end
+        object MCS51_3R7: TEdit
+          Left = 251
+          Top = 198
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 29
+          OnChange = RegChange
+        end
+        object MCS51_3R6: TEdit
+          Left = 223
+          Top = 198
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 30
+          OnChange = RegChange
+        end
+        object MCS51_3R5: TEdit
+          Left = 195
+          Top = 198
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 31
+          OnChange = RegChange
+        end
+        object MCS51_3R4: TEdit
+          Left = 167
+          Top = 198
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 32
+          OnChange = RegChange
+        end
+        object MCS51_3R3: TEdit
+          Left = 139
+          Top = 198
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 33
+          OnChange = RegChange
+        end
+        object MCS51_3R2: TEdit
+          Left = 110
+          Top = 198
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 34
+          OnChange = RegChange
+        end
+        object MCS51_3R1: TEdit
+          Left = 83
+          Top = 198
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 35
+          OnChange = RegChange
+        end
+        object MCS51_B: TEdit
+          Left = 131
+          Top = 31
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 36
+          OnChange = RegChange
+        end
+        object MCS51_DPTR0: TEdit
+          Left = 228
+          Top = 2
+          Width = 39
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 37
+          OnChange = RegChange
+        end
+        object MCS51_DPTR1: TEdit
+          Left = 228
+          Top = 31
+          Width = 39
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 38
+          OnChange = RegChange
+        end
+        object MCS51_AUXR1: TEdit
+          Left = 228
+          Top = 58
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 39
+          OnChange = RegChange
+        end
+        object MCS51_IE: TEdit
+          Left = 333
+          Top = 44
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 40
+          OnChange = RegChange
+        end
+        object MCS51_T2CON: TEdit
+          Left = 333
+          Top = 101
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 41
+          OnChange = RegChange
+        end
+        object MCS51_TL0: TEdit
+          Left = 335
+          Top = 140
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 42
+          OnChange = RegChange
+        end
+        object MCS51_TH0: TEdit
+          Left = 402
+          Top = 140
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 43
+          OnChange = RegChange
+        end
+        object MCS51_TL1: TEdit
+          Left = 335
+          Top = 169
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 44
+          OnChange = RegChange
+        end
+        object MCS51_TH1: TEdit
+          Left = 402
+          Top = 169
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 45
+          OnChange = RegChange
+        end
+        object MCS51_TCONN: TEdit
+          Left = 422
+          Top = 44
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 46
+          OnChange = RegChange
+        end
+        object MCS51_TL2: TEdit
+          Left = 335
+          Top = 198
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 47
+          OnChange = RegChange
+        end
+        object MCS51_TH2: TEdit
+          Left = 402
+          Top = 198
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 48
+          OnChange = RegChange
+        end
+        object MCS51_SCON: TEdit
+          Left = 422
+          Top = 72
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 49
+          OnChange = RegChange
+        end
+        object MCS51_SADDR0: TEdit
+          Left = 422
+          Top = 101
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 50
+          OnChange = RegChange
+        end
+        object MCS51_DPS: TEdit
+          Left = 131
+          Top = 58
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 51
+          OnChange = RegChange
+        end
+        object MCS51_EIE: TEdit
+          Left = 333
+          Top = 72
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 52
+          OnChange = RegChange
+        end
+        object MCS51_WDCON: TEdit
+          Left = 60
+          Top = 58
+          Width = 26
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 53
+          OnChange = RegChange
+        end
+      end
+      object Panel_5206: TPanel
+        Tag = 1
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 12
+        Visible = False
+        object Label243: TLabel
+          Left = 8
+          Top = 4
+          Width = 26
+          Height = 16
+          Caption = 'PC :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label244: TLabel
+          Left = 8
+          Top = 28
+          Width = 26
+          Height = 16
+          Caption = 'D0 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label245: TLabel
+          Left = 8
+          Top = 52
+          Width = 26
+          Height = 16
+          Caption = 'D1 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label246: TLabel
+          Left = 8
+          Top = 76
+          Width = 26
+          Height = 16
+          Caption = 'D2 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label247: TLabel
+          Left = 8
+          Top = 100
+          Width = 26
+          Height = 16
+          Caption = 'D3 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label248: TLabel
+          Left = 8
+          Top = 124
+          Width = 26
+          Height = 16
+          Caption = 'D4 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label249: TLabel
+          Left = 8
+          Top = 196
+          Width = 26
+          Height = 16
+          Caption = 'D7 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label250: TLabel
+          Left = 8
+          Top = 172
+          Width = 26
+          Height = 16
+          Caption = 'D6 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label252: TLabel
+          Left = 8
+          Top = 148
+          Width = 26
+          Height = 16
+          Caption = 'D5 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label253: TLabel
+          Left = 120
+          Top = 28
+          Width = 24
+          Height = 16
+          Caption = 'A0 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label254: TLabel
+          Left = 120
+          Top = 4
+          Width = 28
+          Height = 16
+          Caption = 'CCR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label255: TLabel
+          Left = 260
+          Top = 34
+          Width = 40
+          Height = 15
+          Caption = 'ENZOC'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label256: TLabel
+          Left = 120
+          Top = 52
+          Width = 24
+          Height = 16
+          Caption = 'A1 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label257: TLabel
+          Left = 120
+          Top = 76
+          Width = 24
+          Height = 16
+          Caption = 'A2 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label258: TLabel
+          Left = 120
+          Top = 100
+          Width = 24
+          Height = 16
+          Caption = 'A3 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label259: TLabel
+          Left = 120
+          Top = 124
+          Width = 24
+          Height = 16
+          Caption = 'A4 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label260: TLabel
+          Left = 120
+          Top = 148
+          Width = 24
+          Height = 16
+          Caption = 'A5 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label261: TLabel
+          Left = 120
+          Top = 172
+          Width = 24
+          Height = 16
+          Caption = 'A6 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label262: TLabel
+          Left = 120
+          Top = 196
+          Width = 24
+          Height = 16
+          Caption = 'A7 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label263: TLabel
+          Left = 232
+          Top = 76
+          Width = 26
+          Height = 16
+          Caption = 'SFC'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label264: TLabel
+          Left = 232
+          Top = 100
+          Width = 27
+          Height = 16
+          Caption = 'DFC'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label265: TLabel
+          Left = 232
+          Top = 124
+          Width = 21
+          Height = 16
+          Caption = 'PIT'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label266: TLabel
+          Left = 232
+          Top = 148
+          Width = 35
+          Height = 16
+          Caption = 'CNT1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label267: TLabel
+          Left = 232
+          Top = 172
+          Width = 35
+          Height = 16
+          Caption = 'CNT2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label268: TLabel
+          Left = 232
+          Top = 196
+          Width = 28
+          Height = 16
+          Caption = 'VBR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label270: TLabel
+          Left = 316
+          Top = 148
+          Width = 36
+          Height = 16
+          Caption = 'TRR1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label271: TLabel
+          Left = 316
+          Top = 172
+          Width = 36
+          Height = 16
+          Caption = 'TRR2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label269: TLabel
+          Left = 358
+          Top = 4
+          Width = 40
+          Height = 16
+          Caption = 'MBAR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label355: TLabel
+          Left = 339
+          Top = 28
+          Width = 58
+          Height = 16
+          Caption = 'RAMBAR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label357: TLabel
+          Left = 315
+          Top = 100
+          Width = 38
+          Height = 16
+          Caption = 'TMR1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label358: TLabel
+          Left = 315
+          Top = 124
+          Width = 38
+          Height = 16
+          Caption = 'TMR2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object MCF5206ePC: TEdit
+          Left = 38
+          Top = 2
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 0
+          OnChange = RegChange
+        end
+        object MCF5206eD0: TEdit
+          Left = 39
+          Top = 26
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 1
+          OnChange = RegChange
+        end
+        object MCF5206eD1: TEdit
+          Left = 38
+          Top = 50
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 2
+          OnChange = RegChange
+        end
+        object MCF5206eD2: TEdit
+          Left = 38
+          Top = 74
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 3
+          OnChange = RegChange
+        end
+        object MCF5206eD3: TEdit
+          Left = 38
+          Top = 98
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 4
+          OnChange = RegChange
+        end
+        object MCF5206eD4: TEdit
+          Left = 38
+          Top = 122
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 5
+          OnChange = RegChange
+        end
+        object MCF5206eD5: TEdit
+          Left = 38
+          Top = 146
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 6
+          OnChange = RegChange
+        end
+        object MCF5206eD6: TEdit
+          Left = 38
+          Top = 170
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 7
+          OnChange = RegChange
+        end
+        object MCF5206eD7: TEdit
+          Left = 38
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 8
+          OnChange = RegChange
+        end
+        object MCF5206eCCR: TEdit
+          Left = 150
+          Top = 2
+          Width = 43
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 9
+          OnChange = RegChange
+        end
+        object MCF5206eSCR: TEdit
+          Left = 232
+          Top = 2
+          Width = 73
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 10
+          OnChange = RegChange
+        end
+        object MCF5206eA0: TEdit
+          Left = 150
+          Top = 26
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 11
+          OnChange = RegChange
+        end
+        object MCF5206eA1: TEdit
+          Left = 150
+          Top = 50
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 12
+          OnChange = RegChange
+        end
+        object MCF5206eA2: TEdit
+          Left = 150
+          Top = 74
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 13
+          OnChange = RegChange
+        end
+        object MCF5206eA3: TEdit
+          Left = 150
+          Top = 98
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 14
+          OnChange = RegChange
+        end
+        object MCF5206eA4: TEdit
+          Left = 150
+          Top = 122
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 15
+          OnChange = RegChange
+        end
+        object MCF5206eA5: TEdit
+          Left = 150
+          Top = 146
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 16
+          OnChange = RegChange
+        end
+        object MCF5206eA6: TEdit
+          Left = 150
+          Top = 170
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 17
+          OnChange = RegChange
+        end
+        object MCF5206eA7: TEdit
+          Left = 150
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 18
+          OnChange = RegChange
+        end
+        object MCF5206eSFC: TEdit
+          Left = 270
+          Top = 74
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 19
+          OnChange = RegChange
+        end
+        object MCF5206eDFC: TEdit
+          Left = 270
+          Top = 98
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 20
+          OnChange = RegChange
+        end
+        object Edit22: TEdit
+          Left = 270
+          Top = 122
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 21
+          OnChange = RegChange
+        end
+        object MCF5206eCNTR0: TEdit
+          Left = 270
+          Top = 146
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 22
+          OnChange = RegChange
+        end
+        object MCF5206eCNTR1: TEdit
+          Left = 270
+          Top = 170
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 23
+          OnChange = RegChange
+        end
+        object MCF5206eVBR: TEdit
+          Left = 270
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 24
+          OnChange = RegChange
+        end
+        object MCF5206eTRR0: TEdit
+          Left = 358
+          Top = 146
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 25
+          OnChange = RegChange
+        end
+        object MCF5206eTRR1: TEdit
+          Left = 358
+          Top = 170
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 26
+          OnChange = RegChange
+        end
+        object MCF5206eMBAR: TEdit
+          Left = 401
+          Top = 2
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 27
+          OnChange = RegChange
+        end
+        object MCF5206eRAMBAR: TEdit
+          Left = 401
+          Top = 26
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 28
+          OnChange = RegChange
+        end
+        object MCF5206eTMR0: TEdit
+          Left = 357
+          Top = 98
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 29
+          OnChange = RegChange
+        end
+        object MCF5206eTMR1: TEdit
+          Left = 357
+          Top = 122
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 30
+          OnChange = RegChange
+        end
+        object MCF5206Scl1: TEdit
+          Left = 400
+          Top = 98
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 31
+          OnChange = RegChange
+        end
+        object MCF5206Scl2: TEdit
+          Left = 400
+          Top = 122
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 32
+          OnChange = RegChange
+        end
+        object Duart: TEdit
+          Left = 357
+          Top = 73
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 33
+          OnChange = RegChange
+        end
+        object MuxTimer: TEdit
+          Left = 358
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 34
+          OnChange = RegChange
+        end
+      end
+      object Panel_i960: TPanel
+        Tag = 13
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 14
+        Visible = False
+        object Label276: TLabel
+          Left = 8
+          Top = 4
+          Width = 21
+          Height = 16
+          Caption = 'IP :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label277: TLabel
+          Left = 8
+          Top = 28
+          Width = 30
+          Height = 16
+          Caption = 'PFP:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label278: TLabel
+          Left = 8
+          Top = 52
+          Width = 22
+          Height = 16
+          Caption = 'SP:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label279: TLabel
+          Left = 8
+          Top = 76
+          Width = 27
+          Height = 16
+          Caption = 'RIP:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label280: TLabel
+          Left = 8
+          Top = 100
+          Width = 26
+          Height = 16
+          Caption = 'R3 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label281: TLabel
+          Left = 8
+          Top = 124
+          Width = 26
+          Height = 16
+          Caption = 'R4 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label282: TLabel
+          Left = 8
+          Top = 148
+          Width = 26
+          Height = 16
+          Caption = 'R5 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label283: TLabel
+          Left = 8
+          Top = 172
+          Width = 26
+          Height = 16
+          Caption = 'R6 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label284: TLabel
+          Left = 8
+          Top = 196
+          Width = 26
+          Height = 16
+          Caption = 'R7 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label287: TLabel
+          Left = 120
+          Top = 196
+          Width = 30
+          Height = 16
+          Caption = 'R15:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label288: TLabel
+          Left = 120
+          Top = 172
+          Width = 30
+          Height = 16
+          Caption = 'R14:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label289: TLabel
+          Left = 120
+          Top = 148
+          Width = 30
+          Height = 16
+          Caption = 'R13:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label290: TLabel
+          Left = 120
+          Top = 124
+          Width = 30
+          Height = 16
+          Caption = 'R12:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label291: TLabel
+          Left = 120
+          Top = 100
+          Width = 30
+          Height = 16
+          Caption = 'R11:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label292: TLabel
+          Left = 120
+          Top = 76
+          Width = 30
+          Height = 16
+          Caption = 'R10:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label293: TLabel
+          Left = 120
+          Top = 52
+          Width = 26
+          Height = 16
+          Caption = 'R9 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label301: TLabel
+          Left = 120
+          Top = 28
+          Width = 26
+          Height = 16
+          Caption = 'R8 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label302: TLabel
+          Left = 120
+          Top = 4
+          Width = 22
+          Height = 16
+          Caption = 'PC:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label304: TLabel
+          Left = 235
+          Top = 28
+          Width = 22
+          Height = 16
+          Caption = 'G0:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label305: TLabel
+          Left = 347
+          Top = 28
+          Width = 22
+          Height = 16
+          Caption = 'G8:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label306: TLabel
+          Left = 235
+          Top = 52
+          Width = 22
+          Height = 16
+          Caption = 'G1:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label307: TLabel
+          Left = 235
+          Top = 76
+          Width = 22
+          Height = 16
+          Caption = 'G2:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label308: TLabel
+          Left = 235
+          Top = 100
+          Width = 22
+          Height = 16
+          Caption = 'G3:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label309: TLabel
+          Left = 235
+          Top = 124
+          Width = 22
+          Height = 16
+          Caption = 'G4:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label310: TLabel
+          Left = 235
+          Top = 148
+          Width = 22
+          Height = 16
+          Caption = 'G5:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label311: TLabel
+          Left = 235
+          Top = 172
+          Width = 22
+          Height = 16
+          Caption = 'G6:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label312: TLabel
+          Left = 235
+          Top = 196
+          Width = 22
+          Height = 16
+          Caption = 'G7:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label313: TLabel
+          Left = 347
+          Top = 196
+          Width = 21
+          Height = 16
+          Caption = 'FP:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label314: TLabel
+          Left = 347
+          Top = 172
+          Width = 30
+          Height = 16
+          Caption = 'G14:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label315: TLabel
+          Left = 347
+          Top = 148
+          Width = 30
+          Height = 16
+          Caption = 'G13:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label316: TLabel
+          Left = 347
+          Top = 124
+          Width = 30
+          Height = 16
+          Caption = 'G12:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label317: TLabel
+          Left = 347
+          Top = 100
+          Width = 30
+          Height = 16
+          Caption = 'G11:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label318: TLabel
+          Left = 347
+          Top = 76
+          Width = 30
+          Height = 16
+          Caption = 'G10:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label319: TLabel
+          Left = 347
+          Top = 52
+          Width = 22
+          Height = 16
+          Caption = 'G9:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label303: TLabel
+          Left = 235
+          Top = 4
+          Width = 21
+          Height = 16
+          Caption = 'AC:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label320: TLabel
+          Left = 344
+          Top = 4
+          Width = 42
+          Height = 16
+          Caption = 'PRCB:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object i960_IP: TEdit
+          Left = 38
+          Top = 2
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 0
+          OnChange = RegChange
+        end
+        object i960_R0: TEdit
+          Left = 38
+          Top = 26
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 1
+          OnChange = RegChange
+        end
+        object i960_R1: TEdit
+          Left = 38
+          Top = 50
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 2
+          OnChange = RegChange
+        end
+        object i960_R2: TEdit
+          Left = 38
+          Top = 74
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 3
+          OnChange = RegChange
+        end
+        object i960_R3: TEdit
+          Left = 38
+          Top = 98
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 4
+          OnChange = RegChange
+        end
+        object i960_R4: TEdit
+          Left = 38
+          Top = 122
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 5
+          OnChange = RegChange
+        end
+        object i960_R5: TEdit
+          Left = 38
+          Top = 146
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 6
+          OnChange = RegChange
+        end
+        object i960_R6: TEdit
+          Left = 38
+          Top = 170
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 7
+          OnChange = RegChange
+        end
+        object i960_R7: TEdit
+          Left = 38
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 8
+          OnChange = RegChange
+        end
+        object i960_R15: TEdit
+          Left = 150
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 9
+          OnChange = RegChange
+        end
+        object i960_R14: TEdit
+          Left = 150
+          Top = 170
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 10
+          OnChange = RegChange
+        end
+        object i960_R13: TEdit
+          Left = 150
+          Top = 146
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 11
+          OnChange = RegChange
+        end
+        object i960_R12: TEdit
+          Left = 150
+          Top = 122
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 12
+          OnChange = RegChange
+        end
+        object i960_R11: TEdit
+          Left = 150
+          Top = 98
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 13
+          OnChange = RegChange
+        end
+        object i960_R10: TEdit
+          Left = 150
+          Top = 74
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 14
+          OnChange = RegChange
+        end
+        object i960_R8: TEdit
+          Left = 150
+          Top = 26
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 15
+          OnChange = RegChange
+        end
+        object i960_R9: TEdit
+          Left = 150
+          Top = 50
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 16
+          OnChange = RegChange
+        end
+        object i960_AC: TEdit
+          Left = 266
+          Top = 2
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 17
+          OnChange = RegChange
+        end
+        object i960_R16: TEdit
+          Left = 265
+          Top = 26
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 18
+          OnChange = RegChange
+        end
+        object i960_R24: TEdit
+          Left = 377
+          Top = 26
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 19
+          OnChange = RegChange
+        end
+        object i960_R17: TEdit
+          Left = 265
+          Top = 50
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 20
+          OnChange = RegChange
+        end
+        object i960_R18: TEdit
+          Left = 265
+          Top = 74
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 21
+          OnChange = RegChange
+        end
+        object i960_R19: TEdit
+          Left = 265
+          Top = 98
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 22
+          OnChange = RegChange
+        end
+        object i960_R20: TEdit
+          Left = 265
+          Top = 122
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 23
+          OnChange = RegChange
+        end
+        object i960_R21: TEdit
+          Left = 265
+          Top = 146
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 24
+          OnChange = RegChange
+        end
+        object i960_R22: TEdit
+          Left = 265
+          Top = 170
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 25
+          OnChange = RegChange
+        end
+        object i960_R23: TEdit
+          Left = 266
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 26
+          OnChange = RegChange
+        end
+        object i960_R31: TEdit
+          Left = 377
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 27
+          OnChange = RegChange
+        end
+        object i960_R30: TEdit
+          Left = 377
+          Top = 170
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 28
+          OnChange = RegChange
+        end
+        object i960_R29: TEdit
+          Left = 377
+          Top = 146
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 29
+          OnChange = RegChange
+        end
+        object i960_R28: TEdit
+          Left = 377
+          Top = 122
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 30
+          OnChange = RegChange
+        end
+        object i960_R27: TEdit
+          Left = 377
+          Top = 98
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 31
+          OnChange = RegChange
+        end
+        object i960_R26: TEdit
+          Left = 377
+          Top = 74
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 32
+          OnChange = RegChange
+        end
+        object i960_R25: TEdit
+          Left = 377
+          Top = 50
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 33
+          OnChange = RegChange
+        end
+        object i960_PRCB: TEdit
+          Left = 387
+          Top = 2
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 34
+          OnChange = RegChange
+        end
+        object i960_PC: TEdit
+          Left = 152
+          Top = 2
+          Width = 73
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 35
+          OnChange = RegChange
+        end
+      end
+      object Panel_76489: TPanel
+        Tag = 9
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 15
+        Visible = False
+        object Label339: TLabel
+          Left = 0
+          Top = 4
+          Width = 45
+          Height = 16
+          Caption = 'FREQ1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label340: TLabel
+          Left = 0
+          Top = 28
+          Width = 34
+          Height = 16
+          Caption = 'VOL1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label341: TLabel
+          Left = 0
+          Top = 52
+          Width = 45
+          Height = 16
+          Caption = 'FREQ2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label342: TLabel
+          Left = 0
+          Top = 76
+          Width = 34
+          Height = 16
+          Caption = 'VOL2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label343: TLabel
+          Left = 0
+          Top = 100
+          Width = 45
+          Height = 16
+          Caption = 'FREQ3'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label344: TLabel
+          Left = 0
+          Top = 124
+          Width = 34
+          Height = 16
+          Caption = 'VOL3'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label345: TLabel
+          Left = 0
+          Top = 148
+          Width = 42
+          Height = 16
+          Caption = 'NOISE'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label346: TLabel
+          Left = 0
+          Top = 172
+          Width = 36
+          Height = 16
+          Caption = 'VOLN'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Reg0: TEdit
+          Left = 58
+          Top = 0
+          Width = 35
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 3
+          ParentFont = False
+          TabOrder = 0
+          OnChange = RegChange
+        end
+        object Reg1: TEdit
+          Left = 58
+          Top = 24
+          Width = 35
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          TabOrder = 1
+          OnChange = RegChange
+        end
+        object Reg2: TEdit
+          Left = 58
+          Top = 48
+          Width = 35
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 3
+          ParentFont = False
+          TabOrder = 2
+          OnChange = RegChange
+        end
+        object Reg3: TEdit
+          Left = 58
+          Top = 72
+          Width = 35
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          TabOrder = 3
+          OnChange = RegChange
+        end
+        object Reg4: TEdit
+          Left = 58
+          Top = 96
+          Width = 35
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 3
+          ParentFont = False
+          TabOrder = 4
+          OnChange = RegChange
+        end
+        object Reg5: TEdit
+          Left = 58
+          Top = 120
+          Width = 35
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          TabOrder = 5
+          OnChange = RegChange
+        end
+        object Reg6: TEdit
+          Left = 58
+          Top = 144
+          Width = 35
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          TabOrder = 6
+          OnChange = RegChange
+        end
+        object Reg7: TEdit
+          Left = 58
+          Top = 168
+          Width = 35
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          TabOrder = 7
+          OnChange = RegChange
+        end
+      end
+      object Panel_8060: TPanel
+        Tag = 10
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        TabOrder = 16
+        Visible = False
+        object Label151: TLabel
+          Left = 8
+          Top = 4
+          Width = 26
+          Height = 16
+          Caption = 'PC :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label364: TLabel
+          Left = 16
+          Top = 30
+          Width = 21
+          Height = 16
+          Caption = 'AC:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label366: TLabel
+          Left = 16
           Top = 56
-          Width = 18
+          Width = 21
           Height = 16
-          Caption = 'D :'
+          Caption = 'P1:'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -1186,12 +6852,38 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label34: TLabel
-          Left = 12
-          Top = 134
+        object Label367: TLabel
+          Left = 16
+          Top = 82
+          Width = 21
+          Height = 16
+          Caption = 'P2:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label368: TLabel
+          Left = 16
+          Top = 108
+          Width = 21
+          Height = 16
+          Caption = 'P3:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label369: TLabel
+          Left = 9
+          Top = 168
           Width = 24
           Height = 15
-          Caption = 'CC:'
+          Caption = 'SR:'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -1199,12 +6891,12 @@ object DebugForm: TDebugForm
           Font.Style = []
           ParentFont = False
         end
-        object Label35: TLabel
-          Left = 41
-          Top = 155
+        object Label370: TLabel
+          Left = 38
+          Top = 189
           Width = 64
           Height = 15
-          Caption = 'EFHINZVC'
+          Caption = 'LVBAI210'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -1212,20 +6904,20 @@ object DebugForm: TDebugForm
           Font.Style = []
           ParentFont = False
         end
-        object Label36: TLabel
-          Left = 5
-          Top = 174
-          Width = 32
-          Height = 15
-          Caption = 'MUX:'
+        object Label365: TLabel
+          Left = 16
+          Top = 134
+          Width = 23
+          Height = 16
+          Caption = 'ER:'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
+          Font.Name = 'System'
+          Font.Style = [fsBold]
           ParentFont = False
         end
-        object M6800_PC: TEdit
+        object INS8060_PC: TEdit
           Left = 38
           Top = 2
           Width = 42
@@ -1240,7 +6932,7 @@ object DebugForm: TDebugForm
           TabOrder = 0
           OnChange = RegChange
         end
-        object M6800_A: TEdit
+        object INS8060_AC: TEdit
           Left = 38
           Top = 28
           Width = 27
@@ -1255,22 +6947,7 @@ object DebugForm: TDebugForm
           TabOrder = 1
           OnChange = RegChange
         end
-        object M6800_B: TEdit
-          Left = 90
-          Top = 28
-          Width = 27
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 2
-          ParentFont = False
-          TabOrder = 2
-          OnChange = RegChange
-        end
-        object M6800_D: TEdit
+        object INS8060_P1: TEdit
           Left = 38
           Top = 54
           Width = 42
@@ -1282,10 +6959,10 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
-          TabOrder = 3
+          TabOrder = 2
           OnChange = RegChange
         end
-        object M6800_X: TEdit
+        object INS8060_P2: TEdit
           Left = 38
           Top = 80
           Width = 42
@@ -1297,10 +6974,10 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
-          TabOrder = 4
+          TabOrder = 3
           OnChange = RegChange
         end
-        object M6800_S: TEdit
+        object INS8060_P3: TEdit
           Left = 38
           Top = 106
           Width = 42
@@ -1312,12 +6989,12 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
-          TabOrder = 5
+          TabOrder = 4
           OnChange = RegChange
         end
-        object M6800_flags: TEdit
-          Left = 38
-          Top = 132
+        object INS8060_SR: TEdit
+          Left = 35
+          Top = 166
           Width = 72
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -1327,26 +7004,497 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
-          TabOrder = 6
+          TabOrder = 5
           OnChange = RegChange
         end
-        object MPU3_mux: TEdit
+        object INS8060_ER: TEdit
           Left = 38
-          Top = 171
-          Width = 19
+          Top = 132
+          Width = 27
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
           Font.Name = 'Fixedsys'
           Font.Style = []
-          MaxLength = 1
+          MaxLength = 4
           ParentFont = False
-          TabOrder = 7
+          TabOrder = 6
+          OnChange = RegChange
         end
       end
-      object m68340: TTabSheet
-        Caption = '68340 - 1'
+      object Panel_Update: TPanel
+        Tag = 15
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 0
+        Visible = False
+        object Label97: TLabel
+          Left = 8
+          Top = 4
+          Width = 36
+          Height = 16
+          Caption = 'Lamp'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label98: TLabel
+          Left = 8
+          Top = 28
+          Width = 27
+          Height = 16
+          Caption = 'LED'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label100: TLabel
+          Left = 8
+          Top = 52
+          Width = 30
+          Height = 16
+          Caption = 'Reel'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label102: TLabel
+          Left = 8
+          Top = 76
+          Width = 36
+          Height = 16
+          Caption = 'Alpha'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label103: TLabel
+          Left = 8
+          Top = 100
+          Width = 41
+          Height = 16
+          Caption = 'Sound'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label272: TLabel
+          Left = 8
+          Top = 124
+          Width = 36
+          Height = 16
+          Caption = 'Video'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object label273: TLabel
+          Left = 8
+          Top = 148
+          Width = 34
+          Height = 16
+          Caption = 'TBall'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label327: TLabel
+          Left = 9
+          Top = 201
+          Width = 32
+          Height = 16
+          Caption = 'Load'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label333: TLabel
+          Left = 139
+          Top = 148
+          Width = 24
+          Height = 16
+          Caption = 'Idle'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label336: TLabel
+          Left = 139
+          Top = 124
+          Width = 34
+          Height = 16
+          Caption = 'Used'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label337: TLabel
+          Left = 90
+          Top = 201
+          Width = 11
+          Height = 16
+          Caption = '%'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label359: TLabel
+          Left = 139
+          Top = 4
+          Width = 45
+          Height = 16
+          Caption = 'ComTx'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label374: TLabel
+          Left = 139
+          Top = 28
+          Width = 47
+          Height = 16
+          Caption = 'ComRx'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label376: TLabel
+          Left = 139
+          Top = 172
+          Width = 45
+          Height = 16
+          Caption = 'Sleeps'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label377: TLabel
+          Left = 139
+          Top = 54
+          Width = 24
+          Height = 16
+          Caption = 'Lag'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label378: TLabel
+          Left = 137
+          Top = 79
+          Width = 54
+          Height = 16
+          Caption = 'Updates'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object LampUpdates: TEdit
+          Left = 54
+          Top = 2
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 0
+        end
+        object LEDUpdates: TEdit
+          Left = 54
+          Top = 26
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 1
+        end
+        object ReelUpdates: TEdit
+          Left = 54
+          Top = 50
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 2
+        end
+        object AlphaUpdates: TEdit
+          Left = 54
+          Top = 74
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 3
+        end
+        object SoundUpdates: TEdit
+          Left = 54
+          Top = 98
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 4
+        end
+        object VideoUpdates: TEdit
+          Left = 54
+          Top = 122
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 5
+        end
+        object TrackUpdates: TEdit
+          Left = 54
+          Top = 146
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 6
+        end
+        object FreeTime: TEdit
+          Left = 195
+          Top = 146
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 7
+        end
+        object ExecuteTime: TEdit
+          Left = 195
+          Top = 122
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 8
+        end
+        object Load: TEdit
+          Left = 54
+          Top = 199
+          Width = 33
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 9
+        end
+        object LoadBar: TProgressBar
+          Left = 195
+          Top = 198
+          Width = 188
+          Height = 23
+          Smooth = True
+          SmoothReverse = True
+          Step = 50
+          TabOrder = 10
+        end
+        object BCastTx: TEdit
+          Left = 195
+          Top = 2
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 11
+        end
+        object BCastRx: TEdit
+          Left = 195
+          Top = 26
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 12
+        end
+        object Sleeps: TEdit
+          Left = 195
+          Top = 170
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 13
+        end
+        object Lag: TEdit
+          Left = 195
+          Top = 52
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 14
+        end
+        object MaxChanges: TEdit
+          Left = 194
+          Top = 77
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          ReadOnly = True
+          TabOrder = 15
+        end
+      end
+      object Panel_68340: TPanel
+        Tag = 5
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 4
+        Visible = False
         object Label37: TLabel
           Left = 8
           Top = 4
@@ -1425,12 +7573,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label43: TLabel
+        object Label22: TLabel
           Left = 8
-          Top = 148
+          Top = 196
           Width = 26
           Height = 16
-          Caption = 'D5 :'
+          Caption = 'D7 :'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -1451,103 +7599,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label22: TLabel
+        object Label43: TLabel
           Left = 8
-          Top = 196
+          Top = 148
           Width = 26
           Height = 16
-          Caption = 'D7 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label23: TLabel
-          Left = 120
-          Top = 196
-          Width = 24
-          Height = 16
-          Caption = 'A7 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label24: TLabel
-          Left = 120
-          Top = 172
-          Width = 24
-          Height = 16
-          Caption = 'A6 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label25: TLabel
-          Left = 120
-          Top = 148
-          Width = 24
-          Height = 16
-          Caption = 'A5 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label26: TLabel
-          Left = 120
-          Top = 124
-          Width = 24
-          Height = 16
-          Caption = 'A4 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label44: TLabel
-          Left = 120
-          Top = 100
-          Width = 24
-          Height = 16
-          Caption = 'A3 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label45: TLabel
-          Left = 120
-          Top = 76
-          Width = 24
-          Height = 16
-          Caption = 'A2 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label46: TLabel
-          Left = 120
-          Top = 52
-          Width = 24
-          Height = 16
-          Caption = 'A1 :'
+          Caption = 'D5 :'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -1594,12 +7651,12 @@ object DebugForm: TDebugForm
           Font.Style = []
           ParentFont = False
         end
-        object Label29: TLabel
-          Left = 232
-          Top = 196
-          Width = 28
+        object Label46: TLabel
+          Left = 120
+          Top = 52
+          Width = 24
           Height = 16
-          Caption = 'VBR'
+          Caption = 'A1 :'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -1607,12 +7664,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label31: TLabel
-          Left = 232
-          Top = 172
-          Width = 27
+        object Label45: TLabel
+          Left = 120
+          Top = 76
+          Width = 24
           Height = 16
-          Caption = 'CN1'
+          Caption = 'A2 :'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -1620,12 +7677,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label49: TLabel
-          Left = 232
-          Top = 148
-          Width = 27
+        object Label44: TLabel
+          Left = 120
+          Top = 100
+          Width = 24
           Height = 16
-          Caption = 'CN0'
+          Caption = 'A3 :'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -1633,12 +7690,51 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label51: TLabel
-          Left = 232
+        object Label26: TLabel
+          Left = 120
           Top = 124
-          Width = 21
+          Width = 24
           Height = 16
-          Caption = 'PIT'
+          Caption = 'A4 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label25: TLabel
+          Left = 120
+          Top = 148
+          Width = 24
+          Height = 16
+          Caption = 'A5 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label24: TLabel
+          Left = 120
+          Top = 172
+          Width = 24
+          Height = 16
+          Caption = 'A6 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label23: TLabel
+          Left = 120
+          Top = 196
+          Width = 24
+          Height = 16
+          Caption = 'A7 :'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -1672,6 +7768,136 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
+        object Label51: TLabel
+          Left = 232
+          Top = 124
+          Width = 21
+          Height = 16
+          Caption = 'PIT'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label49: TLabel
+          Left = 232
+          Top = 148
+          Width = 27
+          Height = 16
+          Caption = 'CN0'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label31: TLabel
+          Left = 232
+          Top = 172
+          Width = 27
+          Height = 16
+          Caption = 'CN1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label29: TLabel
+          Left = 232
+          Top = 196
+          Width = 28
+          Height = 16
+          Caption = 'VBR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label299: TLabel
+          Left = 343
+          Top = 196
+          Width = 40
+          Height = 16
+          Caption = 'MBAR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label360: TLabel
+          Left = 337
+          Top = 28
+          Width = 16
+          Height = 16
+          Caption = 'T1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label361: TLabel
+          Left = 337
+          Top = 52
+          Width = 16
+          Height = 16
+          Caption = 'T2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label362: TLabel
+          Left = 325
+          Top = 76
+          Width = 36
+          Height = 16
+          Caption = 'PRE1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label363: TLabel
+          Left = 325
+          Top = 100
+          Width = 36
+          Height = 16
+          Caption = 'PRE2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label375: TLabel
+          Left = 353
+          Top = 172
+          Width = 28
+          Height = 16
+          Caption = 'USP'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
         object M68340PC: TEdit
           Left = 38
           Top = 2
@@ -1684,6 +7910,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 0
           OnChange = RegChange
         end
@@ -1699,6 +7926,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 1
           OnChange = RegChange
         end
@@ -1714,6 +7942,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 2
           OnChange = RegChange
         end
@@ -1729,6 +7958,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 3
           OnChange = RegChange
         end
@@ -1744,6 +7974,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 4
           OnChange = RegChange
         end
@@ -1759,6 +7990,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 5
           OnChange = RegChange
         end
@@ -1774,6 +8006,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 6
           OnChange = RegChange
         end
@@ -1789,6 +8022,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 7
           OnChange = RegChange
         end
@@ -1804,127 +8038,8 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 8
-          OnChange = RegChange
-        end
-        object M68340A0: TEdit
-          Left = 150
-          Top = 26
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 9
-          OnChange = RegChange
-        end
-        object M68340A1: TEdit
-          Left = 150
-          Top = 50
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 10
-          OnChange = RegChange
-        end
-        object M68340A2: TEdit
-          Left = 150
-          Top = 74
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 11
-          OnChange = RegChange
-        end
-        object M68340A3: TEdit
-          Left = 150
-          Top = 98
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 12
-          OnChange = RegChange
-        end
-        object M68340A4: TEdit
-          Left = 150
-          Top = 122
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 13
-          OnChange = RegChange
-        end
-        object M68340A5: TEdit
-          Left = 150
-          Top = 146
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 14
-          OnChange = RegChange
-        end
-        object M68340A6: TEdit
-          Left = 150
-          Top = 170
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 15
-          OnChange = RegChange
-        end
-        object M68340A7: TEdit
-          Left = 150
-          Top = 194
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 16
           OnChange = RegChange
         end
         object M68340SCR: TEdit
@@ -1939,7 +8054,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
-          TabOrder = 17
+          TabOrder = 9
           OnChange = RegChange
         end
         object M68340CCR: TEdit
@@ -1954,11 +8069,123 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
-          TabOrder = 18
+          TabOrder = 10
           OnChange = RegChange
         end
-        object M68340VBR: TEdit
-          Left = 262
+        object M68340A0: TEdit
+          Left = 150
+          Top = 26
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 11
+          OnChange = RegChange
+        end
+        object M68340A1: TEdit
+          Left = 150
+          Top = 50
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 12
+          OnChange = RegChange
+        end
+        object M68340A2: TEdit
+          Left = 150
+          Top = 74
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 13
+          OnChange = RegChange
+        end
+        object M68340A3: TEdit
+          Left = 150
+          Top = 98
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 14
+          OnChange = RegChange
+        end
+        object M68340A4: TEdit
+          Left = 150
+          Top = 122
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 15
+          OnChange = RegChange
+        end
+        object M68340A5: TEdit
+          Left = 150
+          Top = 146
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 16
+          OnChange = RegChange
+        end
+        object M68340A6: TEdit
+          Left = 150
+          Top = 170
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 17
+          OnChange = RegChange
+        end
+        object M68340A7: TEdit
+          Left = 150
           Top = 194
           Width = 75
           Height = 23
@@ -1969,67 +8196,8 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
-          TabOrder = 19
-          OnChange = RegChange
-        end
-        object M68340CNTR1: TEdit
-          Left = 262
-          Top = 170
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 20
-          OnChange = RegChange
-        end
-        object M68340CNTR0: TEdit
-          Left = 262
-          Top = 146
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 21
-          OnChange = RegChange
-        end
-        object M68340PIT: TEdit
-          Left = 262
-          Top = 122
-          Width = 27
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 22
-          OnChange = RegChange
-        end
-        object M68340DFC: TEdit
-          Left = 262
-          Top = 98
-          Width = 27
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 23
+          PopupMenu = EditMenu
+          TabOrder = 18
           OnChange = RegChange
         end
         object M68340SFC: TEdit
@@ -2044,587 +8212,10 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
-          TabOrder = 24
-          OnChange = RegChange
-        end
-      end
-      object m68000: TTabSheet
-        Caption = '68000'
-        ImageIndex = 3
-        object Label54: TLabel
-          Left = 8
-          Top = 196
-          Width = 26
-          Height = 16
-          Caption = 'D7 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label55: TLabel
-          Left = 8
-          Top = 172
-          Width = 26
-          Height = 16
-          Caption = 'D6 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label56: TLabel
-          Left = 8
-          Top = 148
-          Width = 26
-          Height = 16
-          Caption = 'D5 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label57: TLabel
-          Left = 8
-          Top = 124
-          Width = 26
-          Height = 16
-          Caption = 'D4 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label58: TLabel
-          Left = 8
-          Top = 100
-          Width = 26
-          Height = 16
-          Caption = 'D3 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label59: TLabel
-          Left = 8
-          Top = 76
-          Width = 26
-          Height = 16
-          Caption = 'D2 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label60: TLabel
-          Left = 8
-          Top = 52
-          Width = 26
-          Height = 16
-          Caption = 'D1 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label61: TLabel
-          Left = 8
-          Top = 28
-          Width = 26
-          Height = 16
-          Caption = 'D0 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label62: TLabel
-          Left = 8
-          Top = 4
-          Width = 26
-          Height = 16
-          Caption = 'PC :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label63: TLabel
-          Left = 120
-          Top = 4
-          Width = 28
-          Height = 16
-          Caption = 'CCR'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label64: TLabel
-          Left = 260
-          Top = 26
-          Width = 40
-          Height = 15
-          Caption = 'ENZOC'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          ParentFont = False
-        end
-        object Label65: TLabel
-          Left = 120
-          Top = 28
-          Width = 24
-          Height = 16
-          Caption = 'A0 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label66: TLabel
-          Left = 120
-          Top = 52
-          Width = 24
-          Height = 16
-          Caption = 'A1 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label67: TLabel
-          Left = 120
-          Top = 76
-          Width = 24
-          Height = 16
-          Caption = 'A2 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label68: TLabel
-          Left = 120
-          Top = 100
-          Width = 24
-          Height = 16
-          Caption = 'A3 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label69: TLabel
-          Left = 120
-          Top = 124
-          Width = 24
-          Height = 16
-          Caption = 'A4 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label70: TLabel
-          Left = 120
-          Top = 148
-          Width = 24
-          Height = 16
-          Caption = 'A5 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label71: TLabel
-          Left = 120
-          Top = 172
-          Width = 24
-          Height = 16
-          Caption = 'A6 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label72: TLabel
-          Left = 120
-          Top = 196
-          Width = 24
-          Height = 16
-          Caption = 'A7 :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label73: TLabel
-          Left = 232
-          Top = 76
-          Width = 26
-          Height = 16
-          Caption = 'SFC'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label74: TLabel
-          Left = 232
-          Top = 100
-          Width = 27
-          Height = 16
-          Caption = 'DFC'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object M68000PC: TEdit
-          Left = 38
-          Top = 2
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 0
-          OnChange = RegChange
-        end
-        object M68000D0: TEdit
-          Left = 38
-          Top = 26
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 1
-          OnChange = RegChange
-        end
-        object M68000D1: TEdit
-          Left = 38
-          Top = 50
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 2
-          OnChange = RegChange
-        end
-        object M68000D2: TEdit
-          Left = 38
-          Top = 74
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 3
-          OnChange = RegChange
-        end
-        object M68000D3: TEdit
-          Left = 38
-          Top = 98
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 4
-          OnChange = RegChange
-        end
-        object M68000D4: TEdit
-          Left = 38
-          Top = 122
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 5
-          OnChange = RegChange
-        end
-        object M68000D5: TEdit
-          Left = 38
-          Top = 146
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 6
-          OnChange = RegChange
-        end
-        object M68000D6: TEdit
-          Left = 38
-          Top = 170
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 7
-          OnChange = RegChange
-        end
-        object M68000D7: TEdit
-          Left = 38
-          Top = 194
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 8
-          OnChange = RegChange
-        end
-        object M68000SCR: TEdit
-          Left = 150
-          Top = 2
-          Width = 43
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 9
-          OnChange = RegChange
-        end
-        object M68000CCR: TEdit
-          Left = 232
-          Top = 2
-          Width = 73
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 10
-          OnChange = RegChange
-        end
-        object M68000A0: TEdit
-          Left = 150
-          Top = 26
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 11
-          OnChange = RegChange
-        end
-        object M68000A7: TEdit
-          Left = 150
-          Top = 194
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 12
-          OnChange = RegChange
-        end
-        object M68000A6: TEdit
-          Left = 150
-          Top = 170
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 13
-          OnChange = RegChange
-        end
-        object M68000A5: TEdit
-          Left = 150
-          Top = 146
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 14
-          OnChange = RegChange
-        end
-        object M68000A4: TEdit
-          Left = 150
-          Top = 122
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 15
-          OnChange = RegChange
-        end
-        object M68000A3: TEdit
-          Left = 150
-          Top = 98
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 16
-          OnChange = RegChange
-        end
-        object M68000A2: TEdit
-          Left = 150
-          Top = 74
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 17
-          OnChange = RegChange
-        end
-        object M68000A1: TEdit
-          Left = 150
-          Top = 50
-          Width = 75
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 18
-          OnChange = RegChange
-        end
-        object M68000SFC: TEdit
-          Left = 262
-          Top = 74
-          Width = 27
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
           TabOrder = 19
           OnChange = RegChange
         end
-        object M68000DFC: TEdit
+        object M68340DFC: TEdit
           Left = 262
           Top = 98
           Width = 27
@@ -2639,16 +8230,262 @@ object DebugForm: TDebugForm
           TabOrder = 20
           OnChange = RegChange
         end
+        object M68340PIT: TEdit
+          Left = 262
+          Top = 122
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 21
+          OnChange = RegChange
+        end
+        object M68340CNTR0: TEdit
+          Left = 262
+          Top = 146
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 22
+          OnChange = RegChange
+        end
+        object M68340CNTR1: TEdit
+          Left = 262
+          Top = 170
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 23
+          OnChange = RegChange
+        end
+        object M68340VBR: TEdit
+          Left = 262
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 24
+          OnChange = RegChange
+        end
+        object M68340MBAR: TEdit
+          Left = 389
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 25
+          OnChange = RegChange
+        end
+        object Tcn1: TEdit
+          Left = 367
+          Top = 26
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 26
+          OnChange = RegChange
+        end
+        object Tcn2: TEdit
+          Left = 367
+          Top = 50
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 27
+          OnChange = RegChange
+        end
+        object Trr1: TEdit
+          Left = 413
+          Top = 26
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 28
+          OnChange = RegChange
+        end
+        object Trr2: TEdit
+          Left = 413
+          Top = 50
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 29
+          OnChange = RegChange
+        end
+        object Scaler1: TEdit
+          Left = 367
+          Top = 74
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 30
+          OnChange = RegChange
+        end
+        object Scaler2: TEdit
+          Left = 367
+          Top = 98
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 31
+          OnChange = RegChange
+        end
+        object M68340USP: TEdit
+          Left = 389
+          Top = 170
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 32
+          OnChange = RegChange
+        end
       end
-      object TabSheet1: TTabSheet
-        Caption = '68340 - 2'
-        ImageIndex = 4
+      object Panel_68340_2: TPanel
+        Tag = 6
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 13
+        Visible = False
         object Label84: TLabel
           Left = 32
           Top = 4
           Width = 55
           Height = 16
           Caption = 'TIMER 1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label85: TLabel
+          Left = 96
+          Top = 4
+          Width = 55
+          Height = 16
+          Caption = 'TIMER 2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label101: TLabel
+          Left = 216
+          Top = 4
+          Width = 30
+          Height = 16
+          Caption = 'DMA'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label96: TLabel
+          Left = 296
+          Top = 4
+          Width = 41
+          Height = 16
+          Caption = 'SIM40'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label99: TLabel
+          Left = 0
+          Top = 28
+          Width = 37
+          Height = 16
+          Caption = 'CNTR'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -2682,19 +8519,6 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label85: TLabel
-          Left = 96
-          Top = 4
-          Width = 55
-          Height = 16
-          Caption = 'TIMER 2'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
         object Label86: TLabel
           Left = 0
           Top = 100
@@ -2721,12 +8545,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label90: TLabel
+        object Label91: TLabel
           Left = 0
-          Top = 172
-          Width = 31
+          Top = 148
+          Width = 14
           Height = 16
-          Caption = 'COM'
+          Caption = 'IR'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -2734,12 +8558,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label91: TLabel
+        object Label90: TLabel
           Left = 0
-          Top = 148
-          Width = 14
+          Top = 172
+          Width = 31
           Height = 16
-          Caption = 'IR'
+          Caption = 'COM'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -2760,38 +8584,25 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label99: TLabel
-          Left = 0
-          Top = 28
-          Width = 37
-          Height = 16
-          Caption = 'CNTR'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label101: TLabel
-          Left = 216
-          Top = 4
-          Width = 30
-          Height = 16
-          Caption = 'DMA'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
         object Label93: TLabel
           Left = 152
           Top = 196
           Width = 31
           Height = 16
           Caption = 'MCR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label95: TLabel
+          Left = 158
+          Top = 172
+          Width = 22
+          Height = 16
+          Caption = 'IVR'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -2812,25 +8623,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label95: TLabel
-          Left = 168
-          Top = 148
-          Width = 14
-          Height = 16
-          Caption = 'IR'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label96: TLabel
-          Left = 296
+        object Label275: TLabel
+          Left = 363
           Top = 4
-          Width = 41
+          Width = 56
           Height = 16
-          Caption = 'SIM40'
+          Caption = 'SERIAL1'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -2838,9 +8636,126 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Prel11: TEdit
+        object Label285: TLabel
+          Left = 438
+          Top = 4
+          Width = 56
+          Height = 16
+          Caption = 'SERIAL2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label286: TLabel
+          Left = 346
+          Top = 172
+          Width = 22
+          Height = 16
+          Caption = 'IVR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label294: TLabel
+          Left = 346
+          Top = 148
+          Width = 22
+          Height = 16
+          Caption = 'ILR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label295: TLabel
+          Left = 345
+          Top = 124
+          Width = 23
+          Height = 16
+          Caption = 'IER'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label296: TLabel
+          Left = 345
+          Top = 100
+          Width = 23
+          Height = 16
+          Caption = 'ISR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label297: TLabel
+          Left = 338
+          Top = 76
+          Width = 30
+          Height = 16
+          Caption = 'MR2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label298: TLabel
+          Left = 338
+          Top = 52
+          Width = 30
+          Height = 16
+          Caption = 'MR1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label334: TLabel
+          Left = 155
+          Top = 148
+          Width = 28
+          Height = 16
+          Caption = 'CSR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label335: TLabel
+          Left = 155
+          Top = 124
+          Width = 31
+          Height = 16
+          Caption = 'SIZE'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Cntr1: TEdit
           Left = 46
-          Top = 50
+          Top = 26
           Width = 40
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -2853,9 +8768,9 @@ object DebugForm: TDebugForm
           TabOrder = 0
           OnChange = RegChange
         end
-        object Prel21: TEdit
-          Left = 46
-          Top = 74
+        object Cntr2: TEdit
+          Left = 102
+          Top = 26
           Width = 40
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -2866,81 +8781,6 @@ object DebugForm: TDebugForm
           MaxLength = 8
           ParentFont = False
           TabOrder = 1
-          OnChange = RegChange
-        end
-        object Sr1: TEdit
-          Left = 46
-          Top = 98
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 2
-          OnChange = RegChange
-        end
-        object Cr1: TEdit
-          Left = 46
-          Top = 122
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 3
-          OnChange = RegChange
-        end
-        object Com1: TEdit
-          Left = 46
-          Top = 170
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 4
-          OnChange = RegChange
-        end
-        object Ir1: TEdit
-          Left = 46
-          Top = 146
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 5
-          OnChange = RegChange
-        end
-        object Mcr1: TEdit
-          Left = 46
-          Top = 194
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 6
           OnChange = RegChange
         end
         object Prel12: TEdit
@@ -2955,7 +8795,37 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
-          TabOrder = 7
+          TabOrder = 2
+          OnChange = RegChange
+        end
+        object Prel11: TEdit
+          Left = 46
+          Top = 50
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 3
+          OnChange = RegChange
+        end
+        object Prel21: TEdit
+          Left = 46
+          Top = 74
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 4
           OnChange = RegChange
         end
         object Prel22: TEdit
@@ -2970,12 +8840,57 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          TabOrder = 5
+          OnChange = RegChange
+        end
+        object Sr2: TEdit
+          Left = 102
+          Top = 98
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 6
+          OnChange = RegChange
+        end
+        object Cr1: TEdit
+          Left = 46
+          Top = 122
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 7
+          OnChange = RegChange
+        end
+        object Sr1: TEdit
+          Left = 46
+          Top = 98
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
           TabOrder = 8
           OnChange = RegChange
         end
-        object Com2: TEdit
+        object Cr2: TEdit
           Left = 102
-          Top = 170
+          Top = 122
           Width = 40
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -3003,9 +8918,9 @@ object DebugForm: TDebugForm
           TabOrder = 10
           OnChange = RegChange
         end
-        object Cr2: TEdit
-          Left = 102
-          Top = 122
+        object Ir1: TEdit
+          Left = 46
+          Top = 146
           Width = 40
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -3018,9 +8933,9 @@ object DebugForm: TDebugForm
           TabOrder = 11
           OnChange = RegChange
         end
-        object Sr2: TEdit
-          Left = 102
-          Top = 98
+        object Com1: TEdit
+          Left = 46
+          Top = 170
           Width = 40
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -3033,9 +8948,9 @@ object DebugForm: TDebugForm
           TabOrder = 12
           OnChange = RegChange
         end
-        object Cntr1: TEdit
-          Left = 46
-          Top = 26
+        object Com2: TEdit
+          Left = 102
+          Top = 170
           Width = 40
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -3048,128 +8963,8 @@ object DebugForm: TDebugForm
           TabOrder = 13
           OnChange = RegChange
         end
-        object Cntr2: TEdit
-          Left = 102
-          Top = 26
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 14
-          OnChange = RegChange
-        end
-        object DmaCcr1: TEdit
-          Left = 190
-          Top = 26
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 15
-          OnChange = RegChange
-        end
-        object Edit2: TEdit
-          Left = 190
-          Top = 50
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 16
-          OnChange = RegChange
-        end
-        object Edit3: TEdit
-          Left = 190
-          Top = 74
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 17
-          OnChange = RegChange
-        end
-        object Edit4: TEdit
-          Left = 190
-          Top = 98
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 18
-          OnChange = RegChange
-        end
-        object Edit5: TEdit
-          Left = 190
-          Top = 122
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 19
-          OnChange = RegChange
-        end
-        object DmaIr1: TEdit
-          Left = 190
-          Top = 146
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 20
-          OnChange = RegChange
-        end
-        object Edit7: TEdit
-          Left = 190
-          Top = 170
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 21
-          OnChange = RegChange
-        end
-        object DmaMcr1: TEdit
-          Left = 190
+        object Mcr1: TEdit
+          Left = 46
           Top = 194
           Width = 40
           Height = 23
@@ -3180,22 +8975,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
-          TabOrder = 22
-          OnChange = RegChange
-        end
-        object DmaCcr2: TEdit
-          Left = 238
-          Top = 26
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 23
+          TabOrder = 14
           OnChange = RegChange
         end
         object Mcr2: TEdit
@@ -3210,7 +8990,129 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
-          TabOrder = 24
+          TabOrder = 15
+          OnChange = RegChange
+        end
+        object DmaCcr1: TEdit
+          Left = 190
+          Top = 26
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 16
+          OnChange = RegChange
+        end
+        object DmaCcr2: TEdit
+          Left = 238
+          Top = 26
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 17
+          OnChange = RegChange
+        end
+        object dmasar1: TEdit
+          Left = 159
+          Top = 50
+          Width = 71
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 18
+          OnChange = RegChange
+        end
+        object dmadar1: TEdit
+          Left = 159
+          Top = 74
+          Width = 71
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 19
+          OnChange = RegChange
+        end
+        object dmassize1: TEdit
+          Left = 192
+          Top = 122
+          Width = 18
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 20
+          OnChange = RegChange
+        end
+        object dmadsize1: TEdit
+          Left = 212
+          Top = 122
+          Width = 18
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 21
+          OnChange = RegChange
+        end
+        object DmaIr1: TEdit
+          Left = 192
+          Top = 170
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 22
+          OnChange = RegChange
+        end
+        object DmaMcr1: TEdit
+          Left = 192
+          Top = 194
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 23
           OnChange = RegChange
         end
         object DmaMcr2: TEdit
@@ -3225,12 +9127,12 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
-          TabOrder = 25
+          TabOrder = 24
           OnChange = RegChange
         end
         object DmaIr2: TEdit
           Left = 238
-          Top = 146
+          Top = 170
           Width = 40
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -3240,22 +9142,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
-          TabOrder = 26
-          OnChange = RegChange
-        end
-        object SimMcr: TEdit
-          Left = 294
-          Top = 194
-          Width = 40
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 8
-          ParentFont = False
-          TabOrder = 27
+          TabOrder = 25
           OnChange = RegChange
         end
         object SimPicr: TEdit
@@ -3270,7 +9157,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
-          TabOrder = 28
+          TabOrder = 26
           OnChange = RegChange
         end
         object SimPitr: TEdit
@@ -3285,19 +9172,317 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          TabOrder = 27
+          OnChange = RegChange
+        end
+        object SimMcr: TEdit
+          Left = 294
+          Top = 194
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 28
+          OnChange = RegChange
+        end
+        object seril1: TEdit
+          Left = 374
+          Top = 146
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
           TabOrder = 29
           OnChange = RegChange
         end
+        object serir1: TEdit
+          Left = 374
+          Top = 170
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 30
+          OnChange = RegChange
+        end
+        object sermcr1: TEdit
+          Left = 374
+          Top = 194
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 31
+          OnChange = RegChange
+        end
+        object serier: TEdit
+          Left = 374
+          Top = 122
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 32
+          OnChange = RegChange
+        end
+        object serisr: TEdit
+          Left = 374
+          Top = 98
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 33
+          OnChange = RegChange
+        end
+        object sermr2a: TEdit
+          Left = 374
+          Top = 74
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 34
+          OnChange = RegChange
+        end
+        object sermr2b: TEdit
+          Left = 446
+          Top = 74
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 35
+          OnChange = RegChange
+        end
+        object sermr1a: TEdit
+          Left = 374
+          Top = 50
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 36
+          OnChange = RegChange
+        end
+        object sermr1b: TEdit
+          Left = 446
+          Top = 50
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 37
+          OnChange = RegChange
+        end
+        object dmasar2: TEdit
+          Left = 238
+          Top = 50
+          Width = 71
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 38
+          OnChange = RegChange
+        end
+        object dmadar2: TEdit
+          Left = 238
+          Top = 74
+          Width = 71
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 39
+          OnChange = RegChange
+        end
+        object dmacsr1: TEdit
+          Left = 192
+          Top = 146
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 40
+          OnChange = RegChange
+        end
+        object dmacsr2: TEdit
+          Left = 238
+          Top = 146
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 41
+          OnChange = RegChange
+        end
+        object dmassize2: TEdit
+          Left = 238
+          Top = 122
+          Width = 18
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 42
+          OnChange = RegChange
+        end
+        object dmadsize2: TEdit
+          Left = 258
+          Top = 122
+          Width = 18
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 43
+          OnChange = RegChange
+        end
+        object dmabtc1: TEdit
+          Left = 159
+          Top = 98
+          Width = 71
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 44
+          OnChange = RegChange
+        end
+        object dmabtc2: TEdit
+          Left = 238
+          Top = 98
+          Width = 71
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 45
+          OnChange = RegChange
+        end
+        object SimPivr: TEdit
+          Left = 294
+          Top = 170
+          Width = 40
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 46
+          OnChange = RegChange
+        end
       end
-      object Updates: TTabSheet
-        Caption = 'Updates'
-        ImageIndex = 5
-        object Label97: TLabel
+      object Panel_6809: TPanel
+        Tag = 4
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 1
+        Visible = False
+        object Label19: TLabel
           Left = 8
           Top = 4
-          Width = 36
+          Width = 26
           Height = 16
-          Caption = 'Lamp'
+          Caption = 'PC :'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -3305,12 +9490,38 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label98: TLabel
-          Left = 8
-          Top = 28
+        object Label1: TLabel
+          Left = 18
+          Top = 30
+          Width = 16
+          Height = 16
+          Caption = 'A :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label2: TLabel
+          Left = 70
+          Top = 30
+          Width = 18
+          Height = 16
+          Caption = 'B :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label8: TLabel
+          Left = 117
+          Top = 30
           Width = 27
           Height = 16
-          Caption = 'LED'
+          Caption = 'DP :'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -3318,12 +9529,1081 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label100: TLabel
+        object Label3: TLabel
+          Left = 18
+          Top = 56
+          Width = 18
+          Height = 16
+          Caption = 'D :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label4: TLabel
+          Left = 18
+          Top = 82
+          Width = 17
+          Height = 16
+          Caption = 'X :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label6: TLabel
+          Left = 100
+          Top = 82
+          Width = 18
+          Height = 16
+          Caption = 'U :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label5: TLabel
+          Left = 18
+          Top = 108
+          Width = 18
+          Height = 16
+          Caption = 'Y :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label7: TLabel
+          Left = 100
+          Top = 108
+          Width = 17
+          Height = 16
+          Caption = 'S :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label9: TLabel
+          Left = 12
+          Top = 134
+          Width = 24
+          Height = 15
+          Caption = 'CC:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label11: TLabel
+          Left = 41
+          Top = 155
+          Width = 64
+          Height = 15
+          Caption = 'EFHISZVC'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label14: TLabel
+          Left = 5
+          Top = 174
+          Width = 32
+          Height = 15
+          Caption = 'MUX:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label10: TLabel
+          Left = 62
+          Top = 174
+          Width = 17
+          Height = 16
+          Caption = 'P :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label330: TLabel
+          Left = 5
+          Top = 203
+          Width = 32
+          Height = 15
+          Caption = 'MUX:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object M6809_PC: TEdit
+          Left = 38
+          Top = 2
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 0
+          OnChange = RegChange
+        end
+        object M6809_A: TEdit
+          Left = 38
+          Top = 28
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 1
+          OnChange = RegChange
+        end
+        object M6809_B: TEdit
+          Left = 90
+          Top = 28
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 2
+          OnChange = RegChange
+        end
+        object M6809_DP: TEdit
+          Left = 148
+          Top = 28
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 3
+          OnChange = RegChange
+        end
+        object M6809_D: TEdit
+          Left = 38
+          Top = 54
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 4
+          OnChange = RegChange
+        end
+        object M6809_X: TEdit
+          Left = 38
+          Top = 80
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 5
+          OnChange = RegChange
+        end
+        object M6809_U: TEdit
+          Left = 119
+          Top = 80
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 6
+          OnChange = RegChange
+        end
+        object M6809_Y: TEdit
+          Left = 38
+          Top = 106
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 7
+          OnChange = RegChange
+        end
+        object M6809_S: TEdit
+          Left = 119
+          Top = 106
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 8
+          OnChange = RegChange
+        end
+        object M6809_flags: TEdit
+          Left = 38
+          Top = 132
+          Width = 72
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 9
+          OnChange = RegChange
+        end
+        object MUX1: TEdit
+          Left = 38
+          Top = 171
+          Width = 19
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          TabOrder = 10
+        end
+        object Pagelatch: TEdit
+          Left = 81
+          Top = 171
+          Width = 24
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 11
+          OnChange = RegChange
+        end
+        object MUX2: TEdit
+          Left = 38
+          Top = 198
+          Width = 19
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          TabOrder = 12
+        end
+      end
+      object Panel_6800: TPanel
+        Tag = 2
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        ParentBackground = False
+        TabOrder = 2
+        Visible = False
+        object Label16: TLabel
+          Left = 8
+          Top = 4
+          Width = 26
+          Height = 16
+          Caption = 'PC :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label20: TLabel
+          Left = 18
+          Top = 30
+          Width = 16
+          Height = 16
+          Caption = 'A :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label21: TLabel
+          Left = 70
+          Top = 30
+          Width = 18
+          Height = 16
+          Caption = 'B :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label33: TLabel
+          Left = 18
+          Top = 56
+          Width = 18
+          Height = 16
+          Caption = 'D :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label32: TLabel
+          Left = 18
+          Top = 82
+          Width = 17
+          Height = 16
+          Caption = 'X :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label30: TLabel
+          Left = 18
+          Top = 108
+          Width = 17
+          Height = 16
+          Caption = 'S :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label34: TLabel
+          Left = 12
+          Top = 134
+          Width = 24
+          Height = 15
+          Caption = 'CC:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label35: TLabel
+          Left = 41
+          Top = 155
+          Width = 64
+          Height = 15
+          Caption = '  HINZVC'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label36: TLabel
+          Left = 5
+          Top = 174
+          Width = 32
+          Height = 15
+          Caption = 'MUX:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label194: TLabel
+          Left = 152
+          Top = 12
+          Width = 35
+          Height = 16
+          Caption = 'FRC :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label195: TLabel
+          Left = 142
+          Top = 36
+          Width = 45
+          Height = 16
+          Caption = 'OCR1 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label196: TLabel
+          Left = 142
+          Top = 60
+          Width = 45
+          Height = 16
+          Caption = 'OCR2 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label197: TLabel
+          Left = 136
+          Top = 86
+          Width = 51
+          Height = 16
+          Caption = 'T2CNT :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label198: TLabel
+          Left = 130
+          Top = 110
+          Width = 55
+          Height = 16
+          Caption = 'TCONR :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label199: TLabel
+          Left = 134
+          Top = 134
+          Width = 52
+          Height = 16
+          Caption = 'TCSR3 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label202: TLabel
+          Left = 132
+          Top = 158
+          Width = 54
+          Height = 16
+          Caption = 'RP5CR :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label203: TLabel
+          Left = 132
+          Top = 182
+          Width = 53
+          Height = 16
+          Caption = 'P6CSR :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label200: TLabel
+          Left = 238
+          Top = 36
+          Width = 52
+          Height = 16
+          Caption = 'TCSR1 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label201: TLabel
+          Left = 238
+          Top = 60
+          Width = 52
+          Height = 16
+          Caption = 'TCSR2 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label205: TLabel
+          Left = 247
+          Top = 108
+          Width = 42
+          Height = 16
+          Caption = 'Port5 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label206: TLabel
+          Left = 262
+          Top = 132
+          Width = 27
+          Height = 16
+          Caption = 'RX :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label274: TLabel
+          Left = 5
+          Top = 198
+          Width = 32
+          Height = 15
+          Caption = 'IRQs'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label331: TLabel
+          Left = 226
+          Top = 158
+          Width = 62
+          Height = 16
+          Caption = 'TRCSR1 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label332: TLabel
+          Left = 226
+          Top = 182
+          Width = 62
+          Height = 16
+          Caption = 'TRCSR2 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label204: TLabel
+          Left = 247
+          Top = 86
+          Width = 42
+          Height = 16
+          Caption = 'Port2 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object M6800_PC: TEdit
+          Left = 38
+          Top = 2
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 0
+          OnChange = RegChange
+        end
+        object M6800_A: TEdit
+          Left = 38
+          Top = 28
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 1
+          OnChange = RegChange
+        end
+        object M6800_B: TEdit
+          Left = 90
+          Top = 28
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 2
+          OnChange = RegChange
+        end
+        object M6800_D: TEdit
+          Left = 38
+          Top = 54
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 3
+          OnChange = RegChange
+        end
+        object M6800_X: TEdit
+          Left = 38
+          Top = 80
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 4
+          OnChange = RegChange
+        end
+        object M6800_S: TEdit
+          Left = 38
+          Top = 106
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 5
+          OnChange = RegChange
+        end
+        object M6800_flags: TEdit
+          Left = 38
+          Top = 132
+          Width = 72
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 6
+          OnChange = RegChange
+        end
+        object MPU3_mux: TEdit
+          Left = 38
+          Top = 171
+          Width = 19
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          TabOrder = 7
+        end
+        object FRC: TEdit
+          Left = 190
+          Top = 10
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 8
+          OnChange = RegChange
+        end
+        object OCR1: TEdit
+          Left = 190
+          Top = 34
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 9
+          OnChange = RegChange
+        end
+        object OCR2: TEdit
+          Left = 190
+          Top = 58
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 10
+          OnChange = RegChange
+        end
+        object T2CNT: TEdit
+          Left = 190
+          Top = 84
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 11
+          OnChange = RegChange
+        end
+        object TCONR: TEdit
+          Left = 190
+          Top = 108
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 12
+          OnChange = RegChange
+        end
+        object TCSR3: TEdit
+          Left = 190
+          Top = 132
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 13
+          OnChange = RegChange
+        end
+        object RP5CR: TEdit
+          Left = 190
+          Top = 156
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 14
+          OnChange = RegChange
+        end
+        object P6CSR: TEdit
+          Left = 190
+          Top = 180
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 15
+          OnChange = RegChange
+        end
+        object TCSR1: TEdit
+          Left = 294
+          Top = 34
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 16
+          OnChange = RegChange
+        end
+        object TCSR2: TEdit
+          Left = 294
+          Top = 58
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 17
+          OnChange = RegChange
+        end
+        object P2: TEdit
+          Left = 294
+          Top = 82
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 18
+          OnChange = RegChange
+        end
+        object P5: TEdit
+          Left = 294
+          Top = 106
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 19
+          OnChange = RegChange
+        end
+        object Rx: TEdit
+          Left = 294
+          Top = 130
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 20
+          OnChange = RegChange
+        end
+        object IRQS: TEdit
+          Left = 38
+          Top = 195
+          Width = 72
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 1
+          ParentFont = False
+          TabOrder = 21
+        end
+        object TRCSR1: TEdit
+          Left = 294
+          Top = 156
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 22
+          OnChange = RegChange
+        end
+        object TRCSR2: TEdit
+          Left = 294
+          Top = 180
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 23
+          OnChange = RegChange
+        end
+      end
+      object Panel_68000: TPanel
+        Tag = 3
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 3
+        Visible = False
+        object Label62: TLabel
+          Left = 8
+          Top = 4
+          Width = 26
+          Height = 16
+          Caption = 'PC :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label61: TLabel
+          Left = 8
+          Top = 28
+          Width = 26
+          Height = 16
+          Caption = 'D0 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label60: TLabel
           Left = 8
           Top = 52
-          Width = 30
+          Width = 26
           Height = 16
-          Caption = 'Reel'
+          Caption = 'D1 :'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -3331,12 +10611,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label102: TLabel
+        object Label59: TLabel
           Left = 8
           Top = 76
-          Width = 36
+          Width = 26
           Height = 16
-          Caption = 'Alpha'
+          Caption = 'D2 :'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -3344,12 +10624,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label103: TLabel
+        object Label58: TLabel
           Left = 8
           Top = 100
-          Width = 41
+          Width = 26
           Height = 16
-          Caption = 'Sound'
+          Caption = 'D3 :'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -3357,8 +10637,229 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object LampUpdates: TEdit
-          Left = 54
+        object Label57: TLabel
+          Left = 8
+          Top = 124
+          Width = 26
+          Height = 16
+          Caption = 'D4 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label56: TLabel
+          Left = 8
+          Top = 148
+          Width = 26
+          Height = 16
+          Caption = 'D5 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label55: TLabel
+          Left = 8
+          Top = 172
+          Width = 26
+          Height = 16
+          Caption = 'D6 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label54: TLabel
+          Left = 8
+          Top = 196
+          Width = 26
+          Height = 16
+          Caption = 'D7 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label72: TLabel
+          Left = 120
+          Top = 196
+          Width = 24
+          Height = 16
+          Caption = 'A7 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label71: TLabel
+          Left = 120
+          Top = 172
+          Width = 24
+          Height = 16
+          Caption = 'A6 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label70: TLabel
+          Left = 120
+          Top = 148
+          Width = 24
+          Height = 16
+          Caption = 'A5 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label69: TLabel
+          Left = 120
+          Top = 124
+          Width = 24
+          Height = 16
+          Caption = 'A4 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label68: TLabel
+          Left = 120
+          Top = 100
+          Width = 24
+          Height = 16
+          Caption = 'A3 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label67: TLabel
+          Left = 120
+          Top = 76
+          Width = 24
+          Height = 16
+          Caption = 'A2 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label66: TLabel
+          Left = 120
+          Top = 52
+          Width = 24
+          Height = 16
+          Caption = 'A1 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label65: TLabel
+          Left = 120
+          Top = 28
+          Width = 24
+          Height = 16
+          Caption = 'A0 :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label63: TLabel
+          Left = 120
+          Top = 4
+          Width = 28
+          Height = 16
+          Caption = 'CCR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label64: TLabel
+          Left = 260
+          Top = 26
+          Width = 40
+          Height = 15
+          Caption = 'XNZVC'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label73: TLabel
+          Left = 232
+          Top = 76
+          Width = 26
+          Height = 16
+          Caption = 'SFC'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label74: TLabel
+          Left = 232
+          Top = 100
+          Width = 27
+          Height = 16
+          Caption = 'DFC'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label329: TLabel
+          Left = 232
+          Top = 196
+          Width = 28
+          Height = 16
+          Caption = 'USP'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object M68000PC: TEdit
+          Left = 38
           Top = 2
           Width = 75
           Height = 23
@@ -3369,10 +10870,12 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 0
+          OnChange = RegChange
         end
-        object LEDUpdates: TEdit
-          Left = 54
+        object M68000D0: TEdit
+          Left = 38
           Top = 26
           Width = 75
           Height = 23
@@ -3383,10 +10886,12 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 1
+          OnChange = RegChange
         end
-        object ReelUpdates: TEdit
-          Left = 54
+        object M68000D1: TEdit
+          Left = 38
           Top = 50
           Width = 75
           Height = 23
@@ -3397,10 +10902,12 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 2
+          OnChange = RegChange
         end
-        object AlphaUpdates: TEdit
-          Left = 54
+        object M68000D2: TEdit
+          Left = 38
           Top = 74
           Width = 75
           Height = 23
@@ -3411,10 +10918,12 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 3
+          OnChange = RegChange
         end
-        object SoundUpdates: TEdit
-          Left = 54
+        object M68000D3: TEdit
+          Left = 38
           Top = 98
           Width = 75
           Height = 23
@@ -3425,18 +10934,416 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 8
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 4
+          OnChange = RegChange
+        end
+        object M68000D4: TEdit
+          Left = 38
+          Top = 122
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 5
+          OnChange = RegChange
+        end
+        object M68000D5: TEdit
+          Left = 38
+          Top = 146
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 6
+          OnChange = RegChange
+        end
+        object M68000D6: TEdit
+          Left = 38
+          Top = 170
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 7
+          OnChange = RegChange
+        end
+        object M68000D7: TEdit
+          Left = 38
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 8
+          OnChange = RegChange
+        end
+        object M68000A7: TEdit
+          Left = 150
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 9
+          OnChange = RegChange
+        end
+        object M68000A6: TEdit
+          Left = 150
+          Top = 170
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 10
+          OnChange = RegChange
+        end
+        object M68000A5: TEdit
+          Left = 150
+          Top = 146
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 11
+          OnChange = RegChange
+        end
+        object M68000A4: TEdit
+          Left = 150
+          Top = 122
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 12
+          OnChange = RegChange
+        end
+        object M68000A3: TEdit
+          Left = 150
+          Top = 98
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 13
+          OnChange = RegChange
+        end
+        object M68000A2: TEdit
+          Left = 150
+          Top = 74
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 14
+          OnChange = RegChange
+        end
+        object M68000SCR: TEdit
+          Left = 150
+          Top = 2
+          Width = 43
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 15
+          OnChange = RegChange
+        end
+        object M68000A0: TEdit
+          Left = 150
+          Top = 26
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 16
+          OnChange = RegChange
+        end
+        object M68000A1: TEdit
+          Left = 150
+          Top = 50
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 17
+          OnChange = RegChange
+        end
+        object M68000CCR: TEdit
+          Left = 232
+          Top = 2
+          Width = 73
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 18
+          OnChange = RegChange
+        end
+        object M68000SFC: TEdit
+          Left = 269
+          Top = 74
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 19
+          OnChange = RegChange
+        end
+        object M68000DFC: TEdit
+          Left = 269
+          Top = 98
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          TabOrder = 20
+          OnChange = RegChange
+        end
+        object M68000USP: TEdit
+          Left = 269
+          Top = 194
+          Width = 75
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 8
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 21
+          OnChange = RegChange
         end
       end
-      object tms9995: TTabSheet
-        Caption = '9995/80'
-        ImageIndex = 6
+      object Panel_9995: TPanel
+        Tag = 11
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 5
+        Visible = False
         object Label104: TLabel
           Left = 8
           Top = 4
           Width = 26
           Height = 16
           Caption = 'PC :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label113: TLabel
+          Left = 86
+          Top = 4
+          Width = 31
+          Height = 16
+          Caption = 'WP :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label122: TLabel
+          Left = 174
+          Top = 4
+          Width = 17
+          Height = 16
+          Caption = 'ST'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label123: TLabel
+          Left = 203
+          Top = 29
+          Width = 128
+          Height = 15
+          Caption = 'LAQCVPX-----4321'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          ParentFont = False
+        end
+        object Label124: TLabel
+          Left = 204
+          Top = 98
+          Width = 28
+          Height = 16
+          Caption = 'PRE'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label125: TLabel
+          Left = 246
+          Top = 98
+          Width = 27
+          Height = 16
+          Caption = 'CNT'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label145: TLabel
+          Left = 360
+          Top = 98
+          Width = 30
+          Height = 16
+          Caption = 'MSK'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label126: TLabel
+          Left = 174
+          Top = 122
+          Width = 18
+          Height = 16
+          Caption = 'D1'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label127: TLabel
+          Left = 174
+          Top = 146
+          Width = 18
+          Height = 16
+          Caption = 'D2'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label128: TLabel
+          Left = 198
+          Top = 186
+          Width = 38
+          Height = 16
+          Caption = 'DECR'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -3548,19 +11455,6 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label113: TLabel
-          Left = 86
-          Top = 4
-          Width = 31
-          Height = 16
-          Caption = 'WP :'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
         object Label114: TLabel
           Left = 86
           Top = 28
@@ -3665,38 +11559,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label122: TLabel
-          Left = 174
-          Top = 4
-          Width = 17
-          Height = 16
-          Caption = 'ST'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label123: TLabel
-          Left = 203
-          Top = 27
-          Width = 128
-          Height = 15
-          Caption = 'LAQCVPX---N-4321'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          ParentFont = False
-        end
-        object Label124: TLabel
-          Left = 206
+        object Label338: TLabel
+          Left = 166
           Top = 52
-          Width = 28
+          Width = 26
           Height = 16
-          Caption = 'PRE'
+          Caption = 'FLG'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -3704,64 +11572,25 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label125: TLabel
-          Left = 262
-          Top = 52
-          Width = 27
-          Height = 16
-          Caption = 'CNT'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label126: TLabel
-          Left = 174
-          Top = 76
-          Width = 18
-          Height = 16
-          Caption = 'D1'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label127: TLabel
-          Left = 174
-          Top = 100
-          Width = 18
-          Height = 16
-          Caption = 'D2'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label128: TLabel
-          Left = 198
-          Top = 140
-          Width = 38
-          Height = 16
-          Caption = 'DECR'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label145: TLabel
-          Left = 302
-          Top = 52
+        object Label347: TLabel
+          Left = 322
+          Top = 98
           Width = 29
           Height = 16
           Caption = 'PND'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label354: TLabel
+          Left = 287
+          Top = 98
+          Width = 22
+          Height = 16
+          Caption = 'INT'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -3781,247 +11610,8 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 0
-          OnChange = RegChange
-        end
-        object TMS9995_R0: TEdit
-          Left = 38
-          Top = 26
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 1
-          OnChange = RegChange
-        end
-        object TMS9995_R1: TEdit
-          Left = 38
-          Top = 50
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 2
-          OnChange = RegChange
-        end
-        object TMS9995_R2: TEdit
-          Left = 38
-          Top = 74
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 3
-          OnChange = RegChange
-        end
-        object TMS9995_R7: TEdit
-          Left = 38
-          Top = 194
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 4
-          OnChange = RegChange
-        end
-        object TMS9995_R6: TEdit
-          Left = 38
-          Top = 170
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 5
-          OnChange = RegChange
-        end
-        object TMS9995_R5: TEdit
-          Left = 38
-          Top = 146
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 6
-          OnChange = RegChange
-        end
-        object TMS9995_R4: TEdit
-          Left = 38
-          Top = 122
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 7
-          OnChange = RegChange
-        end
-        object TMS9995_R3: TEdit
-          Left = 38
-          Top = 98
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 8
-          OnChange = RegChange
-        end
-        object TMS9995_R15: TEdit
-          Left = 118
-          Top = 194
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 9
-          OnChange = RegChange
-        end
-        object TMS9995_R14: TEdit
-          Left = 118
-          Top = 170
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 10
-          OnChange = RegChange
-        end
-        object TMS9995_R13: TEdit
-          Left = 118
-          Top = 146
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 11
-          OnChange = RegChange
-        end
-        object TMS9995_R12: TEdit
-          Left = 118
-          Top = 122
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 12
-          OnChange = RegChange
-        end
-        object TMS9995_R11: TEdit
-          Left = 118
-          Top = 98
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 13
-          OnChange = RegChange
-        end
-        object TMS9995_R10: TEdit
-          Left = 118
-          Top = 74
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 14
-          OnChange = RegChange
-        end
-        object TMS9995_R9: TEdit
-          Left = 118
-          Top = 50
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 15
-          OnChange = RegChange
-        end
-        object TMS9995_R8: TEdit
-          Left = 118
-          Top = 26
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 16
           OnChange = RegChange
         end
         object TMS9995_WP: TEdit
@@ -4036,7 +11626,8 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
-          TabOrder = 17
+          PopupMenu = EditMenu
+          TabOrder = 1
           OnChange = RegChange
         end
         object ST: TEdit
@@ -4049,72 +11640,102 @@ object DebugForm: TDebugForm
           Font.Height = -15
           Font.Name = 'Fixedsys'
           Font.Style = []
-          MaxLength = 4
+          MaxLength = 16
           ParentFont = False
-          TabOrder = 18
+          TabOrder = 2
+          OnChange = RegChange
+        end
+        object Pending1: TEdit
+          Left = 324
+          Top = 120
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 3
+          OnChange = RegChange
+        end
+        object Pending2: TEdit
+          Left = 324
+          Top = 144
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 4
+          OnChange = RegChange
+        end
+        object Count1: TEdit
+          Left = 246
+          Top = 120
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 5
+          OnChange = RegChange
+        end
+        object Count2: TEdit
+          Left = 246
+          Top = 144
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 6
           OnChange = RegChange
         end
         object DuartTimer1: TEdit
           Left = 200
-          Top = 74
-          Width = 56
+          Top = 120
+          Width = 34
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -15
           Font.Name = 'Fixedsys'
           Font.Style = []
-          MaxLength = 6
+          MaxLength = 3
           ParentFont = False
-          TabOrder = 19
+          TabOrder = 7
         end
         object DuartTimer2: TEdit
           Left = 200
-          Top = 98
-          Width = 56
+          Top = 144
+          Width = 34
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -15
           Font.Name = 'Fixedsys'
           Font.Style = []
-          MaxLength = 6
+          MaxLength = 3
           ParentFont = False
-          TabOrder = 20
-        end
-        object Count1: TEdit
-          Left = 262
-          Top = 74
-          Width = 27
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 2
-          ParentFont = False
-          TabOrder = 21
-          OnChange = RegChange
-        end
-        object Count2: TEdit
-          Left = 262
-          Top = 98
-          Width = 27
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 2
-          ParentFont = False
-          TabOrder = 22
-          OnChange = RegChange
+          TabOrder = 8
         end
         object Dec: TEdit
-          Left = 238
-          Top = 138
+          Left = 246
+          Top = 184
           Width = 42
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -4124,27 +11745,283 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          TabOrder = 9
+          OnChange = RegChange
+        end
+        object TMS9995_R0: TEdit
+          Left = 38
+          Top = 26
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 10
+          OnChange = RegChange
+        end
+        object TMS9995_R1: TEdit
+          Left = 38
+          Top = 50
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 11
+          OnChange = RegChange
+        end
+        object TMS9995_R2: TEdit
+          Left = 38
+          Top = 74
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 12
+          OnChange = RegChange
+        end
+        object TMS9995_R3: TEdit
+          Left = 38
+          Top = 98
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 13
+          OnChange = RegChange
+        end
+        object TMS9995_R4: TEdit
+          Left = 38
+          Top = 122
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 14
+          OnChange = RegChange
+        end
+        object TMS9995_R5: TEdit
+          Left = 38
+          Top = 146
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 15
+          OnChange = RegChange
+        end
+        object TMS9995_R6: TEdit
+          Left = 38
+          Top = 170
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 16
+          OnChange = RegChange
+        end
+        object TMS9995_R7: TEdit
+          Left = 38
+          Top = 194
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 17
+          OnChange = RegChange
+        end
+        object TMS9995_R8: TEdit
+          Left = 118
+          Top = 26
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 18
+          OnChange = RegChange
+        end
+        object TMS9995_R9: TEdit
+          Left = 118
+          Top = 50
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 19
+          OnChange = RegChange
+        end
+        object TMS9995_R10: TEdit
+          Left = 118
+          Top = 74
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 20
+          OnChange = RegChange
+        end
+        object TMS9995_R11: TEdit
+          Left = 118
+          Top = 98
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 21
+          OnChange = RegChange
+        end
+        object TMS9995_R12: TEdit
+          Left = 118
+          Top = 122
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 22
+          OnChange = RegChange
+        end
+        object TMS9995_R13: TEdit
+          Left = 118
+          Top = 146
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 23
           OnChange = RegChange
         end
-        object Pending1: TEdit
-          Left = 302
-          Top = 74
-          Width = 27
+        object TMS9995_R14: TEdit
+          Left = 118
+          Top = 170
+          Width = 42
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -15
           Font.Name = 'Fixedsys'
           Font.Style = []
-          MaxLength = 2
+          MaxLength = 4
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 24
           OnChange = RegChange
         end
-        object Pending2: TEdit
-          Left = 302
-          Top = 98
+        object TMS9995_R15: TEdit
+          Left = 118
+          Top = 194
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 25
+          OnChange = RegChange
+        end
+        object FLG: TEdit
+          Left = 200
+          Top = 50
+          Width = 137
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 16
+          ParentFont = False
+          TabOrder = 26
+          OnChange = RegChange
+        end
+        object Mask1: TEdit
+          Left = 360
+          Top = 120
           Width = 27
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -4154,13 +12031,84 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 2
           ParentFont = False
-          TabOrder = 25
+          TabOrder = 27
+          OnChange = RegChange
+        end
+        object Mask2: TEdit
+          Left = 360
+          Top = 144
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 28
+          OnChange = RegChange
+        end
+        object DecInt: TEdit
+          Left = 294
+          Top = 184
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 29
+          OnChange = RegChange
+        end
+        object Interval1: TEdit
+          Left = 284
+          Top = 120
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 30
+          OnChange = RegChange
+        end
+        object Interval2: TEdit
+          Left = 284
+          Top = 144
+          Width = 27
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 31
           OnChange = RegChange
         end
       end
-      object Z80: TTabSheet
-        Caption = 'Z80'
-        ImageIndex = 7
+      object Panel_Z80: TPanel
+        Tag = 16
+        Left = 4
+        Top = 24
+        Width = 480
+        Height = 264
+        Align = alClient
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        FullRepaint = False
+        ParentBackground = False
+        ParentDoubleBuffered = False
+        TabOrder = 6
+        Visible = False
         object Label129: TLabel
           Left = 8
           Top = 4
@@ -4265,12 +12213,51 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label137: TLabel
+        object Label142: TLabel
           Left = 88
-          Top = 172
-          Width = 12
+          Top = 28
+          Width = 24
           Height = 16
-          Caption = 'I :'
+          Caption = 'AF'':'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label141: TLabel
+          Left = 88
+          Top = 52
+          Width = 27
+          Height = 16
+          Caption = 'BC'':'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label140: TLabel
+          Left = 88
+          Top = 76
+          Width = 27
+          Height = 16
+          Caption = 'DE'':'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label139: TLabel
+          Left = 88
+          Top = 100
+          Width = 26
+          Height = 16
+          Caption = 'HL'':'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -4291,51 +12278,12 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label139: TLabel
-          Left = 86
-          Top = 100
-          Width = 26
+        object Label137: TLabel
+          Left = 88
+          Top = 172
+          Width = 32
           Height = 16
-          Caption = 'HL'#39':'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label140: TLabel
-          Left = 86
-          Top = 76
-          Width = 27
-          Height = 16
-          Caption = 'DE'#39':'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label141: TLabel
-          Left = 86
-          Top = 52
-          Width = 27
-          Height = 16
-          Caption = 'BC'#39':'
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -11
-          Font.Name = 'System'
-          Font.Style = [fsBold]
-          ParentFont = False
-        end
-        object Label142: TLabel
-          Left = 86
-          Top = 28
-          Width = 24
-          Height = 16
-          Caption = 'AF'#39':'
+          Caption = 'IFF1:'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -4345,7 +12293,7 @@ object DebugForm: TDebugForm
         end
         object Label143: TLabel
           Left = 180
-          Top = 14
+          Top = 4
           Width = 24
           Height = 15
           Caption = 'CC:'
@@ -4358,7 +12306,7 @@ object DebugForm: TDebugForm
         end
         object Label144: TLabel
           Left = 209
-          Top = 35
+          Top = 25
           Width = 64
           Height = 15
           Caption = 'SZ5H3VNC'
@@ -4370,24 +12318,24 @@ object DebugForm: TDebugForm
           ParentFont = False
         end
         object Label146: TLabel
-          Left = 212
-          Top = 54
-          Width = 56
-          Height = 15
-          Caption = 'Z80 CTC'
+          Left = 180
+          Top = 60
+          Width = 26
+          Height = 16
+          Caption = 'CTC'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
-          Font.Name = 'Fixedsys'
+          Font.Name = 'System'
           Font.Style = []
           ParentFont = False
         end
         object Label147: TLabel
-          Left = 184
-          Top = 68
-          Width = 37
+          Left = 180
+          Top = 79
+          Width = 27
           Height = 16
-          Caption = 'Count'
+          Caption = 'CNT'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -4396,11 +12344,11 @@ object DebugForm: TDebugForm
           ParentFont = False
         end
         object Label148: TLabel
-          Left = 240
-          Top = 68
-          Width = 37
+          Left = 232
+          Top = 79
+          Width = 29
           Height = 16
-          Caption = 'Const'
+          Caption = 'CON'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -4409,8 +12357,8 @@ object DebugForm: TDebugForm
           ParentFont = False
         end
         object Label149: TLabel
-          Left = 296
-          Top = 68
+          Left = 284
+          Top = 79
           Width = 37
           Height = 16
           Caption = 'IState'
@@ -4421,9 +12369,22 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
+        object Label207: TLabel
+          Left = 332
+          Top = 79
+          Width = 36
+          Height = 16
+          Caption = 'Mode'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
         object Label150: TLabel
-          Left = 184
-          Top = 180
+          Left = 180
+          Top = 195
           Width = 35
           Height = 16
           Caption = 'IVec :'
@@ -4434,12 +12395,77 @@ object DebugForm: TDebugForm
           Font.Style = [fsBold]
           ParentFont = False
         end
-        object Label151: TLabel
-          Left = 184
-          Top = 204
-          Width = 59
+        object Label353: TLabel
+          Left = 88
+          Top = 196
+          Width = 32
           Height = 16
-          Caption = 'NoTimer:'
+          Caption = 'IFF2:'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label371: TLabel
+          Left = 17
+          Top = 124
+          Width = 12
+          Height = 16
+          Caption = 'I :'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label379: TLabel
+          Left = 377
+          Top = 80
+          Width = 40
+          Height = 16
+          Caption = 'TMDR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label380: TLabel
+          Left = 423
+          Top = 80
+          Width = 38
+          Height = 16
+          Caption = 'RLDR'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label381: TLabel
+          Left = 395
+          Top = 53
+          Width = 21
+          Height = 16
+          Caption = 'ITC'
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -11
+          Font.Name = 'System'
+          Font.Style = [fsBold]
+          ParentFont = False
+        end
+        object Label382: TLabel
+          Left = 393
+          Top = 28
+          Width = 27
+          Height = 16
+          Caption = 'TCR'
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -11
@@ -4459,6 +12485,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 0
           OnChange = RegChange
         end
@@ -4474,6 +12501,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 1
           OnChange = RegChange
         end
@@ -4489,6 +12517,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 2
           OnChange = RegChange
         end
@@ -4504,6 +12533,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 3
           OnChange = RegChange
         end
@@ -4519,6 +12549,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 4
           OnChange = RegChange
         end
@@ -4534,6 +12565,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 5
           OnChange = RegChange
         end
@@ -4549,6 +12581,7 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 6
           OnChange = RegChange
         end
@@ -4564,12 +12597,13 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 7
           OnChange = RegChange
         end
-        object Z80_I: TEdit
-          Left = 118
-          Top = 170
+        object Z80_AAF: TEdit
+          Left = 122
+          Top = 26
           Width = 42
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -4579,12 +12613,13 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 8
           OnChange = RegChange
         end
-        object Z80_IM: TEdit
-          Left = 118
-          Top = 146
+        object Z80_ABC: TEdit
+          Left = 122
+          Top = 50
           Width = 42
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -4594,26 +12629,12 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 9
           OnChange = RegChange
         end
-        object Z80_AHL: TEdit
-          Left = 118
-          Top = 98
-          Width = 42
-          Height = 23
-          Font.Charset = ANSI_CHARSET
-          Font.Color = clWindowText
-          Font.Height = -15
-          Font.Name = 'Fixedsys'
-          Font.Style = []
-          MaxLength = 4
-          ParentFont = False
-          TabOrder = 10
-          OnChange = RegChange
-        end
         object Z80_ADE: TEdit
-          Left = 118
+          Left = 122
           Top = 74
           Width = 42
           Height = 23
@@ -4624,12 +12645,29 @@ object DebugForm: TDebugForm
           Font.Style = []
           MaxLength = 4
           ParentFont = False
+          PopupMenu = EditMenu
+          TabOrder = 10
+          OnChange = RegChange
+        end
+        object Z80_AHL: TEdit
+          Left = 122
+          Top = 98
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          PopupMenu = EditMenu
           TabOrder = 11
           OnChange = RegChange
         end
-        object Z80_ABC: TEdit
-          Left = 118
-          Top = 50
+        object Z80_IM: TEdit
+          Left = 122
+          Top = 146
           Width = 42
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -4642,24 +12680,24 @@ object DebugForm: TDebugForm
           TabOrder = 12
           OnChange = RegChange
         end
-        object Z80_AAF: TEdit
-          Left = 118
-          Top = 26
-          Width = 42
+        object Z80_IFF1: TEdit
+          Left = 122
+          Top = 170
+          Width = 23
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
           Font.Height = -15
           Font.Name = 'Fixedsys'
           Font.Style = []
-          MaxLength = 4
+          MaxLength = 2
           ParentFont = False
           TabOrder = 13
           OnChange = RegChange
         end
         object Z80_FLAGS: TEdit
           Left = 206
-          Top = 12
+          Top = 2
           Width = 72
           Height = 23
           Font.Charset = ANSI_CHARSET
@@ -4673,9 +12711,9 @@ object DebugForm: TDebugForm
           OnChange = RegChange
         end
         object Z80CTC_Cnt1: TEdit
-          Left = 182
-          Top = 82
-          Width = 42
+          Left = 180
+          Top = 97
+          Width = 32
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4688,9 +12726,9 @@ object DebugForm: TDebugForm
           OnChange = RegChange
         end
         object Z80CTC_Cnt2: TEdit
-          Left = 182
-          Top = 106
-          Width = 42
+          Left = 180
+          Top = 121
+          Width = 32
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4703,9 +12741,9 @@ object DebugForm: TDebugForm
           OnChange = RegChange
         end
         object Z80CTC_Cnt3: TEdit
-          Left = 182
-          Top = 130
-          Width = 42
+          Left = 180
+          Top = 145
+          Width = 32
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4718,9 +12756,9 @@ object DebugForm: TDebugForm
           OnChange = RegChange
         end
         object Z80CTC_Cnt4: TEdit
-          Left = 182
-          Top = 154
-          Width = 42
+          Left = 180
+          Top = 169
+          Width = 32
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4732,10 +12770,10 @@ object DebugForm: TDebugForm
           TabOrder = 18
           OnChange = RegChange
         end
-        object Z80CTC_Const1: TEdit
-          Left = 238
-          Top = 82
-          Width = 42
+        object Z80CTC_IVector: TEdit
+          Left = 234
+          Top = 193
+          Width = 23
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4747,10 +12785,10 @@ object DebugForm: TDebugForm
           TabOrder = 19
           OnChange = RegChange
         end
-        object Z80CTC_Const2: TEdit
-          Left = 238
-          Top = 106
-          Width = 42
+        object Z80CTC_Const1: TEdit
+          Left = 234
+          Top = 97
+          Width = 32
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4762,10 +12800,10 @@ object DebugForm: TDebugForm
           TabOrder = 20
           OnChange = RegChange
         end
-        object Z80CTC_Const3: TEdit
-          Left = 238
-          Top = 130
-          Width = 42
+        object Z80CTC_Const2: TEdit
+          Left = 234
+          Top = 121
+          Width = 32
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4777,10 +12815,10 @@ object DebugForm: TDebugForm
           TabOrder = 21
           OnChange = RegChange
         end
-        object Z80CTC_Const4: TEdit
-          Left = 238
-          Top = 154
-          Width = 42
+        object Z80CTC_Const3: TEdit
+          Left = 234
+          Top = 145
+          Width = 32
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4792,10 +12830,10 @@ object DebugForm: TDebugForm
           TabOrder = 22
           OnChange = RegChange
         end
-        object Z80CTC_IState1: TEdit
-          Left = 294
-          Top = 82
-          Width = 42
+        object Z80CTC_Const4: TEdit
+          Left = 234
+          Top = 169
+          Width = 32
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4807,10 +12845,10 @@ object DebugForm: TDebugForm
           TabOrder = 23
           OnChange = RegChange
         end
-        object Z80CTC_IState2: TEdit
-          Left = 294
-          Top = 106
-          Width = 42
+        object Z80CTC_IState1: TEdit
+          Left = 290
+          Top = 97
+          Width = 23
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4822,10 +12860,10 @@ object DebugForm: TDebugForm
           TabOrder = 24
           OnChange = RegChange
         end
-        object Z80CTC_IState3: TEdit
-          Left = 294
-          Top = 130
-          Width = 42
+        object Z80CTC_IState2: TEdit
+          Left = 290
+          Top = 121
+          Width = 23
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4837,10 +12875,10 @@ object DebugForm: TDebugForm
           TabOrder = 25
           OnChange = RegChange
         end
-        object Z80CTC_IState4: TEdit
-          Left = 294
-          Top = 154
-          Width = 42
+        object Z80CTC_IState3: TEdit
+          Left = 290
+          Top = 145
+          Width = 23
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4852,10 +12890,10 @@ object DebugForm: TDebugForm
           TabOrder = 26
           OnChange = RegChange
         end
-        object Z80CTC_IVector: TEdit
-          Left = 262
-          Top = 178
-          Width = 42
+        object Z80CTC_IState4: TEdit
+          Left = 290
+          Top = 169
+          Width = 23
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4867,10 +12905,10 @@ object DebugForm: TDebugForm
           TabOrder = 27
           OnChange = RegChange
         end
-        object Z80CTC_NoTimer: TEdit
-          Left = 262
-          Top = 202
-          Width = 42
+        object Mode1: TEdit
+          Left = 338
+          Top = 97
+          Width = 23
           Height = 23
           Font.Charset = ANSI_CHARSET
           Font.Color = clWindowText
@@ -4882,154 +12920,423 @@ object DebugForm: TDebugForm
           TabOrder = 28
           OnChange = RegChange
         end
+        object Mode2: TEdit
+          Left = 338
+          Top = 121
+          Width = 23
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 29
+          OnChange = RegChange
+        end
+        object Mode3: TEdit
+          Left = 338
+          Top = 145
+          Width = 23
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 30
+          OnChange = RegChange
+        end
+        object Mode4: TEdit
+          Left = 338
+          Top = 169
+          Width = 23
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 31
+          OnChange = RegChange
+        end
+        object Z80_IFF2: TEdit
+          Left = 122
+          Top = 194
+          Width = 23
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 32
+          OnChange = RegChange
+        end
+        object Z80_I: TEdit
+          Left = 38
+          Top = 122
+          Width = 23
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 2
+          ParentFont = False
+          TabOrder = 33
+          OnChange = RegChange
+        end
+        object TMDR0: TEdit
+          Left = 377
+          Top = 97
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 34
+          OnChange = RegChange
+        end
+        object TMDR1: TEdit
+          Left = 377
+          Top = 121
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 35
+          OnChange = RegChange
+        end
+        object RLDR0: TEdit
+          Left = 423
+          Top = 97
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 36
+          OnChange = RegChange
+        end
+        object RLDR1: TEdit
+          Left = 423
+          Top = 121
+          Width = 42
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 37
+          OnChange = RegChange
+        end
+        object ITC: TEdit
+          Left = 423
+          Top = 51
+          Width = 23
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 38
+          OnChange = RegChange
+        end
+        object TCR: TEdit
+          Left = 423
+          Top = 26
+          Width = 23
+          Height = 23
+          Font.Charset = ANSI_CHARSET
+          Font.Color = clWindowText
+          Font.Height = -15
+          Font.Name = 'Fixedsys'
+          Font.Style = []
+          MaxLength = 4
+          ParentFont = False
+          TabOrder = 39
+          OnChange = RegChange
+        end
       end
     end
   end
   object Panel9: TPanel
     Left = 0
-    Top = 258
-    Width = 636
-    Height = 147
-    Caption = 'Panel9'
+    Top = 300
+    Width = 784
+    Height = 251
+    Align = alClient
+    BevelOuter = bvNone
+    DoubleBuffered = True
+    FullRepaint = False
+    ParentDoubleBuffered = False
     TabOrder = 1
-    object Label28: TLabel
-      Left = 9
-      Top = 10
-      Width = 56
-      Height = 15
-      Caption = 'Address'
-      Font.Charset = ANSI_CHARSET
-      Font.Color = clWindowText
-      Font.Height = -11
-      Font.Name = 'Fixedsys'
-      Font.Style = []
-      ParentFont = False
-    end
-    object Label83: TLabel
-      Left = 457
-      Top = 10
-      Width = 48
-      Height = 15
-      Caption = 'Cycles'
-      Font.Charset = ANSI_CHARSET
-      Font.Color = clWindowText
-      Font.Height = -11
-      Font.Name = 'Fixedsys'
-      Font.Style = []
-      ParentFont = False
-    end
-    object ClearCycles: TSpeedButton
-      Left = 615
-      Top = 11
-      Width = 12
-      Height = 12
-      OnClick = ClearCyclesClick
-    end
-    object Code: TListBox
-      Left = 1
-      Top = 32
-      Width = 634
-      Height = 113
-      Font.Charset = ANSI_CHARSET
-      Font.Color = clWindowText
-      Font.Height = -11
-      Font.Name = 'Fixedsys'
-      Font.Style = []
-      ItemHeight = 15
-      ParentFont = False
+    object Panel7: TPanel
+      Left = 0
+      Top = 0
+      Width = 784
+      Height = 40
+      Align = alTop
+      BevelEdges = []
+      BevelOuter = bvNone
+      DoubleBuffered = True
+      FullRepaint = False
+      ParentDoubleBuffered = False
       TabOrder = 0
-      OnClick = CodeClick
+      DesignSize = (
+        784
+        40)
+      object Search: TSpeedButton
+        Left = 304
+        Top = 7
+        Width = 53
+        Height = 20
+        Anchors = [akLeft]
+        Caption = 'Search'
+        OnClick = SearchClick
+      end
+      object CodeAddress: TEdit
+        Left = 52
+        Top = 6
+        Width = 72
+        Height = 23
+        Hint = 'Code Address'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 8
+        ParentFont = False
+        PopupMenu = EditMenu
+        TabOrder = 0
+        Text = '0'
+        OnChange = CodeAddressChange
+      end
+      object SearchData: TEdit
+        Left = 226
+        Top = 6
+        Width = 72
+        Height = 23
+        Anchors = [akLeft]
+        BiDiMode = bdLeftToRight
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 40
+        ParentBiDiMode = False
+        ParentFont = False
+        TabOrder = 1
+      end
+      object SearchAddress: TEdit
+        Left = 370
+        Top = 6
+        Width = 72
+        Height = 23
+        Anchors = [akLeft]
+        BiDiMode = bdLeftToRight
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 8
+        ParentBiDiMode = False
+        ParentFont = False
+        TabOrder = 2
+        Text = '0'
+      end
+      object TotalCycles: TEdit
+        Left = 669
+        Top = 6
+        Width = 98
+        Height = 23
+        Anchors = [akRight]
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 8
+        ParentFont = False
+        ReadOnly = True
+        TabOrder = 3
+        Text = '0'
+      end
+      object Interrupts: TCheckBox
+        Left = 135
+        Top = 9
+        Width = 66
+        Height = 16
+        Caption = 'Interrupts'
+        TabOrder = 4
+      end
+      object StaticText1: TStaticText
+        Left = 601
+        Top = 9
+        Width = 62
+        Height = 17
+        Anchors = [akTop, akRight]
+        Caption = 'Total Cycles'
+        TabOrder = 5
+      end
+      object StaticText2: TStaticText
+        Left = 8
+        Top = 9
+        Width = 42
+        Height = 17
+        Caption = 'Address'
+        TabOrder = 6
+      end
+      object Button1: TButton
+        Left = 769
+        Top = 10
+        Width = 12
+        Height = 12
+        Anchors = [akTop, akRight]
+        TabOrder = 7
+        OnClick = ClearCyclesClick
+      end
+      object StaticText4: TStaticText
+        Left = 535
+        Top = 9
+        Width = 35
+        Height = 17
+        Anchors = [akTop, akRight]
+        Caption = 'Cycles'
+        TabOrder = 8
+      end
+      object Cycles: TEdit
+        Left = 568
+        Top = 6
+        Width = 30
+        Height = 23
+        Anchors = [akRight]
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 8
+        ParentFont = False
+        ReadOnly = True
+        TabOrder = 9
+        Text = '0'
+      end
+      object CyclesPerSecond: TEdit
+        Left = 458
+        Top = 6
+        Width = 75
+        Height = 23
+        Hint = 'Cycles Per Second'
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -15
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        MaxLength = 8
+        ParentFont = False
+        ReadOnly = True
+        TabOrder = 10
+      end
     end
-    object CodeAddress: TEdit
-      Left = 82
-      Top = 6
-      Width = 72
-      Height = 23
-      Font.Charset = ANSI_CHARSET
-      Font.Color = clWindowText
-      Font.Height = -11
-      Font.Name = 'Fixedsys'
-      Font.Style = []
-      MaxLength = 8
-      ParentFont = False
+    object Panel10: TPanel
+      Left = 0
+      Top = 40
+      Width = 784
+      Height = 211
+      Align = alClient
+      BevelEdges = []
+      BevelOuter = bvNone
+      Caption = 'Panel10'
       TabOrder = 1
-      Text = '0'
-      OnChange = CodeAddressChange
-    end
-    object Cycles: TEdit
-      Left = 512
-      Top = 6
-      Width = 98
-      Height = 23
-      Font.Charset = ANSI_CHARSET
-      Font.Color = clWindowText
-      Font.Height = -11
-      Font.Name = 'Fixedsys'
-      Font.Style = []
-      MaxLength = 8
-      ParentFont = False
-      TabOrder = 2
-      Text = '0'
-    end
-    object Speed: TEdit
-      Left = 370
-      Top = 6
-      Width = 72
-      Height = 23
-      BiDiMode = bdLeftToRight
-      Font.Charset = ANSI_CHARSET
-      Font.Color = clWindowText
-      Font.Height = -11
-      Font.Name = 'Fixedsys'
-      Font.Style = []
-      MaxLength = 8
-      ParentBiDiMode = False
-      ParentFont = False
-      TabOrder = 3
-      Text = '0'
-      OnChange = CodeAddressChange
+      object Code: TListBox
+        Left = 0
+        Top = 0
+        Width = 784
+        Height = 211
+        Align = alClient
+        BevelInner = bvNone
+        BevelOuter = bvNone
+        DoubleBuffered = True
+        Font.Charset = ANSI_CHARSET
+        Font.Color = clWindowText
+        Font.Height = -11
+        Font.Name = 'Fixedsys'
+        Font.Style = []
+        ItemHeight = 15
+        ParentDoubleBuffered = False
+        ParentFont = False
+        TabOrder = 0
+        OnDblClick = CodeClick
+      end
     end
   end
   object Panel1: TPanel
     Left = 0
-    Top = 406
-    Width = 637
-    Height = 167
+    Top = 591
+    Width = 784
+    Height = 176
     Align = alBottom
-    Caption = 'Panel1'
+    BevelOuter = bvNone
+    DoubleBuffered = True
+    FullRepaint = False
+    ParentDoubleBuffered = False
     TabOrder = 2
-    object Label17: TLabel
-      Left = 17
-      Top = 10
-      Width = 56
-      Height = 15
-      Caption = 'Address'
-      Font.Charset = ANSI_CHARSET
-      Font.Color = clWindowText
-      Font.Height = -11
-      Font.Name = 'Fixedsys'
-      Font.Style = []
-      ParentFont = False
+    OnResize = Panel1Resize
+    DesignSize = (
+      784
+      176)
+    object Label372: TLabel
+      Left = 309
+      Top = 11
+      Width = 7
+      Height = 13
+      Caption = 'A'
     end
-    object Data: TListBox
-      Left = 1
-      Top = 32
-      Width = 612
-      Height = 132
-      Font.Charset = ANSI_CHARSET
-      Font.Color = clWindowText
-      Font.Height = -11
-      Font.Name = 'Fixedsys'
-      Font.Style = []
-      ItemHeight = 15
-      ParentFont = False
-      TabOrder = 0
+    object Label373: TLabel
+      Left = 398
+      Top = 11
+      Width = 8
+      Height = 13
+      Caption = 'D'
     end
     object MemAddress: TEdit
-      Left = 82
+      Left = 66
       Top = 6
       Width = 72
       Height = 23
+      Hint = 'Memory Address'
       Font.Charset = ANSI_CHARSET
       Font.Color = clWindowText
       Font.Height = -11
@@ -5037,21 +13344,21 @@ object DebugForm: TDebugForm
       Font.Style = []
       MaxLength = 8
       ParentFont = False
-      TabOrder = 1
+      PopupMenu = EditMenu
+      TabOrder = 0
       Text = '0'
-      OnChange = MemAddressChange
     end
     object Write: TButton
-      Left = 191
-      Top = 4
+      Left = 240
+      Top = 5
       Width = 58
       Height = 25
       Caption = 'WRITE'
-      TabOrder = 2
+      TabOrder = 1
       OnClick = WriteClick
     end
     object Value: TEdit
-      Left = 325
+      Left = 409
       Top = 6
       Width = 44
       Height = 23
@@ -5062,28 +13369,28 @@ object DebugForm: TDebugForm
       Font.Style = []
       MaxLength = 4
       ParentFont = False
-      TabOrder = 3
+      TabOrder = 2
     end
     object ByteWise: TRadioButton
-      Left = 392
+      Left = 464
       Top = 8
       Width = 49
       Height = 17
       Caption = 'Byte'
       Checked = True
-      TabOrder = 4
+      TabOrder = 3
       TabStop = True
     end
     object WordWise: TRadioButton
-      Left = 440
+      Left = 512
       Top = 8
       Width = 49
       Height = 17
       Caption = 'Word'
-      TabOrder = 5
+      TabOrder = 4
     end
     object WriteAddress: TEdit
-      Left = 250
+      Left = 322
       Top = 6
       Width = 72
       Height = 23
@@ -5094,42 +13401,277 @@ object DebugForm: TDebugForm
       Font.Style = []
       MaxLength = 8
       ParentFont = False
-      TabOrder = 6
-      OnChange = MemAddressChange
+      TabOrder = 5
     end
     object DWordWise: TRadioButton
-      Left = 496
+      Left = 568
       Top = 8
       Width = 57
       Height = 17
       Caption = 'DWord'
-      TabOrder = 7
+      TabOrder = 6
     end
-    object ScrollBar1: TScrollBar
-      Left = 617
-      Top = 32
-      Width = 16
-      Height = 129
-      Kind = sbVertical
-      LargeChange = 8
-      Max = 268435448
-      PageSize = 0
+    object locktopc: TCheckBox
+      Left = 145
+      Top = 6
+      Width = 81
+      Height = 17
+      Caption = 'Lock To PC'
+      TabOrder = 7
+      OnClick = locktopcClick
+    end
+    object StaticText3: TStaticText
+      Left = 9
+      Top = 8
+      Width = 42
+      Height = 17
+      Caption = 'Address'
       TabOrder = 8
-      OnChange = ScrollBar1Change
+    end
+    object Type: TComboBox
+      Left = 646
+      Top = 6
+      Width = 117
+      Height = 21
+      Style = csDropDownList
+      DoubleBuffered = False
+      ItemIndex = 0
+      ParentDoubleBuffered = False
+      TabOrder = 9
+      Text = 'Combined Map'
+      OnChange = TypeChange
+      Items.Strings = (
+        'Combined Map'
+        'Code ROM'
+        'External RAM'
+        'Internal RAM'
+        'Special Func RAM'
+        'EEPROM'
+        'Flash ROM'
+        'Senet'
+        'Reel/Version ROM'
+        'Sprite ROM'
+        'Gfx Ram 1'
+        'Gfx Ram 2'
+        'Character ROM'
+        'EEPROM2'
+        'WSP')
+    end
+    object Panel26: TPanel
+      Left = 0
+      Top = 36
+      Width = 784
+      Height = 140
+      Anchors = [akLeft, akTop, akRight, akBottom]
+      BevelOuter = bvNone
+      TabOrder = 10
+      object ScrollBar1: TScrollBar
+        Left = 767
+        Top = 0
+        Width = 17
+        Height = 140
+        Align = alRight
+        DoubleBuffered = False
+        Kind = sbVertical
+        PageSize = 0
+        ParentDoubleBuffered = False
+        TabOrder = 0
+      end
+      object Data: TPaintBox32
+        Left = 0
+        Top = 0
+        Width = 767
+        Height = 140
+        Align = alClient
+        Options = [pboAutoFocus]
+        TabOrder = 1
+      end
     end
   end
-  object Timer1: TTimer
+  object Panel3: TPanel
+    Left = 0
+    Top = 551
+    Width = 784
+    Height = 36
+    Align = alBottom
+    BevelOuter = bvNone
+    DoubleBuffered = True
+    FullRepaint = False
+    ParentDoubleBuffered = False
+    TabOrder = 3
+    object Stack: TListBox
+      Left = 0
+      Top = 0
+      Width = 784
+      Height = 36
+      Align = alClient
+      BevelInner = bvNone
+      BevelOuter = bvNone
+      Font.Charset = ANSI_CHARSET
+      Font.Color = clWindowText
+      Font.Height = -11
+      Font.Name = 'Fixedsys'
+      Font.Style = []
+      ItemHeight = 15
+      ParentFont = False
+      TabOrder = 0
+    end
+  end
+  object FastStepTimer: TTimer
     Enabled = False
+    Interval = 100
+    OnTimer = FastStepTimerTimer
+    Left = 606
+    Top = 315
+  end
+  object EditMenu: TPopupMenu
+    Left = 652
+    Top = 314
+    object Cop1: TMenuItem
+      Caption = 'Copy'
+    end
+    object Paste1: TMenuItem
+      Caption = 'Paste'
+    end
+    object Delete1: TMenuItem
+      Caption = 'Delete'
+    end
+    object AddWatch1: TMenuItem
+      Caption = 'Add Watch'
+      OnClick = AddWatch1Click
+    end
+    object AddReadBP1: TMenuItem
+      Caption = 'Add Read BP'
+      OnClick = AddReadBP1Click
+    end
+    object AddWriteBP1: TMenuItem
+      Caption = 'Add Write BP'
+      OnClick = AddWriteBP1Click
+    end
+    object AddExecuteBP1: TMenuItem
+      Caption = 'Add Execute BP'
+      OnClick = AddExecuteBP1Click
+    end
+    object DisplayCode: TMenuItem
+      Caption = 'Display Code'
+      OnClick = DisplayCodeClick
+    end
+    object DisplayMemory: TMenuItem
+      Caption = 'Display Memory'
+      OnClick = DisplayMemoryClick
+    end
+  end
+  object OpenDialog1: TOpenDialog
+    Options = [ofReadOnly, ofHideReadOnly, ofPathMustExist, ofFileMustExist, ofEnableSizing]
+    Left = 704
+    Top = 312
+  end
+  object SaveDialog1: TSaveDialog
+    DefaultExt = 'dbg'
+    Left = 712
+    Top = 356
+  end
+  object MainMenu1: TMainMenu
+    Left = 578
+    Top = 364
+    object Watch1: TMenuItem
+      Caption = 'Watches'
+      object CreateWatch: TMenuItem
+        Caption = 'Create'
+        OnClick = CreateWatchClick
+      end
+      object SaveWatch: TMenuItem
+        Caption = 'Save'
+        OnClick = SaveWatchClick
+      end
+      object LoadWatch: TMenuItem
+        Caption = 'Load'
+        OnClick = LoadWatchClick
+      end
+      object DeleteWatch: TMenuItem
+        Caption = 'Delete'
+        OnClick = DeleteWatchClick
+      end
+    end
+    object race1: TMenuItem
+      Caption = 'Trace'
+      object SaveToFile1: TMenuItem
+        Caption = 'Save To File'
+        OnClick = SaveToFile1Click
+      end
+    end
+    object Annotate1: TMenuItem
+      Caption = 'Annotation'
+      object Add: TMenuItem
+        Caption = 'Add at PC'
+        OnClick = AddClick
+      end
+      object LoadAnnotation: TMenuItem
+        Caption = 'Load'
+        OnClick = LoadAnnotationClick
+      end
+      object SaveAnnotation: TMenuItem
+        Caption = 'Save'
+        OnClick = SaveAnnotationClick
+      end
+    end
+    object HexViewer1: TMenuItem
+      Caption = 'Mem Viewer'
+      OnClick = HexViewer1Click
+    end
+    object Breakpoints1: TMenuItem
+      Caption = 'Breakpoints'
+      object Save1: TMenuItem
+        Caption = 'Save'
+        OnClick = Save1Click
+      end
+      object Load1: TMenuItem
+        Caption = 'Load'
+        OnClick = Load1Click
+      end
+      object EnableAll2: TMenuItem
+        Tag = 1
+        Caption = 'Enable All'
+        OnClick = EnableAll2Click
+      end
+      object DisableAll2: TMenuItem
+        Caption = 'Disable All'
+        OnClick = EnableAll2Click
+      end
+      object DeleteAll1: TMenuItem
+        Caption = 'Delete All'
+        OnClick = DeleteAll1Click
+      end
+    end
+  end
+  object CodePopup: TPopupMenu
+    Left = 642
+    Top = 370
+    object AddReadBP: TMenuItem
+      Caption = 'Add Read BP'
+      OnClick = AddReadBPClick
+    end
+    object AddWriteBP: TMenuItem
+      Caption = 'Add Write BP'
+      OnClick = AddWriteBPClick
+    end
+  end
+  object BPMenu: TPopupMenu
+    Left = 698
+    Top = 414
+    object Delete2: TMenuItem
+      Caption = 'Delete BP'
+      OnClick = DeleteBPClick
+    end
+    object DisplayBP1: TMenuItem
+      Caption = 'Goto BP'
+      OnClick = DisplayBP1Click
+    end
+  end
+  object Timer1: TThreadedTimer
     Interval = 100
     OnTimer = Timer1Timer
-    Left = 604
-    Top = 404
-  end
-  object Timer2: TTimer
-    Enabled = False
-    Interval = 100
-    OnTimer = Timer2Timer
-    Left = 574
-    Top = 403
+    Left = 609
+    Top = 468
   end
 end

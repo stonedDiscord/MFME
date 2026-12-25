@@ -93,4 +93,26 @@ void __fastcall TChrEditor::FormClose(TObject *Sender,
   ChrEditor = NULL;    
 }
 //---------------------------------------------------------------------------
-
+//---------------------------------------------------------------------------
+// v20.1 handlers
+//---------------------------------------------------------------------------
+void __fastcall TChrEditor::LoadClick(TObject *Sender)
+{
+  // V20TODO 41d134 (324 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TChrEditor::ResetClick(TObject *Sender)
+{
+  // V20TODO 41d2cc (48 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TChrEditor::ClearAllClick(TObject *Sender)
+{
+  // V20TODO 41d2fc (48 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TChrEditor::SaveClick(TObject *Sender)
+{
+  // V20TODO 41d32c (351 bytes)
+}
+//---------------------------------------------------------------------------

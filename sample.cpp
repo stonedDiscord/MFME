@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include "sample.h"
 #include "diag.h"
-#include "system.h"
+#include "systembase.h"
 #include "mmsystem.h"
 #include "dsound.h"
 

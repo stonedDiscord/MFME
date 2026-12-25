@@ -1,136 +1,43 @@
-//
+//---------------------------------------------------------------------------
 //	mc6800.cpp
 //
+//	MC6800 and HD6303 cores. The opcode bodies descend from MAME's m6800.c.
+//	Addresses in comments refer to MFME v20.1.
+//---------------------------------------------------------------------------
+#include <vcl.h>
+#pragma hdrstop
 
-#include <stdlib.h>
-#include <stdio.h>
-#include "machdep.h"
 #include "mc6800.h"
+//---------------------------------------------------------------------------
 
-#define	pPPC	m6800.ppc
-#define pPC 	m6800.pc
-#define pS		m6800.s
-#define pX		m6800.x
-#define pD		m6800.d
+#define	pPC 	pc
+#define pX		x
 
-#define PC		m6800.pc.w.l
-#define PCD		m6800.pc.d
-#define S		m6800.s.w.l
-#define SD		m6800.s.d
-#define X		m6800.x.w.l
-#define D		m6800.d.w.l
-#define A		m6800.d.b.h
-#define B		m6800.d.b.l
-#define CC		m6800.cc
+#define PC		pc.w.l
+#define S		s.w.l
+#define X		x.w.l
+#define D		d.w.l
+#define A		d.b.h
+#define B		d.b.l
+#define CC		cc
+#define EAD		EA
+#define EA		ea.w.l
 
-#define CT		m6800.counter.w.l
-#define CTH		m6800.counter.w.h
-#define CTD		m6800.counter.d
-#define OC		m6800.output_compare.w.l
-#define OCH		m6800.output_compare.w.h
-#define OCD		m6800.output_compare.d
-#define TOH		m6800.timer_over.w.l
-#define TOD		m6800.timer_over.d
+#define RM(Addr)			read2(Addr)
+#define WM(Addr,Value)		write2(Addr,Value)
+#define RM16(Addr)			read2_word(Addr)
+#define WM16(Addr,p)		write_word(Addr,(p)->w.l)
+#define M_RDOP_ARG(Addr)	read2(Addr)
+#define PCD					PC
 
-static PAIR ea; 		/* effective address */
-#define EAD ea.d
-#define EA	ea.w.l
+#define IMMBYTE(b)	b = read2(PC); PC++
+#define IMMWORD(r)	(r).w.l = read2_word(PC); PC+=2
 
-/* public globals */
-int m6800_ICount=50000;
-
-/* point of next timer event */
-static UINT32 timer_next;
-
-/* DS -- THESE ARE RE-DEFINED IN h TO RAM, ROM or FUNCTIONS IN cpuintrf.c */
-#define RM(Addr)		read(Addr)
-#define WM(Addr,Value)	write(Addr,Value)
-#define M_RDOP(Addr)		read(Addr)
-#define M_RDOP_ARG(Addr)	read(Addr)
-
-/* macros to access memory */
-#define IMMBYTE(b)	b = M_RDOP_ARG(PCD); PC++
-#define IMMWORD(w)	w.d = (M_RDOP_ARG(PCD)<<8) | M_RDOP_ARG((PCD+1)&0xffff); PC+=2
-
-#define PUSHBYTE(b) WM(SD,b); --S
-#define PUSHWORD(w) WM(SD,w.b.l); --S; WM(SD,w.b.h); --S
-#define PULLBYTE(b) S++; b = RM(SD)
-#define PULLWORD(w) S++; w.d = RM(SD)<<8; S++; w.d |= RM(SD)
-
-#define MODIFIED_tcsr {	\
-	m6800.irq2 = (m6800.tcsr&(m6800.tcsr<<3))&(TCSR_ICF|TCSR_OCF|TCSR_TOF); \
-}
-
-#define SET_TIMRE_EVENT {					\
-	timer_next = (OCD < TOD) ? OCD : TOD;	\
-}
-
-/* cleanup high-word of counters */
-#define CLEANUP_conters {						\
-	OCH -= CTH;									\
-	TOH -= CTH;									\
-	CTH = 0;									\
-	SET_TIMRE_EVENT;							\
-}
-
-/* when change freerunningcounter or outputcapture */
-#define MODIFIED_counters {						\
-	OCH = (OC >= CT) ? CTH : CTH+1;				\
-	SET_TIMRE_EVENT;							\
-}
-
-/* take interrupt */
-#define TAKE_ICI ENTER_INTERRUPT(0xfff6)
-#define TAKE_OCI ENTER_INTERRUPT(0xfff4)
-#define TAKE_TOI ENTER_INTERRUPT(0xfff2)
-#define TAKE_SCI ENTER_INTERRUPT(0xfff0)
-#define TAKE_TRAP ENTER_INTERRUPT(0xffee)
-
-/* check IRQ2 (internal irq) */
-#define CHECK_IRQ2 {											\
-	if(m6800.irq2&(TCSR_ICF|TCSR_OCF|TCSR_TOF))					\
-	{															\
-		if(m6800.irq2&TCSR_ICF)									\
-		{														\
-			TAKE_ICI;											\
-			if( m6800.irq_callback )							\
-				(void)(*m6800.irq_callback)(M6800_TIN_LINE);	\
-		}														\
-		else if(m6800.irq2&TCSR_OCF)							\
-		{														\
-			TAKE_OCI;											\
-		}														\
-		else if(m6800.irq2&TCSR_TOF)							\
-		{														\
-			TAKE_TOI;											\
-		}														\
-	}															\
-}
-
-/* operate one instruction for */
-#define ONE_MORE_INSN() {		\
-	UINT8 ireg; 							\
-	pPPC = pPC; 							\
-	ireg=M_RDOP(PCD);						\
-	PC++;									\
-	(*m6800.insn[ireg])();					\
-	INCREMENT_COUNTER(m6800.cycles[ireg]);	\
-}
-
-/* check the IRQ lines for pending interrupts */
-#define CHECK_IRQ_LINES() {										\
-	if( !(CC & 0x10) )											\
-	{															\
-		if( m6800.irq_state[M6800_IRQ_LINE] != M6800_CLEAR_LINE )		\
-		{	/* stanadrd IRQ */									\
-			ENTER_INTERRUPT(0xfff8);		\
-			if( m6800.irq_callback )							\
-				(void)(*m6800.irq_callback)(M6800_IRQ_LINE);	\
-		}														\
-		else													\
-			CHECK_IRQ2;											\
-	}															\
-}
+/* words go on the stack high byte first at the lower address */
+#define PUSHBYTE(b) write2(S,b); --S
+#define PUSHWORD(r) write_word(S-1,(r).w.l); S-=2
+#define PULLBYTE(b) S++; b = read2(S)
+#define PULLWORD(r) (r).w.l = read2_word(S+1); S+=2
 
 /* CC masks                       HI NZVC
 								7654 3210	*/
@@ -156,53 +63,6 @@ static UINT32 timer_next;
 #define SET_V8(a,b,r)	CC|=(((a^b^r^(r>>1))&0x80)>>6)
 #define SET_V16(a,b,r)	CC|=(((a^b^r^(r>>1))&0x8000)>>14)
 
-static const UINT8 flags8i[256]=	 /* increment */
-{
-0x04,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x0a,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08
-};
-static const UINT8 flags8d[256]= /* decrement */
-{
-0x04,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,
-0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x02,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,
-0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08,0x08
-};
-#define SET_FLAGS8I(a)		{CC|=flags8i[(a)&0xff];}
-#define SET_FLAGS8D(a)		{CC|=flags8d[(a)&0xff];}
-
-/* combos */
-#define SET_NZ8(a)			{SET_N8(a);SET_Z(a);}
-#define SET_NZ16(a)			{SET_N16(a);SET_Z(a);}
-#define SET_FLAGS8(a,b,r)	{SET_N8(r);SET_Z8(r);SET_V8(a,b,r);SET_C8(r);}
-#define SET_FLAGS16(a,b,r)	{SET_N16(r);SET_Z16(r);SET_V16(a,b,r);SET_C16(r);}
-
 /* for treating an UINT8 as a signed INT16 */
 #define SIGNED(b) ((INT16)(b&0x80?b|0xff00:b))
 
@@ -227,117 +87,208 @@ static const UINT8 flags8d[256]= /* decrement */
 #define SEI CC|=0x10
 #define CLI CC&=~0x10
 
-/* mnemonicos for the Timer Control and Status Register bits */
-#define TCSR_OLVL 0x01
-#define TCSR_IEDG 0x02
-#define TCSR_ETOI 0x04
-#define TCSR_EOCI 0x08
-#define TCSR_EICI 0x10
-#define TCSR_TOF  0x20
-#define TCSR_OCF  0x40
-#define TCSR_ICF  0x80
-
-#define INCREMENT_COUNTER(amount)	\
-{									\
-	m6800_ICount -= amount;			\
-	CTD += amount;					\
-	if( CTD >= timer_next)			\
-		check_timer_event();		\
-}
-
-#define EAT_CYCLES													\
-{																	\
-	int cycles_to_eat;												\
-																	\
-	cycles_to_eat = timer_next - CTD;								\
-	if( cycles_to_eat > m6800_ICount) cycles_to_eat = m6800_ICount;	\
-	if (cycles_to_eat > 0)											\
-	{																\
-		INCREMENT_COUNTER(cycles_to_eat);							\
-	}																\
-}
-
 /* macros for convenience */
 #define DIRBYTE(b) {DIRECT;b=RM(EAD);}
-#define DIRWORD(w) {DIRECT;w.d=RM16(EAD);}
+#define DIRWORD(r) {DIRECT;(r).w.l=RM16(EAD);}
 #define EXTBYTE(b) {EXTENDED;b=RM(EAD);}
-#define EXTWORD(w) {EXTENDED;w.d=RM16(EAD);}
+#define EXTWORD(r) {EXTENDED;(r).w.l=RM16(EAD);}
 
 #define IDXBYTE(b) {INDEXED;b=RM(EAD);}
-#define IDXWORD(w) {INDEXED;w.d=RM16(EAD);}
+#define IDXWORD(r) {INDEXED;(r).w.l=RM16(EAD);}
 
 /* Macros for branch instructions */
-#define CHANGE_PC()
-#define BRANCH(f) {IMMBYTE(t);if(f){PC+=SIGNED(t);CHANGE_PC();}}
+#define BRANCH(f) {IMMBYTE(t);if(f){PC+=SIGNED(t);}}
 #define NXORV  ((CC&0x08)^((CC&0x02)<<2))
 
-static const UINT8 cycles_6800[] =
-{
-		/* 0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F */
-	/*0*/  0, 2, 0, 0, 0, 0, 2, 2, 4, 4, 2, 2, 2, 2, 2, 2,
-	/*1*/  2, 2, 0, 0, 0, 0, 2, 2, 0, 2, 0, 2, 0, 0, 0, 0,
-	/*2*/  4, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
-	/*3*/  4, 4, 4, 4, 4, 4, 4, 4, 0, 5, 0,10, 0, 0, 9,12,
-	/*4*/  2, 0, 0, 2, 2, 0, 2, 2, 2, 2, 2, 0, 2, 2, 0, 2,
-	/*5*/  2, 0, 0, 2, 2, 0, 2, 2, 2, 2, 2, 0, 2, 2, 0, 2,
-	/*6*/  7, 0, 0, 7, 7, 0, 7, 7, 7, 7, 7, 0, 7, 7, 4, 7,
-	/*7*/  6, 0, 0, 6, 6, 0, 6, 6, 6, 6, 6, 0, 6, 6, 3, 6,
-	/*8*/  2, 2, 2, 0, 2, 2, 2, 0, 2, 2, 2, 2, 3, 8, 3, 0,
-	/*9*/  3, 3, 3, 0, 3, 3, 3, 4, 3, 3, 3, 3, 4, 0, 4, 5,
-	/*A*/  5, 5, 5, 0, 5, 5, 5, 6, 5, 5, 5, 5, 6, 8, 6, 7,
-	/*B*/  4, 4, 4, 0, 4, 4, 4, 5, 4, 4, 4, 4, 5, 9, 5, 6,
-	/*C*/  2, 2, 2, 0, 2, 2, 2, 0, 2, 2, 2, 2, 0, 0, 3, 0,
-	/*D*/  3, 3, 3, 0, 3, 3, 3, 4, 3, 3, 3, 3, 0, 0, 4, 5,
-	/*E*/  5, 5, 5, 0, 5, 5, 5, 6, 5, 5, 5, 5, 0, 0, 6, 7,
-	/*F*/  4, 4, 4, 0, 4, 4, 4, 5, 4, 4, 4, 4, 0, 0, 5, 6
+/* N and Z come from the table the constructor builds (cpu::init_flags) */
+#undef SET_N8
+#define SET_NZ8(a)			{CC=(CC&0xf3)|nz[(UINT8)(a)];}
+#define SET_NZ16(a)			{SET_N16(a);SET_Z(a);}
+#define SET_FLAGS8I(a)		{SET_NZ8(a);if((UINT8)(a)==0x80)SEV;}
+#define SET_FLAGS8D(a)		{SET_NZ8(a);if((UINT8)(a)==0x7f)SEV;}
+#define SET_FLAGS8(a,b,r)	{SET_NZ8(r);SET_V8(a,b,r);SET_C8(r);}
+#define SET_FLAGS16(a,b,r)	{SET_N16(r);SET_Z16(r);SET_V16(a,b,r);SET_C16(r);}
+
+static const Byte cycles_6800[256] = {		// aa27a4
+   0, 2, 0, 0, 0, 0, 2, 2, 4, 4, 2, 2, 2, 2, 2, 2,
+   2, 2, 0, 0, 0, 0, 2, 2, 0, 2, 0, 2, 0, 0, 0, 0,
+   4, 0, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+   4, 4, 4, 4, 4, 4, 4, 4, 0, 5, 0,10, 0, 0, 9,12,
+   2, 0, 0, 2, 2, 0, 2, 2, 2, 2, 2, 0, 2, 2, 0, 2,
+   2, 0, 0, 2, 2, 0, 2, 2, 2, 2, 2, 0, 2, 2, 0, 2,
+   7, 0, 0, 7, 7, 0, 7, 7, 7, 7, 7, 0, 7, 7, 4, 7,
+   6, 0, 0, 6, 6, 0, 6, 6, 6, 6, 6, 0, 6, 6, 3, 6,
+   2, 2, 2, 0, 2, 2, 2, 0, 2, 2, 2, 2, 3, 8, 3, 0,
+   3, 3, 3, 0, 3, 3, 3, 4, 3, 3, 3, 3, 4, 0, 4, 5,
+   5, 5, 5, 0, 5, 5, 5, 6, 5, 5, 5, 5, 6, 8, 6, 7,
+   4, 4, 4, 0, 4, 4, 4, 5, 4, 4, 4, 4, 5, 9, 5, 6,
+   2, 2, 2, 0, 2, 2, 2, 0, 2, 2, 2, 2, 0, 0, 3, 0,
+   3, 3, 3, 0, 3, 3, 3, 4, 3, 3, 3, 3, 0, 0, 4, 5,
+   5, 5, 5, 0, 5, 5, 5, 6, 5, 5, 5, 5, 0, 0, 6, 7,
+   4, 4, 4, 0, 4, 4, 4, 5, 4, 4, 4, 4, 0, 0, 5, 6,
 };
 
-static const UINT8 cycles_6303[] =
-{
-		  /* 0  1  2  3  4  5  6  7  8  9  A  B  C  D  E  F */
-	/*0*/  0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-	/*1*/  1, 1, 0, 0, 0, 0, 1, 1, 2, 2, 4, 1, 0, 0, 0, 0,
-	/*2*/  3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
-	/*3*/  1, 1, 3, 3, 1, 1, 4, 4, 4, 5, 1,10, 5, 7, 9,12,
-	/*4*/  1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 9, 1,
-	/*5*/  1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1,
-	/*6*/  6, 7, 7, 6, 6, 7, 6, 6, 6, 6, 6, 5, 6, 4, 3, 5,
-	/*7*/  6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 4, 6, 4, 3, 5,
-	/*8*/  2, 2, 2, 3, 2, 2, 2, 0, 2, 2, 2, 2, 3, 5, 3, 0,
-	/*9*/  3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 4, 4,
-	/*A*/  4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
-	/*B*/  4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 6, 5, 5,
-	/*C*/  2, 2, 2, 3, 2, 2, 2, 0, 2, 2, 2, 2, 3, 0, 3, 0,
-	/*D*/  3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4,
-	/*E*/  4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
-	/*F*/  4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5
+static const Byte cycles_6303[256] = {		// aa28a4
+   0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+   1, 1, 0, 0, 0, 0, 1, 1, 2, 2, 4, 1, 0, 0, 0, 0,
+   3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
+   1, 1, 3, 3, 1, 1, 4, 4, 4, 5, 1,10, 5, 7, 9,12,
+   1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 9, 1,
+   1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 0, 1,
+   6, 7, 7, 6, 6, 7, 6, 6, 6, 6, 6, 5, 6, 4, 3, 5,
+   6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 4, 6, 4, 3, 5,
+   2, 2, 2, 3, 2, 2, 2, 0, 2, 2, 2, 2, 3, 5, 3, 0,
+   3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 4, 4,
+   4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
+   4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 6, 5, 5,
+   2, 2, 2, 3, 2, 2, 2, 0, 2, 2, 2, 2, 3, 0, 3, 0,
+   3, 3, 3, 4, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4,
+   4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
+   4, 4, 4, 5, 4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5,
 };
 
-/*
+//---------------------------------------------------------------------------
+const mc6800::handler mc6800::insn_6800[256] = {
+  &mc6800::illegal, &mc6800::nop, &mc6800::illegal, &mc6800::illegal,
+  &mc6800::illegal, &mc6800::illegal, &mc6800::tap, &mc6800::tpa,
+  &mc6800::inx, &mc6800::dex, &mc6800::clv, &mc6800::sev,
+  &mc6800::clc, &mc6800::sec, &mc6800::cli, &mc6800::sei,
+  &mc6800::sba, &mc6800::cba, &mc6800::illegal, &mc6800::illegal,
+  &mc6800::illegal, &mc6800::illegal, &mc6800::tab, &mc6800::tba,
+  &mc6800::illegal, &mc6800::daa, &mc6800::illegal, &mc6800::aba,
+  &mc6800::illegal, &mc6800::illegal, &mc6800::illegal, &mc6800::illegal,
+  &mc6800::bra, &mc6800::brn, &mc6800::bhi, &mc6800::bls,
+  &mc6800::bcc, &mc6800::bcs, &mc6800::bne, &mc6800::beq,
+  &mc6800::bvc, &mc6800::bvs, &mc6800::bpl, &mc6800::bmi,
+  &mc6800::bge, &mc6800::blt, &mc6800::bgt, &mc6800::ble,
+  &mc6800::tsx, &mc6800::ins, &mc6800::pula, &mc6800::pulb,
+  &mc6800::des, &mc6800::txs, &mc6800::psha, &mc6800::pshb,
+  &mc6800::illegal, &mc6800::rts, &mc6800::illegal, &mc6800::rti,
+  &mc6800::illegal, &mc6800::illegal, &mc6800::wai, &mc6800::swi,
+  &mc6800::nega, &mc6800::illegal, &mc6800::illegal, &mc6800::coma,
+  &mc6800::lsra, &mc6800::illegal, &mc6800::rora, &mc6800::asra,
+  &mc6800::asla, &mc6800::rola, &mc6800::deca, &mc6800::illegal,
+  &mc6800::inca, &mc6800::tsta, &mc6800::illegal, &mc6800::clra,
+  &mc6800::negb, &mc6800::illegal, &mc6800::illegal, &mc6800::comb,
+  &mc6800::lsrb, &mc6800::illegal, &mc6800::rorb, &mc6800::asrb,
+  &mc6800::aslb, &mc6800::rolb, &mc6800::decb, &mc6800::illegal,
+  &mc6800::incb, &mc6800::tstb, &mc6800::illegal, &mc6800::clrb,
+  &mc6800::neg_ix, &mc6800::illegal, &mc6800::illegal, &mc6800::com_ix,
+  &mc6800::lsr_ix, &mc6800::illegal, &mc6800::ror_ix, &mc6800::asr_ix,
+  &mc6800::asl_ix, &mc6800::rol_ix, &mc6800::dec_ix, &mc6800::illegal,
+  &mc6800::inc_ix, &mc6800::tst_ix, &mc6800::jmp_ix, &mc6800::clr_ix,
+  &mc6800::neg_ex, &mc6800::illegal, &mc6800::illegal, &mc6800::com_ex,
+  &mc6800::lsr_ex, &mc6800::illegal, &mc6800::ror_ex, &mc6800::asr_ex,
+  &mc6800::asl_ex, &mc6800::rol_ex, &mc6800::dec_ex, &mc6800::illegal,
+  &mc6800::inc_ex, &mc6800::tst_ex, &mc6800::jmp_ex, &mc6800::clr_ex,
+  &mc6800::suba_im, &mc6800::cmpa_im, &mc6800::sbca_im, &mc6800::subd_im,
+  &mc6800::anda_im, &mc6800::bita_im, &mc6800::lda_im, &mc6800::sta_im,
+  &mc6800::eora_im, &mc6800::adca_im, &mc6800::ora_im, &mc6800::adda_im,
+  &mc6800::cmpx_im, &mc6800::bsr, &mc6800::lds_im, &mc6800::sts_im,
+  &mc6800::suba_di, &mc6800::cmpa_di, &mc6800::sbca_di, &mc6800::illegal,
+  &mc6800::anda_di, &mc6800::bita_di, &mc6800::lda_di, &mc6800::sta_di,
+  &mc6800::eora_di, &mc6800::adca_di, &mc6800::ora_di, &mc6800::adda_di,
+  &mc6800::cmpx_di, &mc6800::jsr_di, &mc6800::lds_di, &mc6800::sts_di,
+  &mc6800::suba_ix, &mc6800::cmpa_ix, &mc6800::sbca_ix, &mc6800::illegal,
+  &mc6800::anda_ix, &mc6800::bita_ix, &mc6800::lda_ix, &mc6800::sta_ix,
+  &mc6800::eora_ix, &mc6800::adca_ix, &mc6800::ora_ix, &mc6800::adda_ix,
+  &mc6800::cmpx_ix, &mc6800::jsr_ix, &mc6800::lds_ix, &mc6800::sts_ix,
+  &mc6800::suba_ex, &mc6800::cmpa_ex, &mc6800::sbca_ex, &mc6800::illegal,
+  &mc6800::anda_ex, &mc6800::bita_ex, &mc6800::lda_ex, &mc6800::sta_ex,
+  &mc6800::eora_ex, &mc6800::adca_ex, &mc6800::ora_ex, &mc6800::adda_ex,
+  &mc6800::cmpx_ex, &mc6800::jsr_ex, &mc6800::lds_ex, &mc6800::sts_ex,
+  &mc6800::subb_im, &mc6800::cmpb_im, &mc6800::sbcb_im, &mc6800::illegal,
+  &mc6800::andb_im, &mc6800::bitb_im, &mc6800::ldb_im, &mc6800::stb_im,
+  &mc6800::eorb_im, &mc6800::adcb_im, &mc6800::orb_im, &mc6800::addb_im,
+  &mc6800::illegal, &mc6800::illegal, &mc6800::ldx_im, &mc6800::stx_im,
+  &mc6800::subb_di, &mc6800::cmpb_di, &mc6800::sbcb_di, &mc6800::illegal,
+  &mc6800::andb_di, &mc6800::bitb_di, &mc6800::ldb_di, &mc6800::stb_di,
+  &mc6800::eorb_di, &mc6800::adcb_di, &mc6800::orb_di, &mc6800::addb_di,
+  &mc6800::illegal, &mc6800::illegal, &mc6800::ldx_di, &mc6800::stx_di,
+  &mc6800::subb_ix, &mc6800::cmpb_ix, &mc6800::sbcb_ix, &mc6800::illegal,
+  &mc6800::andb_ix, &mc6800::bitb_ix, &mc6800::ldb_ix, &mc6800::stb_ix,
+  &mc6800::eorb_ix, &mc6800::adcb_ix, &mc6800::orb_ix, &mc6800::addb_ix,
+  &mc6800::illegal, &mc6800::illegal, &mc6800::ldx_ix, &mc6800::stx_ix,
+  &mc6800::subb_ex, &mc6800::cmpb_ex, &mc6800::sbcb_ex, &mc6800::illegal,
+  &mc6800::andb_ex, &mc6800::bitb_ex, &mc6800::ldb_ex, &mc6800::stb_ex,
+  &mc6800::eorb_ex, &mc6800::adcb_ex, &mc6800::orb_ex, &mc6800::addb_ex,
+  &mc6800::addx_ex, &mc6800::illegal, &mc6800::ldx_ex, &mc6800::stx_ex,
+};
+		// aa29a4
+//---------------------------------------------------------------------------
+const mc6800::handler mc6800::insn_6303[256] = {
+  &mc6800::illegal, &mc6800::nop, &mc6800::illegal, &mc6800::illegal,
+  &mc6800::lsrd, &mc6800::asld, &mc6800::tap, &mc6800::tpa,
+  &mc6800::inx, &mc6800::dex, &mc6800::clv, &mc6800::sev,
+  &mc6800::clc, &mc6800::sec, &mc6800::cli, &mc6800::sei,
+  &mc6800::sba, &mc6800::cba, &mc6800::illegal, &mc6800::illegal,
+  &mc6800::illegal, &mc6800::illegal, &mc6800::tab, &mc6800::tba,
+  &mc6800::xgdx, &mc6800::daa, &mc6800::illegal, &mc6800::aba,
+  &mc6800::illegal, &mc6800::illegal, &mc6800::illegal, &mc6800::illegal,
+  &mc6800::bra, &mc6800::brn, &mc6800::bhi, &mc6800::bls,
+  &mc6800::bcc, &mc6800::bcs, &mc6800::bne, &mc6800::beq,
+  &mc6800::bvc, &mc6800::bvs, &mc6800::bpl, &mc6800::bmi,
+  &mc6800::bge, &mc6800::blt, &mc6800::bgt, &mc6800::ble,
+  &mc6800::tsx, &mc6800::ins, &mc6800::pula, &mc6800::pulb,
+  &mc6800::des, &mc6800::txs, &mc6800::psha, &mc6800::pshb,
+  &mc6800::pulx, &mc6800::rts, &mc6800::abx, &mc6800::rti,
+  &mc6800::pshx, &mc6800::mul, &mc6800::wai, &mc6800::swi,
+  &mc6800::nega, &mc6800::illegal, &mc6800::illegal, &mc6800::coma,
+  &mc6800::lsra, &mc6800::illegal, &mc6800::rora, &mc6800::asra,
+  &mc6800::asla, &mc6800::rola, &mc6800::deca, &mc6800::illegal,
+  &mc6800::inca, &mc6800::tsta, &mc6800::illegal, &mc6800::clra,
+  &mc6800::negb, &mc6800::illegal, &mc6800::illegal, &mc6800::comb,
+  &mc6800::lsrb, &mc6800::illegal, &mc6800::rorb, &mc6800::asrb,
+  &mc6800::aslb, &mc6800::rolb, &mc6800::decb, &mc6800::illegal,
+  &mc6800::incb, &mc6800::tstb, &mc6800::illegal, &mc6800::clrb,
+  &mc6800::neg_ix, &mc6800::aim_ix, &mc6800::oim_ix, &mc6800::com_ix,
+  &mc6800::lsr_ix, &mc6800::eim_ix, &mc6800::ror_ix, &mc6800::asr_ix,
+  &mc6800::asl_ix, &mc6800::rol_ix, &mc6800::dec_ix, &mc6800::tim_ix,
+  &mc6800::inc_ix, &mc6800::tst_ix, &mc6800::jmp_ix, &mc6800::clr_ix,
+  &mc6800::neg_ex, &mc6800::aim_di, &mc6800::oim_di, &mc6800::com_ex,
+  &mc6800::lsr_ex, &mc6800::eim_di, &mc6800::ror_ex, &mc6800::asr_ex,
+  &mc6800::asl_ex, &mc6800::rol_ex, &mc6800::dec_ex, &mc6800::tim_di,
+  &mc6800::inc_ex, &mc6800::tst_ex, &mc6800::jmp_ex, &mc6800::clr_ex,
+  &mc6800::suba_im, &mc6800::cmpa_im, &mc6800::sbca_im, &mc6800::subd_im,
+  &mc6800::anda_im, &mc6800::bita_im, &mc6800::lda_im, &mc6800::sta_im,
+  &mc6800::eora_im, &mc6800::adca_im, &mc6800::ora_im, &mc6800::adda_im,
+  &mc6800::cpx_im, &mc6800::bsr, &mc6800::lds_im, &mc6800::sts_im,
+  &mc6800::suba_di, &mc6800::cmpa_di, &mc6800::sbca_di, &mc6800::subd_di,
+  &mc6800::anda_di, &mc6800::bita_di, &mc6800::lda_di, &mc6800::sta_di,
+  &mc6800::eora_di, &mc6800::adca_di, &mc6800::ora_di, &mc6800::adda_di,
+  &mc6800::cpx_di, &mc6800::jsr_di, &mc6800::lds_di, &mc6800::sts_di,
+  &mc6800::suba_ix, &mc6800::cmpa_ix, &mc6800::sbca_ix, &mc6800::subd_ix,
+  &mc6800::anda_ix, &mc6800::bita_ix, &mc6800::lda_ix, &mc6800::sta_ix,
+  &mc6800::eora_ix, &mc6800::adca_ix, &mc6800::ora_ix, &mc6800::adda_ix,
+  &mc6800::cpx_ix, &mc6800::jsr_ix, &mc6800::lds_ix, &mc6800::sts_ix,
+  &mc6800::suba_ex, &mc6800::cmpa_ex, &mc6800::sbca_ex, &mc6800::subd_ex,
+  &mc6800::anda_ex, &mc6800::bita_ex, &mc6800::lda_ex, &mc6800::sta_ex,
+  &mc6800::eora_ex, &mc6800::adca_ex, &mc6800::ora_ex, &mc6800::adda_ex,
+  &mc6800::cpx_ex, &mc6800::jsr_ex, &mc6800::lds_ex, &mc6800::sts_ex,
+  &mc6800::subb_im, &mc6800::cmpb_im, &mc6800::sbcb_im, &mc6800::addd_im,
+  &mc6800::andb_im, &mc6800::bitb_im, &mc6800::ldb_im, &mc6800::stb_im,
+  &mc6800::eorb_im, &mc6800::adcb_im, &mc6800::orb_im, &mc6800::addb_im,
+  &mc6800::ldd_im, &mc6800::std_im, &mc6800::ldx_im, &mc6800::stx_im,
+  &mc6800::subb_di, &mc6800::cmpb_di, &mc6800::sbcb_di, &mc6800::addd_di,
+  &mc6800::andb_di, &mc6800::bitb_di, &mc6800::ldb_di, &mc6800::stb_di,
+  &mc6800::eorb_di, &mc6800::adcb_di, &mc6800::orb_di, &mc6800::addb_di,
+  &mc6800::ldd_di, &mc6800::std_di, &mc6800::ldx_di, &mc6800::stx_di,
+  &mc6800::subb_ix, &mc6800::cmpb_ix, &mc6800::sbcb_ix, &mc6800::addd_ix,
+  &mc6800::andb_ix, &mc6800::bitb_ix, &mc6800::ldb_ix, &mc6800::stb_ix,
+  &mc6800::eorb_ix, &mc6800::adcb_ix, &mc6800::orb_ix, &mc6800::addb_ix,
+  &mc6800::ldd_ix, &mc6800::std_ix, &mc6800::ldx_ix, &mc6800::stx_ix,
+  &mc6800::subb_ex, &mc6800::cmpb_ex, &mc6800::sbcb_ex, &mc6800::addd_ex,
+  &mc6800::andb_ex, &mc6800::bitb_ex, &mc6800::ldb_ex, &mc6800::stb_ex,
+  &mc6800::eorb_ex, &mc6800::adcb_ex, &mc6800::orb_ex, &mc6800::addb_ex,
+  &mc6800::ldd_ex, &mc6800::std_ex, &mc6800::ldx_ex, &mc6800::stx_ex,
+};
+		// aa35b0
+//---------------------------------------------------------------------------
 
-HNZVC
-
-? = undefined
-* = affected
-- = unaffected
-0 = cleared
-1 = set
-# = ccr directly affected by instruction
-@ = special - carry set if bit 7 is set
-
-*/
-
-//void illegal( void )
 void mc6800::illegal( void )
 {
 }
-
-/* HD63701 only */
-//void trap( void )
-void mc6800::trap( void )
-{
-	TAKE_TRAP;
-}
+// 545140
 
 /* $00 ILLEGAL */
 
@@ -345,6 +296,7 @@ void mc6800::trap( void )
 void mc6800::nop( void )
 {
 }
+// 545144
 
 /* $02 ILLEGAL */
 
@@ -355,8 +307,9 @@ void mc6800::lsrd (void)
 {
 	UINT16 t;
 	CLR_NZC; t = D; CC|=(t&0x0001);
-	t>>=1; SET_Z16(t); D=t;
+	t>>=1; SET_Z8(t); D=t;		/* v20.1 tests the low byte only */
 }
+// 545148
 
 /* $05 ASLD inherent ?**** */
 void mc6800::asld (void)
@@ -367,20 +320,21 @@ void mc6800::asld (void)
 	CLR_NZVC; SET_FLAGS16(t,t,r);
 	D=r;
 }
+// 545164
 
 /* $06 TAP inherent ##### */
 void mc6800::tap (void)
 {
-	CC=A;
-//	ONE_MORE_INSN();
-	CHECK_IRQ_LINES(); /* HJB 990417 */
+	CC=A&0x3f;
 }
+// 5451bc
 
 /* $07 TPA inherent ----- */
 void mc6800::tpa (void)
 {
 	A=CC;
 }
+// 5451c8
 
 /* $08 INX inherent --*-- */
 void mc6800::inx (void)
@@ -388,6 +342,7 @@ void mc6800::inx (void)
 	++X;
 	CLR_Z; SET_Z16(X);
 }
+// 5451d0
 
 /* $09 DEX inherent --*-- */
 void mc6800::dex (void)
@@ -395,46 +350,49 @@ void mc6800::dex (void)
 	--X;
 	CLR_Z; SET_Z16(X);
 }
+// 5451e4
 
 /* $0a CLV */
 void mc6800::clv (void)
 {
 	CLV;
 }
+// 5451f8
 
 /* $0b SEV */
 void mc6800::sev (void)
 {
 	SEV;
 }
+// 545200
 
 /* $0c CLC */
 void mc6800::clc (void)
 {
 	CLC;
 }
+// 545208
 
 /* $0d SEC */
 void mc6800::sec (void)
 {
 	SEC;
 }
+// 545210
 
 /* $0e CLI */
 void mc6800::cli (void)
 {
 	CLI;
-//	ONE_MORE_INSN();
-	CHECK_IRQ_LINES(); /* HJB 990417 */
 }
+// 545218
 
 /* $0f SEI */
 void mc6800::sei (void)
 {
 	SEI;
-//	ONE_MORE_INSN();
-	CHECK_IRQ_LINES(); /* HJB 990417 */
 }
+// 545220
 
 /* $10 SBA inherent -**** */
 void mc6800::sba (void)
@@ -444,6 +402,7 @@ void mc6800::sba (void)
 	CLR_NZVC; SET_FLAGS8(A,B,t);
 	A=t;
 }
+// 545228
 
 /* $11 CBA inherent -**** */
 void mc6800::cba (void)
@@ -452,18 +411,9 @@ void mc6800::cba (void)
 	t=A-B;
 	CLR_NZVC; SET_FLAGS8(A,B,t);
 }
+// 545284
 
-/* $12 ILLEGAL */
-void mc6800::undoc1 (void)
-{
-	X += RM( S + 1 );
-}
 
-/* $13 ILLEGAL */
-void mc6800::undoc2 (void)
-{
-	X += RM( S + 1 );
-}
 
 
 /* $14 ILLEGAL */
@@ -476,6 +426,7 @@ void mc6800::tab (void)
 	B=A;
 	CLR_NZV; SET_NZ8(B);
 }
+// 5452e0
 
 /* $17 TBA inherent -**0- */
 void mc6800::tba (void)
@@ -483,6 +434,7 @@ void mc6800::tba (void)
 	A=B;
 	CLR_NZV; SET_NZ8(A);
 }
+// 545300
 
 /* $18 XGDX inherent ----- */ /* HD63701YO only */
 void mc6800::xgdx( void )
@@ -491,6 +443,7 @@ void mc6800::xgdx( void )
 	X = D;
 	D=t;
 }
+// 545320
 
 /* $19 DAA inherent (A) -**0* */
 void mc6800::daa( void )
@@ -506,18 +459,10 @@ void mc6800::daa( void )
 	SET_NZ8((UINT8)t); SET_C8(t);
 	A = t;
 }
+// 545334
 
 /* $1a ILLEGAL */
 
-#if (HAS_HD63701)
-/* $1a SLP */ /* HD63701YO only */
-void mc6800::slp (void)
-{
-	/* wait for next IRQ (same as waiting of wai) */
-	wai_state |= HD63701_SLP;
-	EAT_CYCLES;
-}
-#endif
 
 /* $1b ABA inherent ***** */
 void mc6800::aba (void)
@@ -527,6 +472,7 @@ void mc6800::aba (void)
 	CLR_HNZVC; SET_FLAGS8(A,B,t); SET_H(A,B,t);
 	A=t;
 }
+// 5453c0
 
 /* $1c ILLEGAL */
 
@@ -540,10 +486,9 @@ void mc6800::aba (void)
 void mc6800::bra( void )
 {
 	UINT8 t;
-	IMMBYTE(t);PC+=SIGNED(t);CHANGE_PC();
-	/* speed up busy loops */
-	if (t==0xfe) EAT_CYCLES;
+	IMMBYTE(t);PC+=SIGNED(t);
 }
+// 54542c
 
 /* $21 BRN relative ----- */
 void mc6800::brn( void )
@@ -551,6 +496,7 @@ void mc6800::brn( void )
 	UINT8 t;
 	IMMBYTE(t);
 }
+// 545458
 
 /* $22 BHI relative ----- */
 void mc6800::bhi( void )
@@ -558,6 +504,7 @@ void mc6800::bhi( void )
 	UINT8 t;
 	BRANCH(!(CC&0x05));
 }
+// 54546c
 
 /* $23 BLS relative ----- */
 void mc6800::bls( void )
@@ -565,6 +512,7 @@ void mc6800::bls( void )
 	UINT8 t;
 	BRANCH(CC&0x05);
 }
+// 5454a0
 
 /* $24 BCC relative ----- */
 void mc6800::bcc( void )
@@ -572,6 +520,7 @@ void mc6800::bcc( void )
 	UINT8 t;
 	BRANCH(!(CC&0x01));
 }
+// 5454d4
 
 /* $25 BCS relative ----- */
 void mc6800::bcs( void )
@@ -579,6 +528,7 @@ void mc6800::bcs( void )
 	UINT8 t;
 	BRANCH(CC&0x01);
 }
+// 545508
 
 /* $26 BNE relative ----- */
 void mc6800::bne( void )
@@ -586,6 +536,7 @@ void mc6800::bne( void )
 	UINT8 t;
 	BRANCH(!(CC&0x04));
 }
+// 54553c
 
 /* $27 BEQ relative ----- */
 void mc6800::beq( void )
@@ -593,6 +544,7 @@ void mc6800::beq( void )
 	UINT8 t;
 	BRANCH(CC&0x04);
 }
+// 545570
 
 /* $28 BVC relative ----- */
 void mc6800::bvc( void )
@@ -600,6 +552,7 @@ void mc6800::bvc( void )
 	UINT8 t;
 	BRANCH(!(CC&0x02));
 }
+// 5455a4
 
 /* $29 BVS relative ----- */
 void mc6800::bvs( void )
@@ -607,6 +560,7 @@ void mc6800::bvs( void )
 	UINT8 t;
 	BRANCH(CC&0x02);
 }
+// 5455d8
 
 /* $2a BPL relative ----- */
 void mc6800::bpl( void )
@@ -614,6 +568,7 @@ void mc6800::bpl( void )
 	UINT8 t;
 	BRANCH(!(CC&0x08));
 }
+// 54560c
 
 /* $2b BMI relative ----- */
 void mc6800::bmi( void )
@@ -621,6 +576,7 @@ void mc6800::bmi( void )
 	UINT8 t;
 	BRANCH(CC&0x08);
 }
+// 545640
 
 /* $2c BGE relative ----- */
 void mc6800::bge( void )
@@ -628,6 +584,7 @@ void mc6800::bge( void )
 	UINT8 t;
 	BRANCH(!NXORV);
 }
+// 545674
 
 /* $2d BLT relative ----- */
 void mc6800::blt( void )
@@ -635,6 +592,7 @@ void mc6800::blt( void )
 	UINT8 t;
 	BRANCH(NXORV);
 }
+// 5456b4
 
 /* $2e BGT relative ----- */
 void mc6800::bgt( void )
@@ -642,6 +600,7 @@ void mc6800::bgt( void )
 	UINT8 t;
 	BRANCH(!(NXORV||CC&0x04));
 }
+// 5456f4
 
 /* $2f BLE relative ----- */
 void mc6800::ble( void )
@@ -649,73 +608,85 @@ void mc6800::ble( void )
 	UINT8 t;
 	BRANCH(NXORV||CC&0x04);
 }
+// 54573c
 
 /* $30 TSX inherent ----- */
 void mc6800::tsx (void)
 {
 	X = ( S + 1 );
 }
+// 545784
 
 /* $31 INS inherent ----- */
 void mc6800::ins (void)
 {
 	++S;
 }
+// 545790
 
 /* $32 PULA inherent ----- */
 void mc6800::pula (void)
 {
-	PULLBYTE(m6800.d.b.h);
+	PULLBYTE(d.b.h);
 }
+// 545798
 
 /* $33 PULB inherent ----- */
 void mc6800::pulb (void)
 {
-	PULLBYTE(m6800.d.b.l);
+	PULLBYTE(d.b.l);
 }
+// 5457b0
 
 /* $34 DES inherent ----- */
 void mc6800::des (void)
 {
 	--S;
 }
+// 5457c8
 
 /* $35 TXS inherent ----- */
 void mc6800::txs (void)
 {
 	S = ( X - 1 );
 }
+// 5457d0
 
 /* $36 PSHA inherent ----- */
 void mc6800::psha (void)
 {
-	PUSHBYTE(m6800.d.b.h);
+	PUSHBYTE(d.b.h);
 }
+// 5457e0
 
 /* $37 PSHB inherent ----- */
 void mc6800::pshb (void)
 {
-	PUSHBYTE(m6800.d.b.l);
+	PUSHBYTE(d.b.l);
 }
+// 5457f4
 
 /* $38 PULX inherent ----- */
 void mc6800::pulx (void)
 {
 	PULLWORD(pX);
 }
+// 545808
 
 /* $39 RTS inherent ----- */
 void mc6800::rts( void )
 {
 	PULLWORD(pPC);
-	CHANGE_PC();
+
 }
+// 545824
 
 /* $3a ABX inherent ----- */
 void mc6800::abx( void )
 {
 	X += B;
 }
+// 545840
 
 /* $3b RTI inherent ##### */
 void mc6800::rti( void )
@@ -725,15 +696,16 @@ void mc6800::rti( void )
 	PULLBYTE(A);
 	PULLWORD(pX);
 	PULLWORD(pPC);
-	CHANGE_PC();
-	CHECK_IRQ_LINES(); /* HJB 990417 */
+
 }
+// 54584c
 
 /* $3c PSHX inherent ----- */
 void mc6800::pshx (void)
 {
 	PUSHWORD(pX);
 }
+// 5458b4
 
 /* $3d MUL inherent --*-@ */
 void mc6800::mul( void )
@@ -743,23 +715,21 @@ void mc6800::mul( void )
 	CLR_C; if(t&0x80) SEC;
 	D=t;
 }
+// 5458d8
 
 /* $3e WAI inherent ----- */
 void mc6800::wai( void )
 {
-	/*
-	 * WAI stacks the entire machine state on the
-	 * hardware stack, then waits for an interrupt.
-	 */
-	m6800.wai_state |= M6808_WAI;
+	/* stacks the machine state, then stays on this instruction until an interrupt */
+	wai_state |= M6800_WAI;
 	PUSHWORD(pPC);
 	PUSHWORD(pX);
 	PUSHBYTE(A);
 	PUSHBYTE(B);
 	PUSHBYTE(CC);
-	CHECK_IRQ_LINES();
-	if (m6800.wai_state & M6808_WAI) EAT_CYCLES;
+	PC--;
 }
+// 5458f8
 
 /* $3f SWI absolute indirect ----- */
 void mc6800::swi( void )
@@ -771,8 +741,9 @@ void mc6800::swi( void )
     PUSHBYTE(CC);
     SEI;
 	PCD = RM16(0xfffa);
-	CHANGE_PC();
+
 }
+// 545978
 
 /* $40 NEGA inherent ?**** */
 void mc6800::nega( void )
@@ -782,6 +753,7 @@ void mc6800::nega( void )
 	CLR_NZVC; SET_FLAGS8(0,A,r);
 	A=r;
 }
+// 545a00
 
 /* $41 ILLEGAL */
 
@@ -793,6 +765,7 @@ void mc6800::coma( void )
 	A = ~A;
 	CLR_NZV; SET_NZ8(A); SEC;
 }
+// 545a54
 
 /* $44 LSRA inherent -0*-* */
 void mc6800::lsra( void )
@@ -800,6 +773,7 @@ void mc6800::lsra( void )
 	CLR_NZC; CC|=(A&0x01);
 	A>>=1; SET_Z8(A);
 }
+// 545a78
 
 /* $45 ILLEGAL */
 
@@ -812,6 +786,7 @@ void mc6800::rora( void )
 	r |= A>>1; SET_NZ8(r);
 	A=r;
 }
+// 545a94
 
 /* $47 ASRA inherent ?**-* */
 void mc6800::asra( void )
@@ -820,6 +795,7 @@ void mc6800::asra( void )
 	A>>=1; A|=((A&0x40)<<1);
 	SET_NZ8(A);
 }
+// 545ad0
 
 /* $48 ASLA inherent ?**** */
 void mc6800::asla( void )
@@ -829,6 +805,7 @@ void mc6800::asla( void )
 	CLR_NZVC; SET_FLAGS8(A,A,r);
 	A=r;
 }
+// 545b04
 
 /* $49 ROLA inherent -**** */
 void mc6800::rola( void )
@@ -838,6 +815,7 @@ void mc6800::rola( void )
 	CLR_NZVC; SET_FLAGS8(t,t,r);
 	A=r;
 }
+// 545b5c
 
 /* $4a DECA inherent -***- */
 void mc6800::deca( void )
@@ -845,6 +823,7 @@ void mc6800::deca( void )
 	--A;
 	CLR_NZV; SET_FLAGS8D(A);
 }
+// 545bbc
 
 /* $4b ILLEGAL */
 
@@ -854,12 +833,14 @@ void mc6800::inca( void )
 	++A;
 	CLR_NZV; SET_FLAGS8I(A);
 }
+// 545be8
 
 /* $4d TSTA inherent -**0- */
 void mc6800::tsta( void )
 {
 	CLR_NZVC; SET_NZ8(A);
 }
+// 545c18
 
 /* $4e ILLEGAL */
 
@@ -869,6 +850,7 @@ void mc6800::clra( void )
 	A=0;
 	CLR_NZVC; SEZ;
 }
+// 545c34
 
 /* $50 NEGB inherent ?**** */
 void mc6800::negb( void )
@@ -878,6 +860,7 @@ void mc6800::negb( void )
 	CLR_NZVC; SET_FLAGS8(0,B,r);
 	B=r;
 }
+// 545c44
 
 /* $51 ILLEGAL */
 
@@ -889,6 +872,7 @@ void mc6800::comb( void )
 	B = ~B;
 	CLR_NZV; SET_NZ8(B); SEC;
 }
+// 545c98
 
 /* $54 LSRB inherent -0*-* */
 void mc6800::lsrb( void )
@@ -896,6 +880,7 @@ void mc6800::lsrb( void )
 	CLR_NZC; CC|=(B&0x01);
 	B>>=1; SET_Z8(B);
 }
+// 545cbc
 
 /* $55 ILLEGAL */
 
@@ -908,6 +893,7 @@ void mc6800::rorb( void )
 	r |= B>>1; SET_NZ8(r);
 	B=r;
 }
+// 545cd8
 
 /* $57 ASRB inherent ?**-* */
 void mc6800::asrb( void )
@@ -916,6 +902,7 @@ void mc6800::asrb( void )
 	B>>=1; B|=((B&0x40)<<1);
 	SET_NZ8(B);
 }
+// 545d14
 
 /* $58 ASLB inherent ?**** */
 void mc6800::aslb( void )
@@ -925,6 +912,7 @@ void mc6800::aslb( void )
 	CLR_NZVC; SET_FLAGS8(B,B,r);
 	B=r;
 }
+// 545d48
 
 /* $59 ROLB inherent -**** */
 void mc6800::rolb( void )
@@ -934,6 +922,7 @@ void mc6800::rolb( void )
 	CLR_NZVC; SET_FLAGS8(t,t,r);
 	B=r;
 }
+// 545da0
 
 /* $5a DECB inherent -***- */
 void mc6800::decb( void )
@@ -941,6 +930,7 @@ void mc6800::decb( void )
 	--B;
 	CLR_NZV; SET_FLAGS8D(B);
 }
+// 545e00
 
 /* $5b ILLEGAL */
 
@@ -950,12 +940,14 @@ void mc6800::incb( void )
 	++B;
 	CLR_NZV; SET_FLAGS8I(B);
 }
+// 545e2c
 
 /* $5d TSTB inherent -**0- */
 void mc6800::tstb( void )
 {
 	CLR_NZVC; SET_NZ8(B);
 }
+// 545e5c
 
 /* $5e ILLEGAL */
 
@@ -965,6 +957,7 @@ void mc6800::clrb( void )
 	B=0;
 	CLR_NZVC; SEZ;
 }
+// 545e78
 
 /* $60 NEG indexed ?**** */
 void mc6800::neg_ix( void )
@@ -974,6 +967,7 @@ void mc6800::neg_ix( void )
 	CLR_NZVC; SET_FLAGS8(0,t,r);
 	WM(EAD,r);
 }
+// 545e88
 
 /* $61 AIM --**0- */ /* HD63701YO only */
 void mc6800::aim_ix( void )
@@ -985,6 +979,7 @@ void mc6800::aim_ix( void )
 	CLR_NZV; SET_NZ8(r);
 	WM(EAD,r);
 }
+// 545f10
 
 /* $62 OIM --**0- */ /* HD63701YO only */
 void mc6800::oim_ix( void )
@@ -996,6 +991,7 @@ void mc6800::oim_ix( void )
 	CLR_NZV; SET_NZ8(r);
 	WM(EAD,r);
 }
+// 545f7c
 
 /* $63 COM indexed -**01 */
 void mc6800::com_ix( void )
@@ -1005,6 +1001,7 @@ void mc6800::com_ix( void )
 	CLR_NZV; SET_NZ8(t); SEC;
 	WM(EAD,t);
 }
+// 545fe8
 
 /* $64 LSR indexed -0*-* */
 void mc6800::lsr_ix( void )
@@ -1014,6 +1011,7 @@ void mc6800::lsr_ix( void )
 	t>>=1; SET_Z8(t);
 	WM(EAD,t);
 }
+// 546044
 
 /* $65 EIM --**0- */ /* HD63701YO only */
 void mc6800::eim_ix( void )
@@ -1025,6 +1023,7 @@ void mc6800::eim_ix( void )
 	CLR_NZV; SET_NZ8(r);
 	WM(EAD,r);
 }
+// 546098
 
 /* $66 ROR indexed -**-* */
 void mc6800::ror_ix( void )
@@ -1035,6 +1034,7 @@ void mc6800::ror_ix( void )
 	r |= t>>1; SET_NZ8(r);
 	WM(EAD,r);
 }
+// 546104
 
 /* $67 ASR indexed ?**-* */
 void mc6800::asr_ix( void )
@@ -1045,6 +1045,7 @@ void mc6800::asr_ix( void )
 	SET_NZ8(t);
 	WM(EAD,t);
 }
+// 546174
 
 /* $68 ASL indexed ?**** */
 void mc6800::asl_ix( void )
@@ -1054,6 +1055,7 @@ void mc6800::asl_ix( void )
 	CLR_NZVC; SET_FLAGS8(t,t,r);
 	WM(EAD,r);
 }
+// 5461dc
 
 /* $69 ROL indexed -**** */
 void mc6800::rol_ix( void )
@@ -1063,6 +1065,7 @@ void mc6800::rol_ix( void )
 	CLR_NZVC; SET_FLAGS8(t,t,r);
 	WM(EAD,r);
 }
+// 546268
 
 /* $6a DEC indexed -***- */
 void mc6800::dec_ix( void )
@@ -1072,6 +1075,7 @@ void mc6800::dec_ix( void )
 	CLR_NZV; SET_FLAGS8D(t);
 	WM(EAD,t);
 }
+// 546300
 
 /* $6b TIM --**0- */ /* HD63701YO only */
 void mc6800::tim_ix( void )
@@ -1082,6 +1086,7 @@ void mc6800::tim_ix( void )
 	r &= t;
 	CLR_NZV; SET_NZ8(r);
 }
+// 546360
 
 /* $6c INC indexed -***- */
 void mc6800::inc_ix( void )
@@ -1091,6 +1096,7 @@ void mc6800::inc_ix( void )
 	CLR_NZV; SET_FLAGS8I(t);
 	WM(EAD,t);
 }
+// 5463c0
 
 /* $6d TST indexed -**0- */
 void mc6800::tst_ix( void )
@@ -1098,12 +1104,14 @@ void mc6800::tst_ix( void )
 	UINT8 t;
 	IDXBYTE(t); CLR_NZVC; SET_NZ8(t);
 }
+// 546424
 
 /* $6e JMP indexed ----- */
 void mc6800::jmp_ix( void )
 {
-	INDEXED; PC=EA; CHANGE_PC();
+	INDEXED; PC=EA;
 }
+// 54646c
 
 /* $6f CLR indexed -0100 */
 void mc6800::clr_ix( void )
@@ -1111,6 +1119,7 @@ void mc6800::clr_ix( void )
 	INDEXED; WM(EAD,0);
 	CLR_NZVC; SEZ;
 }
+// 546498
 
 /* $70 NEG extended ?**** */
 void mc6800::neg_ex( void )
@@ -1120,6 +1129,7 @@ void mc6800::neg_ex( void )
 	CLR_NZVC; SET_FLAGS8(0,t,r);
 	WM(EAD,r);
 }
+// 5464d4
 
 /* $71 AIM --**0- */ /* HD63701YO only */
 void mc6800::aim_di( void )
@@ -1131,6 +1141,7 @@ void mc6800::aim_di( void )
 	CLR_NZV; SET_NZ8(r);
 	WM(EAD,r);
 }
+// 546558
 
 /* $72 OIM --**0- */ /* HD63701YO only */
 void mc6800::oim_di( void )
@@ -1142,6 +1153,7 @@ void mc6800::oim_di( void )
 	CLR_NZV; SET_NZ8(r);
 	WM(EAD,r);
 }
+// 5465c0
 
 /* $73 COM extended -**01 */
 void mc6800::com_ex( void )
@@ -1151,6 +1163,7 @@ void mc6800::com_ex( void )
 	CLR_NZV; SET_NZ8(t); SEC;
 	WM(EAD,t);
 }
+// 546628
 
 /* $74 LSR extended -0*-* */
 void mc6800::lsr_ex( void )
@@ -1163,6 +1176,7 @@ void mc6800::lsr_ex( void )
 	SET_Z8(t);
 	WM(EAD,t);
 }
+// 546678
 
 /* $75 EIM --**0- */ /* HD63701YO only */
 void mc6800::eim_di( void )
@@ -1174,6 +1188,7 @@ void mc6800::eim_di( void )
 	CLR_NZV; SET_NZ8(r);
 	WM(EAD,r);
 }
+// 5466c0
 
 /* $76 ROR extended -**-* */
 void mc6800::ror_ex( void )
@@ -1184,6 +1199,7 @@ void mc6800::ror_ex( void )
 	r |= t>>1; SET_NZ8(r);
 	WM(EAD,r);
 }
+// 546728
 
 /* $77 ASR extended ?**-* */
 void mc6800::asr_ex( void )
@@ -1194,6 +1210,7 @@ void mc6800::asr_ex( void )
 	SET_NZ8(t);
 	WM(EAD,t);
 }
+// 546790
 
 /* $78 ASL extended ?**** */
 void mc6800::asl_ex( void )
@@ -1203,6 +1220,7 @@ void mc6800::asl_ex( void )
 	CLR_NZVC; SET_FLAGS8(t,t,r);
 	WM(EAD,r);
 }
+// 5467ec
 
 /* $79 ROL extended -**** */
 void mc6800::rol_ex( void )
@@ -1212,6 +1230,7 @@ void mc6800::rol_ex( void )
 	CLR_NZVC; SET_FLAGS8(t,t,r);
 	WM(EAD,r);
 }
+// 546870
 
 /* $7a DEC extended -***- */
 void mc6800::dec_ex( void )
@@ -1221,6 +1240,7 @@ void mc6800::dec_ex( void )
 	CLR_NZV; SET_FLAGS8D(t);
 	WM(EAD,t);
 }
+// 546900
 
 /* $7b TIM --**0- */ /* HD63701YO only */
 void mc6800::tim_di( void )
@@ -1231,6 +1251,7 @@ void mc6800::tim_di( void )
 	r &= t;
 	CLR_NZV; SET_NZ8(r);
 }
+// 546954
 
 /* $7c INC extended -***- */
 void mc6800::inc_ex( void )
@@ -1240,6 +1261,7 @@ void mc6800::inc_ex( void )
 	CLR_NZV; SET_FLAGS8I(t);
 	WM(EAD,t);
 }
+// 5469b0
 
 /* $7d TST extended -**0- */
 void mc6800::tst_ex( void )
@@ -1247,12 +1269,14 @@ void mc6800::tst_ex( void )
 	UINT8 t;
 	EXTBYTE(t); CLR_NZVC; SET_NZ8(t);
 }
+// 546a08
 
 /* $7e JMP extended ----- */
 void mc6800::jmp_ex( void )
 {
-	EXTENDED; PC=EA; CHANGE_PC(); /* TS 971002 */
+	EXTENDED; PC=EA;
 }
+// 546a48
 
 /* $7f CLR extended -0100 */
 void mc6800::clr_ex( void )
@@ -1262,6 +1286,7 @@ void mc6800::clr_ex( void )
     WM(EAD,0);
 	CLR_NZVC; SEZ;
 }
+// 546a6c
 
 /* $80 SUBA immediate ?**** */
 void mc6800::suba_im( void )
@@ -1271,6 +1296,7 @@ void mc6800::suba_im( void )
 	CLR_NZVC; SET_FLAGS8(A,t,r);
 	A = r;
 }
+// 546aa8
 
 /* $81 CMPA immediate ?**** */
 void mc6800::cmpa_im( void )
@@ -1279,6 +1305,7 @@ void mc6800::cmpa_im( void )
 	IMMBYTE(t); r = A-t;
 	CLR_NZVC; SET_FLAGS8(A,t,r);
 }
+// 546b18
 
 /* $82 SBCA immediate ?**** */
 void mc6800::sbca_im( void )
@@ -1288,19 +1315,21 @@ void mc6800::sbca_im( void )
 	CLR_NZVC; SET_FLAGS8(A,t,r);
 	A = r;
 }
+// 546b84
 
 /* $83 SUBD immediate -**** */
 void mc6800::subd_im( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	IMMWORD(b);
-	d = D;
-	r = d - b.d;
+	dst = D;
+	r = dst - b.w.l;
 	CLR_NZVC;
-	SET_FLAGS16(d,b.d,r);
+	SET_FLAGS16(dst,b.w.l,r);
 	D = r;
 }
+// 546c00
 
 /* $84 ANDA immediate -**0- */
 void mc6800::anda_im( void )
@@ -1309,6 +1338,7 @@ void mc6800::anda_im( void )
 	IMMBYTE(t); A &= t;
 	CLR_NZV; SET_NZ8(A);
 }
+// 546c6c
 
 /* $85 BITA immediate -**0- */
 void mc6800::bita_im( void )
@@ -1317,6 +1347,7 @@ void mc6800::bita_im( void )
 	IMMBYTE(t); r = A&t;
 	CLR_NZV; SET_NZ8(r);
 }
+// 546c9c
 
 /* $86 LDA immediate -**0- */
 void mc6800::lda_im( void )
@@ -1324,6 +1355,7 @@ void mc6800::lda_im( void )
 	IMMBYTE(A);
 	CLR_NZV; SET_NZ8(A);
 }
+// 546ccc
 
 /* is this a legal instruction? */
 /* $87 STA immediate -**0- */
@@ -1332,6 +1364,7 @@ void mc6800::sta_im( void )
 	CLR_NZV; SET_NZ8(A);
 	IMM8; WM(EAD,A);
 }
+// 546cfc
 
 /* $88 EORA immediate -**0- */
 void mc6800::eora_im( void )
@@ -1340,6 +1373,7 @@ void mc6800::eora_im( void )
 	IMMBYTE(t); A ^= t;
 	CLR_NZV; SET_NZ8(A);
 }
+// 546d2c
 
 /* $89 ADCA immediate ***** */
 void mc6800::adca_im( void )
@@ -1349,6 +1383,7 @@ void mc6800::adca_im( void )
 	CLR_HNZVC; SET_FLAGS8(A,t,r); SET_H(A,t,r);
 	A = r;
 }
+// 546d5c
 
 /* $8a ORA immediate -**0- */
 void mc6800::ora_im( void )
@@ -1357,6 +1392,7 @@ void mc6800::ora_im( void )
 	IMMBYTE(t); A |= t;
 	CLR_NZV; SET_NZ8(A);
 }
+// 546de8
 
 /* $8b ADDA immediate ***** */
 void mc6800::adda_im( void )
@@ -1366,29 +1402,32 @@ void mc6800::adda_im( void )
 	CLR_HNZVC; SET_FLAGS8(A,t,r); SET_H(A,t,r);
 	A = r;
 }
+// 546e18
 
 /* $8c CMPX immediate -***- */
 void mc6800::cmpx_im( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	IMMWORD(b);
-	d = X;
-	r = d - b.d;
+	dst = X;
+	r = dst - b.w.l;
 	CLR_NZV;
-	SET_NZ16(r); SET_V16(d,b.d,r);
+	SET_NZ16(r); SET_V16(dst,b.w.l,r);
 }
+// 546e98
 
 /* $8c CPX immediate -**** (6803) */
 void mc6800::cpx_im( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	IMMWORD(b);
-	d = X;
-	r = d - b.d;
-	CLR_NZVC; SET_FLAGS16(d,b.d,r);
+	dst = X;
+	r = dst - b.w.l;
+	CLR_NZVC; SET_FLAGS16(dst,b.w.l,r);
 }
+// 546ee8
 
 
 /* $8d BSR ----- */
@@ -1398,16 +1437,18 @@ void mc6800::bsr( void )
 	IMMBYTE(t);
 	PUSHWORD(pPC);
 	PC += SIGNED(t);
-	CHANGE_PC();	 /* TS 971002 */
+
 }
+// 546f48
 
 /* $8e LDS immediate -**0- */
 void mc6800::lds_im( void )
 {
-	IMMWORD(m6800.s);
+	IMMWORD(s);
 	CLR_NZV;
 	SET_NZ16(S);
 }
+// 546f94
 
 /* $8f STS immediate -**0- */
 void mc6800::sts_im( void )
@@ -1415,8 +1456,9 @@ void mc6800::sts_im( void )
 	CLR_NZV;
 	SET_NZ16(S);
 	IMM16;
-	WM16(EAD,&m6800.s);
+	WM16(EAD,&s);
 }
+// 546fcc
 
 /* $90 SUBA direct ?**** */
 void mc6800::suba_di( void )
@@ -1426,6 +1468,7 @@ void mc6800::suba_di( void )
 	CLR_NZVC; SET_FLAGS8(A,t,r);
 	A = r;
 }
+// 547008
 
 /* $91 CMPA direct ?**** */
 void mc6800::cmpa_di( void )
@@ -1434,6 +1477,7 @@ void mc6800::cmpa_di( void )
 	DIRBYTE(t); r = A-t;
 	CLR_NZVC; SET_FLAGS8(A,t,r);
 }
+// 54708c
 
 /* $92 SBCA direct ?**** */
 void mc6800::sbca_di( void )
@@ -1443,19 +1487,21 @@ void mc6800::sbca_di( void )
 	CLR_NZVC; SET_FLAGS8(A,t,r);
 	A = r;
 }
+// 54710c
 
 /* $93 SUBD direct -**** */
 void mc6800::subd_di( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	DIRWORD(b);
-	d = D;
-	r = d - b.d;
+	dst = D;
+	r = dst - b.w.l;
 	CLR_NZVC;
-	SET_FLAGS16(d,b.d,r);
+	SET_FLAGS16(dst,b.w.l,r);
 	D=r;
 }
+// 54719c
 
 /* $94 ANDA direct -**0- */
 void mc6800::anda_di( void )
@@ -1464,6 +1510,7 @@ void mc6800::anda_di( void )
 	DIRBYTE(t); A &= t;
 	CLR_NZV; SET_NZ8(A);
 }
+// 54721c
 
 /* $95 BITA direct -**0- */
 void mc6800::bita_di( void )
@@ -1472,6 +1519,7 @@ void mc6800::bita_di( void )
 	DIRBYTE(t); r = A&t;
 	CLR_NZV; SET_NZ8(r);
 }
+// 547264
 
 /* $96 LDA direct -**0- */
 void mc6800::lda_di( void )
@@ -1479,6 +1527,7 @@ void mc6800::lda_di( void )
 	DIRBYTE(A);
 	CLR_NZV; SET_NZ8(A);
 }
+// 5472ac
 
 /* $97 STA direct -**0- */
 void mc6800::sta_di( void )
@@ -1486,6 +1535,7 @@ void mc6800::sta_di( void )
 	CLR_NZV; SET_NZ8(A);
 	DIRECT; WM(EAD,A);
 }
+// 5472f4
 
 /* $98 EORA direct -**0- */
 void mc6800::eora_di( void )
@@ -1494,6 +1544,7 @@ void mc6800::eora_di( void )
 	DIRBYTE(t); A ^= t;
 	CLR_NZV; SET_NZ8(A);
 }
+// 54733c
 
 /* $99 ADCA direct ***** */
 void mc6800::adca_di( void )
@@ -1503,6 +1554,7 @@ void mc6800::adca_di( void )
 	CLR_HNZVC; SET_FLAGS8(A,t,r); SET_H(A,t,r);
 	A = r;
 }
+// 547384
 
 /* $9a ORA direct -**0- */
 void mc6800::ora_di( void )
@@ -1511,6 +1563,7 @@ void mc6800::ora_di( void )
 	DIRBYTE(t); A |= t;
 	CLR_NZV; SET_NZ8(A);
 }
+// 547424
 
 /* $9b ADDA direct ***** */
 void mc6800::adda_di( void )
@@ -1520,29 +1573,32 @@ void mc6800::adda_di( void )
 	CLR_HNZVC; SET_FLAGS8(A,t,r); SET_H(A,t,r);
 	A = r;
 }
+// 54746c
 
 /* $9c CMPX direct -***- */
 void mc6800::cmpx_di( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	DIRWORD(b);
-	d = X;
-	r = d - b.d;
+	dst = X;
+	r = dst - b.w.l;
 	CLR_NZV;
-	SET_NZ16(r); SET_V16(d,b.d,r);
+	SET_NZ16(r); SET_V16(dst,b.w.l,r);
 }
+// 547500
 
 /* $9c CPX direct -**** (6803) */
 void mc6800::cpx_di( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	DIRWORD(b);
-	d = X;
-	r = d - b.d;
-	CLR_NZVC; SET_FLAGS16(d,b.d,r);
+	dst = X;
+	r = dst - b.w.l;
+	CLR_NZVC; SET_FLAGS16(dst,b.w.l,r);
 }
+// 547568
 
 /* $9d JSR direct ----- */
 void mc6800::jsr_di( void )
@@ -1550,16 +1606,18 @@ void mc6800::jsr_di( void )
 	DIRECT;
 	PUSHWORD(pPC);
     PC = EA;
-	CHANGE_PC();
+
 }
+// 5475dc
 
 /* $9e LDS direct -**0- */
 void mc6800::lds_di( void )
 {
-	DIRWORD(m6800.s);
+	DIRWORD(s);
 	CLR_NZV;
 	SET_NZ16(S);
 }
+// 54761c
 
 /* $9f STS direct -**0- */
 void mc6800::sts_di( void )
@@ -1567,8 +1625,9 @@ void mc6800::sts_di( void )
 	CLR_NZV;
 	SET_NZ16(S);
 	DIRECT;
-	WM16(EAD,&m6800.s);
+	WM16(EAD,&s);
 }
+// 54766c
 
 /* $a0 SUBA indexed ?**** */
 void mc6800::suba_ix( void )
@@ -1578,6 +1637,7 @@ void mc6800::suba_ix( void )
 	CLR_NZVC; SET_FLAGS8(A,t,r);
 	A = r;
 }
+// 5476bc
 
 /* $a1 CMPA indexed ?**** */
 void mc6800::cmpa_ix( void )
@@ -1586,6 +1646,7 @@ void mc6800::cmpa_ix( void )
 	IDXBYTE(t); r = A-t;
 	CLR_NZVC; SET_FLAGS8(A,t,r);
 }
+// 547744
 
 /* $a2 SBCA indexed ?**** */
 void mc6800::sbca_ix( void )
@@ -1595,19 +1656,21 @@ void mc6800::sbca_ix( void )
 	CLR_NZVC; SET_FLAGS8(A,t,r);
 	A = r;
 }
+// 5477c8
 
 /* $a3 SUBD indexed -**** */
 void mc6800::subd_ix( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	IDXWORD(b);
-	d = D;
-	r = d - b.d;
+	dst = D;
+	r = dst - b.w.l;
 	CLR_NZVC;
-	SET_FLAGS16(d,b.d,r);
+	SET_FLAGS16(dst,b.w.l,r);
 	D = r;
 }
+// 54785c
 
 /* $a4 ANDA indexed -**0- */
 void mc6800::anda_ix( void )
@@ -1616,6 +1679,7 @@ void mc6800::anda_ix( void )
 	IDXBYTE(t); A &= t;
 	CLR_NZV; SET_NZ8(A);
 }
+// 5478e0
 
 /* $a5 BITA indexed -**0- */
 void mc6800::bita_ix( void )
@@ -1624,6 +1688,7 @@ void mc6800::bita_ix( void )
 	IDXBYTE(t); r = A&t;
 	CLR_NZV; SET_NZ8(r);
 }
+// 54792c
 
 /* $a6 LDA indexed -**0- */
 void mc6800::lda_ix( void )
@@ -1631,6 +1696,7 @@ void mc6800::lda_ix( void )
 	IDXBYTE(A);
 	CLR_NZV; SET_NZ8(A);
 }
+// 547978
 
 /* $a7 STA indexed -**0- */
 void mc6800::sta_ix( void )
@@ -1638,6 +1704,7 @@ void mc6800::sta_ix( void )
 	CLR_NZV; SET_NZ8(A);
 	INDEXED; WM(EAD,A);
 }
+// 5479c4
 
 /* $a8 EORA indexed -**0- */
 void mc6800::eora_ix( void )
@@ -1646,6 +1713,7 @@ void mc6800::eora_ix( void )
 	IDXBYTE(t); A ^= t;
 	CLR_NZV; SET_NZ8(A);
 }
+// 547a10
 
 /* $a9 ADCA indexed ***** */
 void mc6800::adca_ix( void )
@@ -1655,6 +1723,7 @@ void mc6800::adca_ix( void )
 	CLR_HNZVC; SET_FLAGS8(A,t,r); SET_H(A,t,r);
 	A = r;
 }
+// 547a5c
 
 /* $aa ORA indexed -**0- */
 void mc6800::ora_ix( void )
@@ -1663,6 +1732,7 @@ void mc6800::ora_ix( void )
 	IDXBYTE(t); A |= t;
 	CLR_NZV; SET_NZ8(A);
 }
+// 547b00
 
 /* $ab ADDA indexed ***** */
 void mc6800::adda_ix( void )
@@ -1672,29 +1742,32 @@ void mc6800::adda_ix( void )
 	CLR_HNZVC; SET_FLAGS8(A,t,r); SET_H(A,t,r);
 	A = r;
 }
+// 547b4c
 
 /* $ac CMPX indexed -***- */
 void mc6800::cmpx_ix( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	IDXWORD(b);
-	d = X;
-	r = d - b.d;
+	dst = X;
+	r = dst - b.w.l;
 	CLR_NZV;
-	SET_NZ16(r); SET_V16(d,b.d,r);
+	SET_NZ16(r); SET_V16(dst,b.w.l,r);
 }
+// 547be4
 
 /* $ac CPX indexed -**** (6803)*/
 void mc6800::cpx_ix( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	IDXWORD(b);
-	d = X;
-	r = d - b.d;
-	CLR_NZVC; SET_FLAGS16(d,b.d,r);
+	dst = X;
+	r = dst - b.w.l;
+	CLR_NZVC; SET_FLAGS16(dst,b.w.l,r);
 }
+// 547c50
 
 /* $ad JSR indexed ----- */
 void mc6800::jsr_ix( void )
@@ -1702,16 +1775,18 @@ void mc6800::jsr_ix( void )
 	INDEXED;
 	PUSHWORD(pPC);
     PC = EA;
-	CHANGE_PC();
+
 }
+// 547cc8
 
 /* $ae LDS indexed -**0- */
 void mc6800::lds_ix( void )
 {
-	IDXWORD(m6800.s);
+	IDXWORD(s);
 	CLR_NZV;
 	SET_NZ16(S);
 }
+// 547d0c
 
 /* $af STS indexed -**0- */
 void mc6800::sts_ix( void )
@@ -1719,8 +1794,9 @@ void mc6800::sts_ix( void )
 	CLR_NZV;
 	SET_NZ16(S);
 	INDEXED;
-	WM16(EAD,&m6800.s);
+	WM16(EAD,&s);
 }
+// 547d60
 
 /* $b0 SUBA extended ?**** */
 void mc6800::suba_ex( void )
@@ -1730,6 +1806,7 @@ void mc6800::suba_ex( void )
 	CLR_NZVC; SET_FLAGS8(A,t,r);
 	A = r;
 }
+// 547db4
 
 /* $b1 CMPA extended ?**** */
 void mc6800::cmpa_ex( void )
@@ -1738,6 +1815,7 @@ void mc6800::cmpa_ex( void )
 	EXTBYTE(t); r = A-t;
 	CLR_NZVC; SET_FLAGS8(A,t,r);
 }
+// 547e34
 
 /* $b2 SBCA extended ?**** */
 void mc6800::sbca_ex( void )
@@ -1747,19 +1825,21 @@ void mc6800::sbca_ex( void )
 	CLR_NZVC; SET_FLAGS8(A,t,r);
 	A = r;
 }
+// 547eb0
 
 /* $b3 SUBD extended -**** */
 void mc6800::subd_ex( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	EXTWORD(b);
-	d = D;
-	r = d - b.d;
+	dst = D;
+	r = dst - b.w.l;
 	CLR_NZVC;
-	SET_FLAGS16(d,b.d,r);
+	SET_FLAGS16(dst,b.w.l,r);
 	D=r;
 }
+// 547f3c
 
 /* $b4 ANDA extended -**0- */
 void mc6800::anda_ex( void )
@@ -1768,6 +1848,7 @@ void mc6800::anda_ex( void )
 	EXTBYTE(t); A &= t;
 	CLR_NZV; SET_NZ8(A);
 }
+// 547fb4
 
 /* $b5 BITA extended -**0- */
 void mc6800::bita_ex( void )
@@ -1776,6 +1857,7 @@ void mc6800::bita_ex( void )
 	EXTBYTE(t); r = A&t;
 	CLR_NZV; SET_NZ8(r);
 }
+// 547ff4
 
 /* $b6 LDA extended -**0- */
 void mc6800::lda_ex( void )
@@ -1783,6 +1865,7 @@ void mc6800::lda_ex( void )
 	EXTBYTE(A);
 	CLR_NZV; SET_NZ8(A);
 }
+// 548034
 
 /* $b7 STA extended -**0- */
 void mc6800::sta_ex( void )
@@ -1790,6 +1873,7 @@ void mc6800::sta_ex( void )
 	CLR_NZV; SET_NZ8(A);
 	EXTENDED; WM(EAD,A);
 }
+// 548074
 
 /* $b8 EORA extended -**0- */
 void mc6800::eora_ex( void )
@@ -1798,6 +1882,7 @@ void mc6800::eora_ex( void )
 	EXTBYTE(t); A ^= t;
 	CLR_NZV; SET_NZ8(A);
 }
+// 5480b4
 
 /* $b9 ADCA extended ***** */
 void mc6800::adca_ex( void )
@@ -1807,6 +1892,7 @@ void mc6800::adca_ex( void )
 	CLR_HNZVC; SET_FLAGS8(A,t,r); SET_H(A,t,r);
 	A = r;
 }
+// 5480f4
 
 /* $ba ORA extended -**0- */
 void mc6800::ora_ex( void )
@@ -1815,6 +1901,7 @@ void mc6800::ora_ex( void )
 	EXTBYTE(t); A |= t;
 	CLR_NZV; SET_NZ8(A);
 }
+// 548190
 
 /* $bb ADDA extended ***** */
 void mc6800::adda_ex( void )
@@ -1824,29 +1911,32 @@ void mc6800::adda_ex( void )
 	CLR_HNZVC; SET_FLAGS8(A,t,r); SET_H(A,t,r);
 	A = r;
 }
+// 5481d0
 
 /* $bc CMPX extended -***- */
 void mc6800::cmpx_ex( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	EXTWORD(b);
-	d = X;
-	r = d - b.d;
+	dst = X;
+	r = dst - b.w.l;
 	CLR_NZV;
-	SET_NZ16(r); SET_V16(d,b.d,r);
+	SET_NZ16(r); SET_V16(dst,b.w.l,r);
 }
+// 548260
 
 /* $bc CPX extended -**** (6803) */
 void mc6800::cpx_ex( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	EXTWORD(b);
-	d = X;
-	r = d - b.d;
-	CLR_NZVC; SET_FLAGS16(d,b.d,r);
+	dst = X;
+	r = dst - b.w.l;
+	CLR_NZVC; SET_FLAGS16(dst,b.w.l,r);
 }
+// 5482c0
 
 /* $bd JSR extended ----- */
 void mc6800::jsr_ex( void )
@@ -1854,16 +1944,18 @@ void mc6800::jsr_ex( void )
 	EXTENDED;
 	PUSHWORD(pPC);
     PC = EA;
-	CHANGE_PC();
+
 }
+// 548330
 
 /* $be LDS extended -**0- */
 void mc6800::lds_ex( void )
 {
-	EXTWORD(m6800.s);
+	EXTWORD(s);
 	CLR_NZV;
 	SET_NZ16(S);
 }
+// 548370
 
 /* $bf STS extended -**0- */
 void mc6800::sts_ex( void )
@@ -1871,8 +1963,9 @@ void mc6800::sts_ex( void )
 	CLR_NZV;
 	SET_NZ16(S);
 	EXTENDED;
-	WM16(EAD,&m6800.s);
+	WM16(EAD,&s);
 }
+// 5483b8
 
 /* $c0 SUBB immediate ?**** */
 void mc6800::subb_im( void )
@@ -1882,6 +1975,7 @@ void mc6800::subb_im( void )
 	CLR_NZVC; SET_FLAGS8(B,t,r);
 	B = r;
 }
+// 548400
 
 /* $c1 CMPB immediate ?**** */
 void mc6800::cmpb_im( void )
@@ -1890,6 +1984,7 @@ void mc6800::cmpb_im( void )
 	IMMBYTE(t); r = B-t;
 	CLR_NZVC; SET_FLAGS8(B,t,r);
 }
+// 548470
 
 /* $c2 SBCB immediate ?**** */
 void mc6800::sbcb_im( void )
@@ -1899,19 +1994,21 @@ void mc6800::sbcb_im( void )
 	CLR_NZVC; SET_FLAGS8(B,t,r);
 	B = r;
 }
+// 5484dc
 
 /* $c3 ADDD immediate -**** */
 void mc6800::addd_im( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	IMMWORD(b);
-	d = D;
-	r = d + b.d;
+	dst = D;
+	r = dst + b.w.l;
 	CLR_NZVC;
-	SET_FLAGS16(d,b.d,r);
+	SET_FLAGS16(dst,b.w.l,r);
 	D = r;
 }
+// 548558
 
 /* $c4 ANDB immediate -**0- */
 void mc6800::andb_im( void )
@@ -1920,6 +2017,7 @@ void mc6800::andb_im( void )
 	IMMBYTE(t); B &= t;
 	CLR_NZV; SET_NZ8(B);
 }
+// 5485c0
 
 /* $c5 BITB immediate -**0- */
 void mc6800::bitb_im( void )
@@ -1928,6 +2026,7 @@ void mc6800::bitb_im( void )
 	IMMBYTE(t); r = B&t;
 	CLR_NZV; SET_NZ8(r);
 }
+// 5485f0
 
 /* $c6 LDB immediate -**0- */
 void mc6800::ldb_im( void )
@@ -1935,6 +2034,7 @@ void mc6800::ldb_im( void )
 	IMMBYTE(B);
 	CLR_NZV; SET_NZ8(B);
 }
+// 548620
 
 /* is this a legal instruction? */
 /* $c7 STB immediate -**0- */
@@ -1943,6 +2043,7 @@ void mc6800::stb_im( void )
 	CLR_NZV; SET_NZ8(B);
 	IMM8; WM(EAD,B);
 }
+// 548650
 
 /* $c8 EORB immediate -**0- */
 void mc6800::eorb_im( void )
@@ -1951,6 +2052,7 @@ void mc6800::eorb_im( void )
 	IMMBYTE(t); B ^= t;
 	CLR_NZV; SET_NZ8(B);
 }
+// 548680
 
 /* $c9 ADCB immediate ***** */
 void mc6800::adcb_im( void )
@@ -1960,6 +2062,7 @@ void mc6800::adcb_im( void )
 	CLR_HNZVC; SET_FLAGS8(B,t,r); SET_H(B,t,r);
 	B = r;
 }
+// 5486b0
 
 /* $ca ORB immediate -**0- */
 void mc6800::orb_im( void )
@@ -1968,6 +2071,7 @@ void mc6800::orb_im( void )
 	IMMBYTE(t); B |= t;
 	CLR_NZV; SET_NZ8(B);
 }
+// 54873c
 
 /* $cb ADDB immediate ***** */
 void mc6800::addb_im( void )
@@ -1977,14 +2081,16 @@ void mc6800::addb_im( void )
 	CLR_HNZVC; SET_FLAGS8(B,t,r); SET_H(B,t,r);
 	B = r;
 }
+// 54876c
 
 /* $CC LDD immediate -**0- */
 void mc6800::ldd_im( void )
 {
-	IMMWORD(m6800.d);
+	IMMWORD(d);
 	CLR_NZV;
 	SET_NZ16(D);
 }
+// 5487ec
 
 /* is this a legal instruction? */
 /* $cd STD immediate -**0- */
@@ -1993,16 +2099,18 @@ void mc6800::std_im( void )
 	IMM16;
 	CLR_NZV;
 	SET_NZ16(D);
-	WM16(EAD,&m6800.d);
+	WM16(EAD,&d);
 }
+// 548824
 
 /* $ce LDX immediate -**0- */
 void mc6800::ldx_im( void )
 {
-	IMMWORD(m6800.x);
+	IMMWORD(x);
 	CLR_NZV;
 	SET_NZ16(X);
 }
+// 548860
 
 /* $cf STX immediate -**0- */
 void mc6800::stx_im( void )
@@ -2010,8 +2118,9 @@ void mc6800::stx_im( void )
 	CLR_NZV;
 	SET_NZ16(X);
 	IMM16;
-	WM16(EAD,&m6800.x);
+	WM16(EAD,&x);
 }
+// 548898
 
 /* $d0 SUBB direct ?**** */
 void mc6800::subb_di( void )
@@ -2021,6 +2130,7 @@ void mc6800::subb_di( void )
 	CLR_NZVC; SET_FLAGS8(B,t,r);
 	B = r;
 }
+// 5488d4
 
 /* $d1 CMPB direct ?**** */
 void mc6800::cmpb_di( void )
@@ -2029,6 +2139,7 @@ void mc6800::cmpb_di( void )
 	DIRBYTE(t); r = B-t;
 	CLR_NZVC; SET_FLAGS8(B,t,r);
 }
+// 548958
 
 /* $d2 SBCB direct ?**** */
 void mc6800::sbcb_di( void )
@@ -2038,19 +2149,21 @@ void mc6800::sbcb_di( void )
 	CLR_NZVC; SET_FLAGS8(B,t,r);
 	B = r;
 }
+// 5489d8
 
 /* $d3 ADDD direct -**** */
 void mc6800::addd_di( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	DIRWORD(b);
-	d = D;
-	r = d + b.d;
+	dst = D;
+	r = dst + b.w.l;
 	CLR_NZVC;
-	SET_FLAGS16(d,b.d,r);
+	SET_FLAGS16(dst,b.w.l,r);
 	D = r;
 }
+// 548a68
 
 /* $d4 ANDB direct -**0- */
 void mc6800::andb_di( void )
@@ -2059,6 +2172,7 @@ void mc6800::andb_di( void )
 	DIRBYTE(t); B &= t;
 	CLR_NZV; SET_NZ8(B);
 }
+// 548ae8
 
 /* $d5 BITB direct -**0- */
 void mc6800::bitb_di( void )
@@ -2067,6 +2181,7 @@ void mc6800::bitb_di( void )
 	DIRBYTE(t); r = B&t;
 	CLR_NZV; SET_NZ8(r);
 }
+// 548b30
 
 /* $d6 LDB direct -**0- */
 void mc6800::ldb_di( void )
@@ -2074,6 +2189,7 @@ void mc6800::ldb_di( void )
 	DIRBYTE(B);
 	CLR_NZV; SET_NZ8(B);
 }
+// 548b78
 
 /* $d7 STB direct -**0- */
 void mc6800::stb_di( void )
@@ -2081,6 +2197,7 @@ void mc6800::stb_di( void )
 	CLR_NZV; SET_NZ8(B);
 	DIRECT; WM(EAD,B);
 }
+// 548bc0
 
 /* $d8 EORB direct -**0- */
 void mc6800::eorb_di( void )
@@ -2089,6 +2206,7 @@ void mc6800::eorb_di( void )
 	DIRBYTE(t); B ^= t;
 	CLR_NZV; SET_NZ8(B);
 }
+// 548c08
 
 /* $d9 ADCB direct ***** */
 void mc6800::adcb_di( void )
@@ -2098,6 +2216,7 @@ void mc6800::adcb_di( void )
 	CLR_HNZVC; SET_FLAGS8(B,t,r); SET_H(B,t,r);
 	B = r;
 }
+// 548c50
 
 /* $da ORB direct -**0- */
 void mc6800::orb_di( void )
@@ -2106,6 +2225,7 @@ void mc6800::orb_di( void )
 	DIRBYTE(t); B |= t;
 	CLR_NZV; SET_NZ8(B);
 }
+// 548cf0
 
 /* $db ADDB direct ***** */
 void mc6800::addb_di( void )
@@ -2115,14 +2235,16 @@ void mc6800::addb_di( void )
 	CLR_HNZVC; SET_FLAGS8(B,t,r); SET_H(B,t,r);
 	B = r;
 }
+// 548d38
 
 /* $dc LDD direct -**0- */
 void mc6800::ldd_di( void )
 {
-	DIRWORD(m6800.d);
+	DIRWORD(d);
 	CLR_NZV;
 	SET_NZ16(D);
 }
+// 548dcc
 
 /* $dd STD direct -**0- */
 void mc6800::std_di( void )
@@ -2130,16 +2252,18 @@ void mc6800::std_di( void )
 	DIRECT;
 	CLR_NZV;
 	SET_NZ16(D);
-	WM16(EAD,&m6800.d);
+	WM16(EAD,&d);
 }
+// 548e1c
 
 /* $de LDX direct -**0- */
 void mc6800::ldx_di( void )
 {
-	DIRWORD(m6800.x);
+	DIRWORD(x);
 	CLR_NZV;
 	SET_NZ16(X);
 }
+// 548e68
 
 /* $dF STX direct -**0- */
 void mc6800::stx_di( void )
@@ -2147,8 +2271,9 @@ void mc6800::stx_di( void )
 	CLR_NZV;
 	SET_NZ16(X);
 	DIRECT;
-	WM16(EAD,&m6800.x);
+	WM16(EAD,&x);
 }
+// 548eb8
 
 /* $e0 SUBB indexed ?**** */
 void mc6800::subb_ix( void )
@@ -2158,6 +2283,7 @@ void mc6800::subb_ix( void )
 	CLR_NZVC; SET_FLAGS8(B,t,r);
 	B = r;
 }
+// 548f08
 
 /* $e1 CMPB indexed ?**** */
 void mc6800::cmpb_ix( void )
@@ -2166,6 +2292,7 @@ void mc6800::cmpb_ix( void )
 	IDXBYTE(t); r = B-t;
 	CLR_NZVC; SET_FLAGS8(B,t,r);
 }
+// 548f90
 
 /* $e2 SBCB indexed ?**** */
 void mc6800::sbcb_ix( void )
@@ -2175,19 +2302,21 @@ void mc6800::sbcb_ix( void )
 	CLR_NZVC; SET_FLAGS8(B,t,r);
 	B = r;
 }
+// 549014
 
 /* $e3 ADDD indexed -**** */
 void mc6800::addd_ix( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	IDXWORD(b);
-	d = D;
-	r = d + b.d;
+	dst = D;
+	r = dst + b.w.l;
 	CLR_NZVC;
-	SET_FLAGS16(d,b.d,r);
+	SET_FLAGS16(dst,b.w.l,r);
 	D = r;
 }
+// 5490a8
 
 /* $e4 ANDB indexed -**0- */
 void mc6800::andb_ix( void )
@@ -2196,6 +2325,7 @@ void mc6800::andb_ix( void )
 	IDXBYTE(t); B &= t;
 	CLR_NZV; SET_NZ8(B);
 }
+// 54912c
 
 /* $e5 BITB indexed -**0- */
 void mc6800::bitb_ix( void )
@@ -2204,6 +2334,7 @@ void mc6800::bitb_ix( void )
 	IDXBYTE(t); r = B&t;
 	CLR_NZV; SET_NZ8(r);
 }
+// 549178
 
 /* $e6 LDB indexed -**0- */
 void mc6800::ldb_ix( void )
@@ -2211,6 +2342,7 @@ void mc6800::ldb_ix( void )
 	IDXBYTE(B);
 	CLR_NZV; SET_NZ8(B);
 }
+// 5491c4
 
 /* $e7 STB indexed -**0- */
 void mc6800::stb_ix( void )
@@ -2218,6 +2350,7 @@ void mc6800::stb_ix( void )
 	CLR_NZV; SET_NZ8(B);
 	INDEXED; WM(EAD,B);
 }
+// 549210
 
 /* $e8 EORB indexed -**0- */
 void mc6800::eorb_ix( void )
@@ -2226,6 +2359,7 @@ void mc6800::eorb_ix( void )
 	IDXBYTE(t); B ^= t;
 	CLR_NZV; SET_NZ8(B);
 }
+// 54925c
 
 /* $e9 ADCB indexed ***** */
 void mc6800::adcb_ix( void )
@@ -2235,6 +2369,7 @@ void mc6800::adcb_ix( void )
 	CLR_HNZVC; SET_FLAGS8(B,t,r); SET_H(B,t,r);
 	B = r;
 }
+// 5492a8
 
 /* $ea ORB indexed -**0- */
 void mc6800::orb_ix( void )
@@ -2243,6 +2378,7 @@ void mc6800::orb_ix( void )
 	IDXBYTE(t); B |= t;
 	CLR_NZV; SET_NZ8(B);
 }
+// 54934c
 
 /* $eb ADDB indexed ***** */
 void mc6800::addb_ix( void )
@@ -2252,14 +2388,16 @@ void mc6800::addb_ix( void )
 	CLR_HNZVC; SET_FLAGS8(B,t,r); SET_H(B,t,r);
 	B = r;
 }
+// 549398
 
 /* $ec LDD indexed -**0- */
 void mc6800::ldd_ix( void )
 {
-	IDXWORD(m6800.d);
+	IDXWORD(d);
 	CLR_NZV;
 	SET_NZ16(D);
 }
+// 549430
 
 /* $ed STD indexed -**0- */
 void mc6800::std_ix( void )
@@ -2267,16 +2405,18 @@ void mc6800::std_ix( void )
 	INDEXED;
 	CLR_NZV;
 	SET_NZ16(D);
-	WM16(EAD,&m6800.d);
+	WM16(EAD,&d);
 }
+// 549484
 
 /* $ee LDX indexed -**0- */
 void mc6800::ldx_ix( void )
 {
-	IDXWORD(m6800.x);
+	IDXWORD(x);
 	CLR_NZV;
 	SET_NZ16(X);
 }
+// 5494d4
 
 /* $ef STX indexed -**0- */
 void mc6800::stx_ix( void )
@@ -2284,8 +2424,9 @@ void mc6800::stx_ix( void )
 	CLR_NZV;
 	SET_NZ16(X);
 	INDEXED;
-	WM16(EAD,&m6800.x);
+	WM16(EAD,&x);
 }
+// 549528
 
 /* $f0 SUBB extended ?**** */
 void mc6800::subb_ex( void )
@@ -2295,6 +2436,7 @@ void mc6800::subb_ex( void )
 	CLR_NZVC; SET_FLAGS8(B,t,r);
 	B = r;
 }
+// 54957c
 
 /* $f1 CMPB extended ?**** */
 void mc6800::cmpb_ex( void )
@@ -2303,6 +2445,7 @@ void mc6800::cmpb_ex( void )
 	EXTBYTE(t); r = B-t;
 	CLR_NZVC; SET_FLAGS8(B,t,r);
 }
+// 5495fc
 
 /* $f2 SBCB extended ?**** */
 void mc6800::sbcb_ex( void )
@@ -2312,19 +2455,21 @@ void mc6800::sbcb_ex( void )
 	CLR_NZVC; SET_FLAGS8(B,t,r);
 	B = r;
 }
+// 549678
 
 /* $f3 ADDD extended -**** */
 void mc6800::addd_ex( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	EXTWORD(b);
-	d = D;
-	r = d + b.d;
+	dst = D;
+	r = dst + b.w.l;
 	CLR_NZVC;
-	SET_FLAGS16(d,b.d,r);
+	SET_FLAGS16(dst,b.w.l,r);
 	D = r;
 }
+// 549704
 
 /* $f4 ANDB extended -**0- */
 void mc6800::andb_ex( void )
@@ -2335,6 +2480,7 @@ void mc6800::andb_ex( void )
 	CLR_NZV;
 	SET_NZ8(B);
 }
+// 54977c
 
 /* $f5 BITB extended -**0- */
 void mc6800::bitb_ex( void )
@@ -2345,6 +2491,7 @@ void mc6800::bitb_ex( void )
 	CLR_NZV;
 	SET_NZ8(r);
 }
+// 5497bc
 
 /* $f6 LDB extended -**0- */
 void mc6800::ldb_ex( void )
@@ -2353,6 +2500,7 @@ void mc6800::ldb_ex( void )
 	CLR_NZV;
 	SET_NZ8(B);
 }
+// 5497fc
 
 /* $f7 STB extended -**0- */
 void mc6800::stb_ex( void )
@@ -2360,6 +2508,7 @@ void mc6800::stb_ex( void )
 	CLR_NZV; SET_NZ8(B);
 	EXTENDED; WM(EAD,B);
 }
+// 54983c
 
 /* $f8 EORB extended -**0- */
 void mc6800::eorb_ex( void )
@@ -2368,6 +2517,7 @@ void mc6800::eorb_ex( void )
 	EXTBYTE(t); B ^= t;
 	CLR_NZV; SET_NZ8(B);
 }
+// 54987c
 
 /* $f9 ADCB extended ***** */
 void mc6800::adcb_ex( void )
@@ -2377,6 +2527,7 @@ void mc6800::adcb_ex( void )
 	CLR_HNZVC; SET_FLAGS8(B,t,r); SET_H(B,t,r);
 	B = r;
 }
+// 5498bc
 
 /* $fa ORB extended -**0- */
 void mc6800::orb_ex( void )
@@ -2385,6 +2536,7 @@ void mc6800::orb_ex( void )
 	EXTBYTE(t); B |= t;
 	CLR_NZV; SET_NZ8(B);
 }
+// 549958
 
 /* $fb ADDB extended ***** */
 void mc6800::addb_ex( void )
@@ -2394,27 +2546,30 @@ void mc6800::addb_ex( void )
 	CLR_HNZVC; SET_FLAGS8(B,t,r); SET_H(B,t,r);
 	B = r;
 }
+// 549998
 
 /* $fc LDD extended -**0- */
 void mc6800::ldd_ex( void )
 {
-	EXTWORD(m6800.d);
+	EXTWORD(d);
 	CLR_NZV;
 	SET_NZ16(D);
 }
+// 549a28
 
 /* $fc ADDX extended -****    NSC8105 only.  Flags are a guess */
 void mc6800::addx_ex( void )
 {
-	UINT32 r,d;
+	UINT32 r,dst;
 	PAIR b;
 	EXTWORD(b);
-	d = X;
-	r = d + b.d;
+	dst = X;
+	r = dst + b.w.l;
 	CLR_NZVC;
-	SET_FLAGS16(d,b.d,r);
+	SET_FLAGS16(dst,b.w.l,r);
 	X = r;
 }
+// 549a70
 
 /* $fd STD extended -**0- */
 void mc6800::std_ex( void )
@@ -2422,16 +2577,18 @@ void mc6800::std_ex( void )
 	EXTENDED;
 	CLR_NZV;
 	SET_NZ16(D);
-	WM16(EAD,&m6800.d);
+	WM16(EAD,&d);
 }
+// 549ae8
 
 /* $fe LDX extended -**0- */
 void mc6800::ldx_ex( void )
 {
-	EXTWORD(m6800.x);
+	EXTWORD(x);
 	CLR_NZV;
 	SET_NZ16(X);
 }
+// 549b30
 
 /* $ff STX extended -**0- */
 void mc6800::stx_ex( void )
@@ -2439,919 +2596,302 @@ void mc6800::stx_ex( void )
 	CLR_NZV;
 	SET_NZ16(X);
 	EXTENDED;
-	WM16(EAD,&m6800.x);
+	WM16(EAD,&x);
 }
+// 549b78
 
-//
-// End of Opcodes
-// Now on to utility functions
-//
 
-UINT32 mc6800::RM16( UINT32 Addr )
+//---------------------------------------------------------------------------
+__fastcall mc6800::mc6800(void)
 {
-	UINT32 result = RM(Addr) << 8;
-	return result | RM((Addr+1)&0xffff);
+  type = M6800_TYPE_6800;
+  insn = insn_6800;
+  init_flags(4, 8, 0, 0, 0);
+  cc |= 0xc0;
 }
+// 549d48
+//---------------------------------------------------------------------------
 
-void mc6800::WM16( UINT32 Addr, PAIR *p )
+void __fastcall mc6800::ENTER_INTERRUPT(int vector)
 {
-	WM( Addr, p->b.h );
-	WM( (Addr+1)&0xffff, p->b.l );
+  if ( wai_state & 3 ) {
+    // WAI has already stacked the registers
+    if ( wai_state & M6800_WAI )
+      extra_cycles += 4;
+    wai_state &= 0xfc;
+  } else {
+    PUSHWORD(pPC);
+    PUSHWORD(pX);
+    PUSHBYTE(A);
+    PUSHBYTE(B);
+    PUSHBYTE(CC);
+    extra_cycles = 12;
+  }
+  SEI;
+  PC = read2_word(vector);
 }
+// 549bc0
+//---------------------------------------------------------------------------
 
-/* IRQ enter */
-void mc6800::ENTER_INTERRUPT(UINT16 irq_vector)
+void __fastcall mc6800::reset(void)
 {
-	if( m6800.wai_state & (M6800_WAI|M6800_SLP) )
-	{
-		if( m6800.wai_state & M6800_WAI )
-			m6800.extra_cycles += 4;
-		m6800.wai_state &= ~(M6800_WAI|M6800_SLP);
-	}
-	else
-	{
-		PUSHWORD(pPC);
-		PUSHWORD(pX);
-		PUSHBYTE(A);
-		PUSHBYTE(B);
-		PUSHBYTE(CC);
-		m6800.extra_cycles += 12;
-	}
-	SEI;
-	PCD = RM16( irq_vector );
-	CHANGE_PC();
+  SEI;
+  PC = read2_word(0xfffe);
+  wai_state = 0;
+  nmi_state = 0;
+  irq_state[0] = 0;
+  irq_state[1] = 0;
+  port1_ddr = 0;
+  type = M6800_TYPE_6800;
+  extra_cycles = 0;
+  cycles = 0;
 }
+// 549c74
+//---------------------------------------------------------------------------
 
-/* check OCI or TOI */
-void mc6800::check_timer_event(void)
+Byte __fastcall mc6800::read2(int addr)
 {
-	/* OCI */
-	if( CTD >= OCD)
-	{
-		OCH++;	// next IRQ point
-		m6800.tcsr |= TCSR_OCF;
-		m6800.pending_tcsr |= TCSR_OCF;
-		MODIFIED_tcsr;
-		if ( !(CC & 0x10) && (m6800.tcsr & TCSR_EOCI))
-			TAKE_OCI;
-	}
-	/* TOI */
-	if( CTD >= TOD)
-	{
-		TOH++;	// next IRQ point
-#if 0
-		CLEANUP_conters;
-#endif
-		m6800.tcsr |= TCSR_TOF;
-		m6800.pending_tcsr |= TCSR_TOF;
-		MODIFIED_tcsr;
-		if ( !(CC & 0x10) && (m6800.tcsr & TCSR_ETOI))
-			TAKE_TOI;
-	}
-	/* set next event */
-	SET_TIMRE_EVENT;
+  return read(addr);
 }
+// 549cc8
+//---------------------------------------------------------------------------
 
-/****************************************************************************
- * Reset registers to their initial values
- ****************************************************************************/
-void mc6800::reset(void)
+void __fastcall mc6800::write2(int addr, Byte value)
 {
-	SEI;				/* IRQ disabled */
-	PCD = RM16( 0xfffe );
-	CHANGE_PC();
-
-	/* HJB 990417 set CPU subtype (other reset functions override this) */
-//	subtype   = SUBTYPE_M6800;
-//	m6800.insn = m6800_insn;
-	m6800.cycles = (m6800_subtype == M6800_TYPE_6800 ? cycles_6800 : cycles_6303);
-
-	m6800.wai_state = 0;
-	m6800.nmi_state = 0;
-	m6800.irq_state[M6800_IRQ_LINE] = 0;
-	m6800.irq_state[M6800_TIN_LINE] = 0;
-	m6800.ic_eddge = 0;
-
-	m6800.port1_ddr = 0x00;
-	m6800.port2_ddr = 0x00;
-	/* TODO: on reset port 2 should be read to determine the operating mode (bits 0-2) */
-	m6800.tcsr = 0x00;
-	m6800.pending_tcsr = 0x00;
-	m6800.irq2 = 0;
-	CTD = 0x0000;
-	OCD = 0xffff;
-	TOD = 0xffff;
-	m6800.ram_ctrl |= 0x40;
+  write(addr, value);
 }
+// 549cd0
+//---------------------------------------------------------------------------
 
-
-/****************************************************************************
- * Execute cycles CPU cycles. Return number of cycles really executed
- ****************************************************************************/
-int mc6800::execute(void)
+// Runs one instruction and returns the cycles it took
+int __fastcall mc6800::step(void)
 {
-int cycles;
+  cycles = extra_cycles;
+  extra_cycles = 0;
+  if ( wai_state & M6800_WAI )
+    cycles += 2;
+  else {
+    Byte ireg = read2(PC++);
+    (this->*insn[ireg])();
+    cycles += cycles_6800[ireg];
+  }
+  return cycles;
+}
+// 549cd8
+//---------------------------------------------------------------------------
+//	HD6303
+//---------------------------------------------------------------------------
+__fastcall mc6303::mc6303(void)
+{
+  type = M6800_TYPE_6303;
+  insn = insn_6303;
+}
+// 549da8
+//---------------------------------------------------------------------------
 
-	UINT8 ireg;
-	m6800_ICount = cycles;
+void __fastcall mc6303::reset(void)
+{
+  SEI;
+  CC &= 0x3f;
+  PC = read2_word(0xfffe);
+  wai_state = 0;
+  nmi_state = 0;
+  irq_state[0] = 0;
+  ram_ctrl |= 0x40;
+  irq_state[1] = 0xfe;
+  port1_ddr = 0;
+  port1 = 0xfe;
+  unk2ae = 0;
+  tcsr1 = 0;
+  frch = 0;
+  frcl = 0;
+  ocr1h = 0xff;
+  ocr1l = 0xff;
+  icrh = 0;
+  icrl = 0;
+  tcsr2 = 0;
+  rmcr = 0;
+  trcsr1 = 0x20;
+  rdr = 0;
+  tdr = 0;
+  rp5cr = 0xf8;
+  p6ddr = 0;
+  ocr2h = 0xff;
+  ocr2l = 0xff;
+  tcsr3 = 0;
+  tconr = 0xff;
+  t2cnt = 0;
+  trcsr2 = 0x28;
+  p5ddr = 0;
+  port6 = 0xff;
+  p6csr = 7;
+  tx_timer = 0;
+  rx_timer = 0;
+  t2_prescale = 1;
+  t2_reload = 1;
+  tx_done = 0;
+}
+// 549df0
+//---------------------------------------------------------------------------
 
-	CLEANUP_conters;
-	INCREMENT_COUNTER(m6800.extra_cycles);
-	m6800.extra_cycles = 0;
+int __fastcall mc6303::step(void)
+{
+  cycles = 0;
+  if ( wai_state & M6800_WAI )
+    cycles += 2;
+  else {
+    Byte ireg = read2(PC++);
+    (this->*insn[ireg])();
+    cycles += cycles_6303[ireg];
+  }
+  tick(cycles);
+  return cycles;
+}
+// 549f0c
+//---------------------------------------------------------------------------
 
+Byte __fastcall mc6303::read2(int addr)
+{
+Byte ret = 0;		// v20.1 returns an undefined value for the write only registers
 
-//	do
-//	{
-	if( m6800.wai_state & M6800_WAI )
-	{
-		EAT_CYCLES;
-        ireg = 1; // Dummy
-		//goto getout;
-	} else
-  {
-		pPPC = pPC;
-		ireg=M_RDOP(PCD);
-		PC++;
+  addr &= 0xffff;
+  if ( addr < 0x28 ) {
+    switch ( addr ) {
+      case 0x00:
+      case 0x02:
+      case 0x04:
+      case 0x05:
+      case 0x06:
+      case 0x07:
+      case 0x18: ret = read(addr); break;
+      case 0x03: ret = readport(2); break;
+      case 0x08: ret = tcsr1; break;
+      case 0x09: ret = frch; break;
+      case 0x0a: ret = frcl; tcsr1 &= 0xdf; break;
+      case 0x0b: ret = ocr1h; break;
+      case 0x0c: ret = ocr1l; break;
+      case 0x0d: ret = icrh; break;
+      case 0x0e: ret = icrl; break;
+      case 0x0f: ret = tcsr2; break;
+      case 0x10: ret = rmcr; break;
+      case 0x11: ret = trcsr1; break;
+      case 0x12: ret = rdr; trcsr1 &= 0x7f; break;
+      case 0x14: ret = rp5cr; break;
+      case 0x15: ret = readport(5); break;
+      case 0x17: p6csr &= 0x7f; ret = readport(6); break;
+      case 0x19: ret = ocr2h; break;
+      case 0x1a: ret = ocr2l; break;
+      case 0x1b: ret = tcsr3; break;
+      case 0x1c: ret = tconr; break;
+      case 0x1d: ret = t2cnt; break;
+      case 0x1e: ret = (trcsr2 & 0x1f) | (trcsr1 & 0xe0); break;
+      case 0x21: ret = p6csr; break;
+    }
+    return readinternal(addr, ret);
+  }
+  if ( addr >= 0x40 && addr <= 0x13f && (rp5cr & 0x40) )
+    return readinternal(addr, ram[addr - 0x40]);
+  return read(addr);
+}
+// 549f7c
+//---------------------------------------------------------------------------
 
-    if (m6800_subtype == M6800_TYPE_6800) {
-		switch( ireg )
-		{
-			case 0x00: illegal(); break;
-			case 0x01: nop(); break;
-			case 0x02: illegal(); break;
-			case 0x03: illegal(); break;
-			case 0x04: illegal(); break;
-			case 0x05: illegal(); break;
-			case 0x06: tap(); break;
-			case 0x07: tpa(); break;
-			case 0x08: inx(); break;
-			case 0x09: dex(); break;
-			case 0x0A: CLV; break;
-			case 0x0B: SEV; break;
-			case 0x0C: CLC; break;
-			case 0x0D: SEC; break;
-			case 0x0E: cli(); break;
-			case 0x0F: sei(); break;
-			case 0x10: sba(); break;
-			case 0x11: cba(); break;
-			case 0x12: illegal(); break;
-			case 0x13: illegal(); break;
-			case 0x14: illegal(); break;
-			case 0x15: illegal(); break;
-			case 0x16: tab(); break;
-			case 0x17: tba(); break;
-			case 0x18: illegal(); break;
-			case 0x19: daa(); break;
-			case 0x1a: illegal(); break;
-			case 0x1b: aba(); break;
-			case 0x1c: illegal(); break;
-			case 0x1d: illegal(); break;
-			case 0x1e: illegal(); break;
-			case 0x1f: illegal(); break;
-			case 0x20: bra(); break;
-			case 0x21: brn(); break;
-			case 0x22: bhi(); break;
-			case 0x23: bls(); break;
-			case 0x24: bcc(); break;
-			case 0x25: bcs(); break;
-			case 0x26: bne(); break;
-			case 0x27: beq(); break;
-			case 0x28: bvc(); break;
-			case 0x29: bvs(); break;
-			case 0x2a: bpl(); break;
-			case 0x2b: bmi(); break;
-			case 0x2c: bge(); break;
-			case 0x2d: blt(); break;
-			case 0x2e: bgt(); break;
-			case 0x2f: ble(); break;
-			case 0x30: tsx(); break;
-			case 0x31: ins(); break;
-			case 0x32: pula(); break;
-			case 0x33: pulb(); break;
-			case 0x34: des(); break;
-			case 0x35: txs(); break;
-			case 0x36: psha(); break;
-			case 0x37: pshb(); break;
-			case 0x38: illegal(); break;
-			case 0x39: rts(); break;
-			case 0x3a: illegal(); break;
-			case 0x3b: rti(); break;
-			case 0x3c: illegal(); break;
-			case 0x3d: illegal(); break;
-			case 0x3e: wai(); break;
-			case 0x3f: swi(); break;
-			case 0x40: nega(); break;
-			case 0x41: illegal(); break;
-			case 0x42: illegal(); break;
-			case 0x43: coma(); break;
-			case 0x44: lsra(); break;
-			case 0x45: illegal(); break;
-			case 0x46: rora(); break;
-			case 0x47: asra(); break;
-			case 0x48: asla(); break;
-			case 0x49: rola(); break;
-			case 0x4a: deca(); break;
-			case 0x4b: illegal(); break;
-			case 0x4c: inca(); break;
-			case 0x4d: tsta(); break;
-			case 0x4e: illegal(); break;
-			case 0x4f: clra(); break;
-			case 0x50: negb(); break;
-			case 0x51: illegal(); break;
-			case 0x52: illegal(); break;
-			case 0x53: comb(); break;
-			case 0x54: lsrb(); break;
-			case 0x55: illegal(); break;
-			case 0x56: rorb(); break;
-			case 0x57: asrb(); break;
-			case 0x58: aslb(); break;
-			case 0x59: rolb(); break;
-			case 0x5a: decb(); break;
-			case 0x5b: illegal(); break;
-			case 0x5c: incb(); break;
-			case 0x5d: tstb(); break;
-			case 0x5e: illegal(); break;
-			case 0x5f: clrb(); break;
-			case 0x60: neg_ix(); break;
-			case 0x61: illegal(); break;
-			case 0x62: illegal(); break;
-			case 0x63: com_ix(); break;
-			case 0x64: lsr_ix(); break;
-			case 0x65: illegal(); break;
-			case 0x66: ror_ix(); break;
-			case 0x67: asr_ix(); break;
-			case 0x68: asl_ix(); break;
-			case 0x69: rol_ix(); break;
-			case 0x6a: dec_ix(); break;
-			case 0x6b: illegal(); break;
-			case 0x6c: inc_ix(); break;
-			case 0x6d: tst_ix(); break;
-			case 0x6e: jmp_ix(); break;
-			case 0x6f: clr_ix(); break;
-			case 0x70: neg_ex(); break;
-			case 0x71: illegal(); break;
-			case 0x72: illegal(); break;
-			case 0x73: com_ex(); break;
-			case 0x74: lsr_ex(); break;
-			case 0x75: illegal(); break;
-			case 0x76: ror_ex(); break;
-			case 0x77: asr_ex(); break;
-			case 0x78: asl_ex(); break;
-			case 0x79: rol_ex(); break;
-			case 0x7a: dec_ex(); break;
-			case 0x7b: illegal(); break;
-			case 0x7c: inc_ex(); break;
-			case 0x7d: tst_ex(); break;
-			case 0x7e: jmp_ex(); break;
-			case 0x7f: clr_ex(); break;
-			case 0x80: suba_im(); break;
-			case 0x81: cmpa_im(); break;
-			case 0x82: sbca_im(); break;
-			case 0x83: illegal(); break;
-			case 0x84: anda_im(); break;
-			case 0x85: bita_im(); break;
-			case 0x86: lda_im(); break;
-			case 0x87: sta_im(); break;
-			case 0x88: eora_im(); break;
-			case 0x89: adca_im(); break;
-			case 0x8a: ora_im(); break;
-			case 0x8b: adda_im(); break;
-			case 0x8c: cmpx_im(); break;
-			case 0x8d: bsr(); break;
-			case 0x8e: lds_im(); break;
-			case 0x8f: sts_im(); /* orthogonality */ break;
-			case 0x90: suba_di(); break;
-			case 0x91: cmpa_di(); break;
-			case 0x92: sbca_di(); break;
-			case 0x93: illegal(); break;
-			case 0x94: anda_di(); break;
-			case 0x95: bita_di(); break;
-			case 0x96: lda_di(); break;
-			case 0x97: sta_di(); break;
-			case 0x98: eora_di(); break;
-			case 0x99: adca_di(); break;
-			case 0x9a: ora_di(); break;
-			case 0x9b: adda_di(); break;
-			case 0x9c: cmpx_di(); break;
-			case 0x9d: jsr_di(); break;
-			case 0x9e: lds_di(); break;
-			case 0x9f: sts_di(); break;
-			case 0xa0: suba_ix(); break;
-			case 0xa1: cmpa_ix(); break;
-			case 0xa2: sbca_ix(); break;
-			case 0xa3: illegal(); break;
-			case 0xa4: anda_ix(); break;
-			case 0xa5: bita_ix(); break;
-			case 0xa6: lda_ix(); break;
-			case 0xa7: sta_ix(); break;
-			case 0xa8: eora_ix(); break;
-			case 0xa9: adca_ix(); break;
-			case 0xaa: ora_ix(); break;
-			case 0xab: adda_ix(); break;
-			case 0xac: cmpx_ix(); break;
-			case 0xad: jsr_ix(); break;
-			case 0xae: lds_ix(); break;
-			case 0xaf: sts_ix(); break;
-			case 0xb0: suba_ex(); break;
-			case 0xb1: cmpa_ex(); break;
-			case 0xb2: sbca_ex(); break;
-			case 0xb3: illegal(); break;
-			case 0xb4: anda_ex(); break;
-			case 0xb5: bita_ex(); break;
-			case 0xb6: lda_ex(); break;
-			case 0xb7: sta_ex(); break;
-			case 0xb8: eora_ex(); break;
-			case 0xb9: adca_ex(); break;
-			case 0xba: ora_ex(); break;
-			case 0xbb: adda_ex(); break;
-			case 0xbc: cmpx_ex(); break;
-			case 0xbd: jsr_ex(); break;
-			case 0xbe: lds_ex(); break;
-			case 0xbf: sts_ex(); break;
-			case 0xc0: subb_im(); break;
-			case 0xc1: cmpb_im(); break;
-			case 0xc2: sbcb_im(); break;
-			case 0xc3: illegal(); break;
-			case 0xc4: andb_im(); break;
-			case 0xc5: bitb_im(); break;
-			case 0xc6: ldb_im(); break;
-			case 0xc7: stb_im(); break;
-			case 0xc8: eorb_im(); break;
-			case 0xc9: adcb_im(); break;
-			case 0xca: orb_im(); break;
-			case 0xcb: addb_im(); break;
-			case 0xcc: illegal(); break;
-			case 0xcd: illegal(); break;
-			case 0xce: ldx_im(); break;
-			case 0xcf: stx_im(); break;
-			case 0xd0: subb_di(); break;
-			case 0xd1: cmpb_di(); break;
-			case 0xd2: sbcb_di(); break;
-			case 0xd3: illegal(); break;
-			case 0xd4: andb_di(); break;
-			case 0xd5: bitb_di(); break;
-			case 0xd6: ldb_di(); break;
-			case 0xd7: stb_di(); break;
-			case 0xd8: eorb_di(); break;
-			case 0xd9: adcb_di(); break;
-			case 0xda: orb_di(); break;
-			case 0xdb: addb_di(); break;
-			case 0xdc: illegal(); break;
-			case 0xdd: illegal(); break;
-			case 0xde: ldx_di(); break;
-			case 0xdf: stx_di(); break;
-			case 0xe0: subb_ix(); break;
-			case 0xe1: cmpb_ix(); break;
-			case 0xe2: sbcb_ix(); break;
-			case 0xe3: illegal(); break;
-			case 0xe4: andb_ix(); break;
-			case 0xe5: bitb_ix(); break;
-			case 0xe6: ldb_ix(); break;
-			case 0xe7: stb_ix(); break;
-			case 0xe8: eorb_ix(); break;
-			case 0xe9: adcb_ix(); break;
-			case 0xea: orb_ix(); break;
-			case 0xeb: addb_ix(); break;
-			case 0xec: illegal(); break;
-			case 0xed: illegal(); break;
-			case 0xee: ldx_ix(); break;
-			case 0xef: stx_ix(); break;
-			case 0xf0: subb_ex(); break;
-			case 0xf1: cmpb_ex(); break;
-			case 0xf2: sbcb_ex(); break;
-			case 0xf3: illegal(); break;
-			case 0xf4: andb_ex(); break;
-			case 0xf5: bitb_ex(); break;
-			case 0xf6: ldb_ex(); break;
-			case 0xf7: stb_ex(); break;
-			case 0xf8: eorb_ex(); break;
-			case 0xf9: adcb_ex(); break;
-			case 0xfa: orb_ex(); break;
-			case 0xfb: addb_ex(); break;
-			case 0xfc: addx_ex(); break;
-			case 0xfd: illegal(); break;
-			case 0xfe: ldx_ex(); break;
-			case 0xff: stx_ex(); break;
-		}
-		INCREMENT_COUNTER(cycles_6800[ireg]);
-    } else
-    {
-			switch( ireg )
-			{
-				case 0x00: illegal(); break;
-				case 0x01: nop(); break;
-				case 0x02: illegal(); break;
-				case 0x03: illegal(); break;
-				case 0x04: lsrd(); /* 6803 only */; break;
-				case 0x05: asld(); /* 6803 only */; break;
-				case 0x06: tap(); break;
-				case 0x07: tpa(); break;
-				case 0x08: inx(); break;
-				case 0x09: dex(); break;
-				case 0x0A: CLV; break;
-				case 0x0B: SEV; break;
-				case 0x0C: CLC; break;
-				case 0x0D: SEC; break;
-				case 0x0E: cli(); break;
-				case 0x0F: sei(); break;
-				case 0x10: sba(); break;
-				case 0x11: cba(); break;
-				case 0x12: illegal(); break;
-				case 0x13: illegal(); break;
-				case 0x14: illegal(); break;
-				case 0x15: illegal(); break;
-				case 0x16: tab(); break;
-				case 0x17: tba(); break;
-				case 0x18: xgdx(); break;
-				case 0x19: daa(); break;
-				case 0x1a: illegal(); break;  // should be slp();
-				case 0x1b: aba(); break;
-				case 0x1c: illegal(); break;
-				case 0x1d: illegal(); break;
-				case 0x1e: illegal(); break;
-				case 0x1f: illegal(); break;
-				case 0x20: bra(); break;
-				case 0x21: brn(); break;
-				case 0x22: bhi(); break;
-				case 0x23: bls(); break;
-				case 0x24: bcc(); break;
-				case 0x25: bcs(); break;
-				case 0x26: bne(); break;
-				case 0x27: beq(); break;
-				case 0x28: bvc(); break;
-				case 0x29: bvs(); break;
-				case 0x2a: bpl(); break;
-				case 0x2b: bmi(); break;
-				case 0x2c: bge(); break;
-				case 0x2d: blt(); break;
-				case 0x2e: bgt(); break;
-				case 0x2f: ble(); break;
-				case 0x30: tsx(); break;
-				case 0x31: ins(); break;
-				case 0x32: pula(); break;
-				case 0x33: pulb(); break;
-				case 0x34: des(); break;
-				case 0x35: txs(); break;
-				case 0x36: psha(); break;
-				case 0x37: pshb(); break;
-				case 0x38: pulx(); /* 6803 only */ break;
-				case 0x39: rts(); break;
-				case 0x3a: abx(); /* 6803 only */ break;
-				case 0x3b: rti(); break;
-				case 0x3c: pshx(); /* 6803 only */ break;
-				case 0x3d: mul(); /* 6803 only */ break;
-				case 0x3e: wai(); break;
-				case 0x3f: swi(); break;
-				case 0x40: nega(); break;
-				case 0x41: illegal(); break;
-				case 0x42: illegal(); break;
-				case 0x43: coma(); break;
-				case 0x44: lsra(); break;
-				case 0x45: illegal(); break;
-				case 0x46: rora(); break;
-				case 0x47: asra(); break;
-				case 0x48: asla(); break;
-				case 0x49: rola(); break;
-				case 0x4a: deca(); break;
-				case 0x4b: illegal(); break;
-				case 0x4c: inca(); break;
-				case 0x4d: tsta(); break;
-				case 0x4e: illegal(); break;
-				case 0x4f: clra(); break;
-				case 0x50: negb(); break;
-				case 0x51: illegal(); break;
-				case 0x52: illegal(); break;
-				case 0x53: comb(); break;
-				case 0x54: lsrb(); break;
-				case 0x55: illegal(); break;
-				case 0x56: rorb(); break;
-				case 0x57: asrb(); break;
-				case 0x58: aslb(); break;
-				case 0x59: rolb(); break;
-				case 0x5a: decb(); break;
-				case 0x5b: illegal(); break;
-				case 0x5c: incb(); break;
-				case 0x5d: tstb(); break;
-				case 0x5e: illegal(); break;
-				case 0x5f: clrb(); break;
-				case 0x60: neg_ix(); break;
-				case 0x61: aim_ix(); break;
-				case 0x62: oim_ix(); break;
-				case 0x63: com_ix(); break;
-				case 0x64: lsr_ix(); break;
-				case 0x65: eim_ix(); break;
-				case 0x66: ror_ix(); break;
-				case 0x67: asr_ix(); break;
-				case 0x68: asl_ix(); break;
-				case 0x69: rol_ix(); break;
-				case 0x6a: dec_ix(); break;
-				case 0x6b: tim_ix(); break;
-				case 0x6c: inc_ix(); break;
-				case 0x6d: tst_ix(); break;
-				case 0x6e: jmp_ix(); break;
-				case 0x6f: clr_ix(); break;
-				case 0x70: neg_ex(); break;
-				case 0x71: aim_di(); break;
-				case 0x72: oim_di(); break;
-				case 0x73: com_ex(); break;
-				case 0x74: lsr_ex(); break;
-				case 0x75: eim_di(); break;
-				case 0x76: ror_ex(); break;
-				case 0x77: asr_ex(); break;
-				case 0x78: asl_ex(); break;
-				case 0x79: rol_ex(); break;
-				case 0x7a: dec_ex(); break;
-				case 0x7b: tim_di(); break;
-				case 0x7c: inc_ex(); break;
-				case 0x7d: tst_ex(); break;
-				case 0x7e: jmp_ex(); break;
-				case 0x7f: clr_ex(); break;
-				case 0x80: suba_im(); break;
-				case 0x81: cmpa_im(); break;
-				case 0x82: sbca_im(); break;
-				case 0x83: subd_im(); /* 6803 only */ break;
-				case 0x84: anda_im(); break;
-				case 0x85: bita_im(); break;
-				case 0x86: lda_im(); break;
-				case 0x87: sta_im(); break;
-				case 0x88: eora_im(); break;
-				case 0x89: adca_im(); break;
-				case 0x8a: ora_im(); break;
-				case 0x8b: adda_im(); break;
-				case 0x8c: cpx_im(); /* 6803 difference */ break;
-				case 0x8d: bsr(); break;
-				case 0x8e: lds_im(); break;
-				case 0x8f: sts_im(); /* orthogonality */ break;
-				case 0x90: suba_di(); break;
-				case 0x91: cmpa_di(); break;
-				case 0x92: sbca_di(); break;
-				case 0x93: subd_di(); /* 6803 only */ break;
-				case 0x94: anda_di(); break;
-				case 0x95: bita_di(); break;
-				case 0x96: lda_di(); break;
-				case 0x97: sta_di(); break;
-				case 0x98: eora_di(); break;
-				case 0x99: adca_di(); break;
-				case 0x9a: ora_di(); break;
-				case 0x9b: adda_di(); break;
-				case 0x9c: cpx_di(); /* 6803 difference */ break;
-				case 0x9d: jsr_di(); break;
-				case 0x9e: lds_di(); break;
-				case 0x9f: sts_di(); break;
-				case 0xa0: suba_ix(); break;
-				case 0xa1: cmpa_ix(); break;
-				case 0xa2: sbca_ix(); break;
-				case 0xa3: subd_ix(); /* 6803 only */ break;
-				case 0xa4: anda_ix(); break;
-				case 0xa5: bita_ix(); break;
-				case 0xa6: lda_ix(); break;
-				case 0xa7: sta_ix(); break;
-				case 0xa8: eora_ix(); break;
-				case 0xa9: adca_ix(); break;
-				case 0xaa: ora_ix(); break;
-				case 0xab: adda_ix(); break;
-				case 0xac: cpx_ix(); /* 6803 difference */ break;
-				case 0xad: jsr_ix(); break;
-				case 0xae: lds_ix(); break;
-				case 0xaf: sts_ix(); break;
-				case 0xb0: suba_ex(); break;
-				case 0xb1: cmpa_ex(); break;
-				case 0xb2: sbca_ex(); break;
-				case 0xb3: subd_ex(); /* 6803 only */ break;
-				case 0xb4: anda_ex(); break;
-				case 0xb5: bita_ex(); break;
-				case 0xb6: lda_ex(); break;
-				case 0xb7: sta_ex(); break;
-				case 0xb8: eora_ex(); break;
-				case 0xb9: adca_ex(); break;
-				case 0xba: ora_ex(); break;
-				case 0xbb: adda_ex(); break;
-				case 0xbc: cpx_ex(); /* 6803 difference */ break;
-				case 0xbd: jsr_ex(); break;
-				case 0xbe: lds_ex(); break;
-				case 0xbf: sts_ex(); break;
-				case 0xc0: subb_im(); break;
-				case 0xc1: cmpb_im(); break;
-				case 0xc2: sbcb_im(); break;
-				case 0xc3: addd_im(); /* 6803 only */ break;
-				case 0xc4: andb_im(); break;
-				case 0xc5: bitb_im(); break;
-				case 0xc6: ldb_im(); break;
-				case 0xc7: stb_im(); break;
-				case 0xc8: eorb_im(); break;
-				case 0xc9: adcb_im(); break;
-				case 0xca: orb_im(); break;
-				case 0xcb: addb_im(); break;
-				case 0xcc: ldd_im(); /* 6803 only */ break;
-				case 0xcd: std_im(); /* 6803 only -- orthogonality */ break;
-				case 0xce: ldx_im(); break;
-				case 0xcf: stx_im(); break;
-				case 0xd0: subb_di(); break;
-				case 0xd1: cmpb_di(); break;
-				case 0xd2: sbcb_di(); break;
-				case 0xd3: addd_di(); /* 6803 only */ break;
-				case 0xd4: andb_di(); break;
-				case 0xd5: bitb_di(); break;
-				case 0xd6: ldb_di(); break;
-				case 0xd7: stb_di(); break;
-				case 0xd8: eorb_di(); break;
-				case 0xd9: adcb_di(); break;
-				case 0xda: orb_di(); break;
-				case 0xdb: addb_di(); break;
-				case 0xdc: ldd_di(); /* 6803 only */ break;
-				case 0xdd: std_di(); /* 6803 only */ break;
-				case 0xde: ldx_di(); break;
-				case 0xdf: stx_di(); break;
-				case 0xe0: subb_ix(); break;
-				case 0xe1: cmpb_ix(); break;
-				case 0xe2: sbcb_ix(); break;
-				case 0xe3: addd_ix(); /* 6803 only */ break;
-				case 0xe4: andb_ix(); break;
-				case 0xe5: bitb_ix(); break;
-				case 0xe6: ldb_ix(); break;
-				case 0xe7: stb_ix(); break;
-				case 0xe8: eorb_ix(); break;
-				case 0xe9: adcb_ix(); break;
-				case 0xea: orb_ix(); break;
-				case 0xeb: addb_ix(); break;
-				case 0xec: ldd_ix(); /* 6803 only */ break;
-				case 0xed: std_ix(); /* 6803 only */ break;
-				case 0xee: ldx_ix(); break;
-				case 0xef: stx_ix(); break;
-				case 0xf0: subb_ex(); break;
-				case 0xf1: cmpb_ex(); break;
-				case 0xf2: sbcb_ex(); break;
-				case 0xf3: addd_ex(); /* 6803 only */ break;
-				case 0xf4: andb_ex(); break;
-				case 0xf5: bitb_ex(); break;
-				case 0xf6: ldb_ex(); break;
-				case 0xf7: stb_ex(); break;
-				case 0xf8: eorb_ex(); break;
-				case 0xf9: adcb_ex(); break;
-				case 0xfa: orb_ex(); break;
-				case 0xfb: addb_ex(); break;
-				case 0xfc: ldd_ex(); /* 6803 only */ break;
-				case 0xfd: std_ex(); /* 6803 only */ break;
-				case 0xfe: ldx_ex(); break;
-				case 0xff: stx_ex(); break;
-			}
-			INCREMENT_COUNTER(cycles_6303[ireg]);
+void __fastcall mc6303::write2(int addr, Byte value)
+{
+  addr &= 0xffff;
+  if ( addr < 0x28 ) {
+    switch ( addr ) {
+      case 0x00:
+      case 0x02:
+      case 0x04:
+      case 0x05:
+      case 0x06:
+      case 0x07:
+      case 0x18: write(addr, value); return;
+      case 0x01: port1_ddr = value; break;
+      case 0x03: writeport(2, value, port2 ^ value); port2 = value; break;
+      case 0x08: tcsr1 = (tcsr1 & 0xe0) | (value & 0x1f); break;
+      case 0x09: frc_latch = value; frch = 0xff; frcl = 0xf8; break;
+      case 0x0a: frch = frc_latch; frcl = value; break;
+      case 0x0b: ocr1h = value; tcsr1 &= 0xbf; tcsr2 &= 0xbf; break;
+      case 0x0c: ocr1l = value; tcsr1 &= 0xbf; tcsr2 &= 0xbf; break;
+      case 0x0f: tcsr2 = (tcsr2 & 0xf0) | (value & 0x0f); break;
+      case 0x10: rmcr = value; break;
+      case 0x11: trcsr1 = (trcsr1 & 0xe0) | (value & 0x1f); break;
+      case 0x13: tdr = value; trcsr1 &= 0xdf; tx_timer = 2000; tx_data = tdr; break;
+      case 0x14: rp5cr = value; break;
+      case 0x15: writeport(5, value, port5 ^ value); port5 = value; break;
+      case 0x16: p6ddr = value; break;
+      case 0x17: p6csr &= 0x7f; writeport(6, value, port6 ^ value); port6 = value; break;
+      case 0x19: ocr2h = value; tcsr2 &= 0xdf; break;
+      case 0x1a: ocr2l = value; tcsr2 &= 0xdf; break;
+      case 0x1b:
+        tcsr3 = value & 0x7f;
+        switch ( value & 3 ) {
+          case 0: t2_reload = 1; break;
+          case 1: t2_reload = 8; break;
+          case 2: t2_reload = 0x80; break;
+        }
+        break;
+      case 0x1c: tconr = value; break;
+      case 0x1d: t2cnt = value; break;
+      case 0x1e: trcsr2 = (trcsr2 & 0xe0) | (value & 0x1f); break;
+      case 0x20: p5ddr = value; break;
+      case 0x21: p6csr = value & 0x7f; break;
+    }
+    writeinternal(addr, value);
+  } else if ( addr >= 0x40 && addr <= 0x13f && (rp5cr & 0x40) ) {
+    ram[addr - 0x40] = value;
+    writeinternal(addr, value);
+  } else
+    write(addr, value);
+}
+// 54a19c
+//---------------------------------------------------------------------------
+
+// Advances the serial port and both timers
+void __fastcall mc6303::tick(int nbr)
+{
+  if ( tx_timer ) {
+    tx_timer -= nbr;
+    if ( tx_timer <= 0 ) {
+      tx_timer = 0;
+      tx_done = 1;
+      trcsr1 |= 0x20;
     }
   }
-//	} while( m6800_ICount>0 );
-
-getout:
-	INCREMENT_COUNTER(m6800.extra_cycles);
-	m6800.extra_cycles = 0;
-
-  if (m6800_subtype == M6800_TYPE_6800) {
-	return cycles_6800[ireg];
-  } else {
-    return cycles_6303[ireg];
+  if ( rx_timer ) {
+    rx_timer -= nbr;
+    if ( rx_timer <= 0 ) {
+      rx_timer = 0;
+      trcsr1 |= 0x80;
+    }
+  }
+  while ( nbr-- ) {
+    if ( ++frcl == 0 && ++frch == 0 )
+      tcsr1 |= 0x20;
+    if ( frcl == ocr1l && frch == ocr1h ) {
+      tcsr1 |= 0x40;
+      tcsr2 |= 0x40;
+    }
+    if ( frcl == ocr2l && frch == ocr2h )
+      tcsr2 |= 0x20;
+    if ( (tcsr3 & 0x10) && --t2_prescale == 0 ) {
+      t2_prescale = t2_reload;
+      if ( ++t2cnt == tconr ) {
+        t2cnt = 0;
+        tcsr3 |= 0x80;
+      }
+    }
   }
 }
+// 54a4bc
+//---------------------------------------------------------------------------
 
-mc6800::mc6800(void)
+void __fastcall mc6303::receive(Byte value)
 {
-  m6800_subtype = M6800_TYPE_6800;
+  rdr = value;
+  rx_timer = 2000;
 }
-mc6800::~mc6800(void)
-{
-}
-
-/****************************************************************************
- * Return a specific register
- ****************************************************************************/
-unsigned mc6800::m6800_get_reg(int regnum)
-{
-	switch( regnum )
-	{
-		case M6800_PC: return m6800.pc.w.l;
-		case M6800_S: return m6800.s.w.l;
-		case M6800_CC: return m6800.cc;
-		case M6800_A: return m6800.d.b.h;
-		case M6800_B: return m6800.d.b.l;
-		case M6800_X: return m6800.x.w.l;
-		case M6800_NMI_STATE: return m6800.nmi_state;
-		case M6800_IRQ_STATE: return m6800.irq_state[M6800_IRQ_LINE];
-		case REG_PREVIOUSPC: return m6800.ppc.w.l;
-		default:
-			if( regnum <= REG_SP_CONTENTS )
-			{
-				unsigned offset = S + 2 * (REG_SP_CONTENTS - regnum);
-				if( offset < 0xffff )
-					return ( RM( offset ) << 8 ) | RM( offset+1 );
-			}
-	}
-	return 0;
-}
-
-
-
-
-
-/*
-
-READ_HANDLER( m6803_internal_registers_r )
-{
-	switch (offset)
-	{
-		case 0x00:
-			return m6800.port1_ddr;
-		case 0x01:
-			return m6800.port2_ddr;
-		case 0x02:
-			return (cpu_readport16(M6803_PORT1) & (m6800.port1_ddr ^ 0xff))
-					| (m6800.port1_data & m6800.port1_ddr);
-		case 0x03:
-			return (cpu_readport16(M6803_PORT2) & (m6800.port2_ddr ^ 0xff))
-					| (m6800.port2_data & m6800.port2_ddr);
-		case 0x04:
-		case 0x05:
-		case 0x06:
-		case 0x07:
-			logerror("CPU #%d PC %04x: warning - read from unsupported internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),offset);
-			return 0;
-		case 0x08:
-			m6800.pending_tcsr = 0;
-//logerror("CPU #%d PC %04x: warning - read TCSR register\n",cpu_getactivecpu(),activecpu_get_pc());
-			return m6800.tcsr;
-		case 0x09:
-			if(!(m6800.pending_tcsr&TCSR_TOF))
-			{
-				m6800.tcsr &= ~TCSR_TOF;
-				MODIFIED_tcsr;
-			}
-			return m6800.counter.b.h;
-		case 0x0a:
-			return m6800.counter.b.l;
-		case 0x0b:
-			if(!(m6800.pending_tcsr&TCSR_OCF))
-			{
-				m6800.tcsr &= ~TCSR_OCF;
-				MODIFIED_tcsr;
-			}
-			return m6800.output_compare.b.h;
-		case 0x0c:
-			if(!(m6800.pending_tcsr&TCSR_OCF))
-			{
-				m6800.tcsr &= ~TCSR_OCF;
-				MODIFIED_tcsr;
-			}
-			return m6800.output_compare.b.l;
-		case 0x0d:
-			if(!(m6800.pending_tcsr&TCSR_ICF))
-			{
-				m6800.tcsr &= ~TCSR_ICF;
-				MODIFIED_tcsr;
-			}
-			return (m6800.input_capture >> 0) & 0xff;
-		case 0x0e:
-			return (m6800.input_capture >> 8) & 0xff;
-		case 0x0f:
-		case 0x10:
-		case 0x11:
-		case 0x12:
-		case 0x13:
-			logerror("CPU #%d PC %04x: warning - read from unsupported internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),offset);
-			return 0;
-		case 0x14:
-			logerror("CPU #%d PC %04x: read RAM control register\n",cpu_getactivecpu(),activecpu_get_pc());
-			return m6800.ram_ctrl;
-		case 0x15:
-		case 0x16:
-		case 0x17:
-		case 0x18:
-		case 0x19:
-		case 0x1a:
-		case 0x1b:
-		case 0x1c:
-		case 0x1d:
-		case 0x1e:
-		case 0x1f:
-		default:
-			logerror("CPU #%d PC %04x: warning - read from reserved internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),offset);
-			return 0;
-	}
-}
-
-WRITE_HANDLER( m6803_internal_registers_w )
-{
-	static int latch09;
-
-	switch (offset)
-	{
-		case 0x00:
-			if (m6800.port1_ddr != data)
-			{
-				m6800.port1_ddr = data;
-				if(m6800.port1_ddr == 0xff)
-					cpu_writeport16(M6803_PORT1,m6800.port1_data);
-				else
-					cpu_writeport16(M6803_PORT1,(m6800.port1_data & m6800.port1_ddr)
-						| (cpu_readport16(M6803_PORT1) & (m6800.port1_ddr ^ 0xff)));
-			}
-			break;
-		case 0x01:
-			if (m6800.port2_ddr != data)
-			{
-				m6800.port2_ddr = data;
-				if(m6800.port2_ddr == 0xff)
-					cpu_writeport16(M6803_PORT2,m6800.port2_data);
-				else
-					cpu_writeport16(M6803_PORT2,(m6800.port2_data & m6800.port2_ddr)
-						| (cpu_readport16(M6803_PORT2) & (m6800.port2_ddr ^ 0xff)));
-
-				if (m6800.port2_ddr & 2)
-					logerror("CPU #%d PC %04x: warning - port 2 bit 1 set as output (OLVL) - not supported\n",cpu_getactivecpu(),activecpu_get_pc());
-			}
-			break;
-		case 0x02:
-			m6800.port1_data = data;
-			if(m6800.port1_ddr == 0xff)
-				cpu_writeport16(M6803_PORT1,m6800.port1_data);
-			else
-				cpu_writeport16(M6803_PORT1,(m6800.port1_data & m6800.port1_ddr)
-					| (cpu_readport16(M6803_PORT1) & (m6800.port1_ddr ^ 0xff)));
-			break;
-		case 0x03:
-			m6800.port2_data = data;
-			m6800.port2_ddr = data;
-			if(m6800.port2_ddr == 0xff)
-				cpu_writeport16(M6803_PORT2,m6800.port2_data);
-			else
-				cpu_writeport16(M6803_PORT2,(m6800.port2_data & m6800.port2_ddr)
-					| (cpu_readport16(M6803_PORT2) & (m6800.port2_ddr ^ 0xff)));
-			break;
-		case 0x04:
-		case 0x05:
-		case 0x06:
-		case 0x07:
-			logerror("CPU #%d PC %04x: warning - write %02x to unsupported internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data,offset);
-			break;
-		case 0x08:
-			m6800.tcsr = data;
-			m6800.pending_tcsr &= m6800.tcsr;
-			MODIFIED_tcsr;
-			if( !(CC & 0x10) )
-				CHECK_IRQ2;
-//logerror("CPU #%d PC %04x: TCSR = %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data);
-			break;
-		case 0x09:
-			latch09 = data & 0xff;	// 6301 only
-			CT  = 0xfff8;
-			TOH = CTH;
-			MODIFIED_counters;
-			break;
-		case 0x0a:	// 6301 only
-			CT = (latch09 << 8) | (data & 0xff);
-			TOH = CTH;
-			MODIFIED_counters;
-			break;
-		case 0x0b:
-			if( m6800.output_compare.b.h != data)
-			{
-				m6800.output_compare.b.h = data;
-				MODIFIED_counters;
-			}
-			break;
-		case 0x0c:
-			if( m6800.output_compare.b.l != data)
-			{
-				m6800.output_compare.b.l = data;
-				MODIFIED_counters;
-			}
-			break;
-		case 0x0d:
-		case 0x0e:
-			logerror("CPU #%d PC %04x: warning - write %02x to read only internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data,offset);
-			break;
-		case 0x0f:
-		case 0x10:
-		case 0x11:
-		case 0x12:
-		case 0x13:
-			logerror("CPU #%d PC %04x: warning - write %02x to unsupported internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data,offset);
-			break;
-		case 0x14:
-			logerror("CPU #%d PC %04x: write %02x to RAM control register\n",cpu_getactivecpu(),activecpu_get_pc(),data);
-			m6800.ram_ctrl = data;
-			break;
-		case 0x15:
-		case 0x16:
-		case 0x17:
-		case 0x18:
-		case 0x19:
-		case 0x1a:
-		case 0x1b:
-		case 0x1c:
-		case 0x1d:
-		case 0x1e:
-		case 0x1f:
-		default:
-			logerror("CPU #%d PC %04x: warning - write %02x to reserved internal register %02x\n",cpu_getactivecpu(),activecpu_get_pc(),data,offset);
-			break;
-	}
-}
-
-*/
+// 54a5e4
+//---------------------------------------------------------------------------

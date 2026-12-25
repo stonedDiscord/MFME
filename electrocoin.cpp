@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 #include <stdio.h>
 #include <io.h>
-#include "system.h"
+#include "systembase.h"
 #include "debug.h"
 #include "diag.h"
 #include "iomonitor.h"

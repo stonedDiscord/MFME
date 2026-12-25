@@ -10,32 +10,17 @@
 
 class ls138 {
 
-// Internal registers
-
-protected:
 public:
-	Byte	column;
-    bool    enabled;
-    int     timer;
-// Initialisation functions
+	Byte	         column;         // 00
+    bool             enabled;        // 01
+    int              timer;          // 04 cycles until the outputs are disabled
+    Byte             reserved8;      // 08
+    int              timeout;        // 0c
 
-protected:
-
-// Read and write functions
-public:
-	void			 reset(void);
+	void			 reset(int Atimeout);
 	void			 write_A0(Byte x);
 	void			 write_A1(Byte x);
 	void			 write_A2(Byte x);
-    void             update(void);
-    void __fastcall  SaveToStream(Byte *&ptr);
-    void __fastcall  LoadFromStream(Byte *&ptr);
-
-// Public constructor and destructor
-
-				 ls138();
-				~ls138();
-
 };
 
 #endif // __ls138_h__

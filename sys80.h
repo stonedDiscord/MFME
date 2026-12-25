@@ -5,7 +5,7 @@
 #include <vcl\Classes.hpp>
 //---------------------------------------------------------------------------
 
-//#include "system.h"
+//#include "systembase.h"
 #include "TMS/tms99xx.h"
 #include "JPMreels.h"
 #include "meter.h"

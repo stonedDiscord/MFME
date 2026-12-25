@@ -2,7 +2,7 @@
 #include <vcl.h>
 #pragma hdrstop
 
-#include "system.h"
+#include "systembase.h"
 #include "Debug.h"
 #include "mpu3.h"
 #include "mpu4.h"
@@ -1016,9 +1016,191 @@ char buff[9];
   return AnsiString(buff);
 }
 //---------------------------------------------------------------------------
-
-
-
-
-
-
+//---------------------------------------------------------------------------
+// v20.1 handlers
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::FastStepTimerTimer(TObject *Sender)
+{
+  // V20TODO 451280 (23 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::locktopcClick(TObject *Sender)
+{
+  // V20TODO 4518a4 (6 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::SearchClick(TObject *Sender)
+{
+  // V20TODO 4518ac (882 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::FormClose(TObject *Sender, TCloseAction &Action)
+{
+  // V20TODO 451c20 (27 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::WatchClick(TObject *Sender)
+{
+  // V20TODO 451c3c (254 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::FormResize(TObject *Sender)
+{
+  // V20TODO 451e58 (33 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::AddWatch1Click(TObject *Sender)
+{
+  // V20TODO 45204c (56 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::SaveAnnotationClick(TObject *Sender)
+{
+  // V20TODO 452d38 (263 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::TypeChange(TObject *Sender)
+{
+  // V20TODO 452238 (42 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::CreateWatchClick(TObject *Sender)
+{
+  // V20TODO 452264 (254 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::SaveWatchClick(TObject *Sender)
+{
+  // V20TODO 452364 (6 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::LoadWatchClick(TObject *Sender)
+{
+  // V20TODO 452508 (664 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::DeleteWatchClick(TObject *Sender)
+{
+  // V20TODO 4527b0 (72 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::SaveToFile1Click(TObject *Sender)
+{
+  // V20TODO 4527f8 (612 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::Panel1Resize(TObject *Sender)
+{
+  // V20TODO 452a5c (6 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::AddClick(TObject *Sender)
+{
+  // V20TODO 452a64 (723 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::LoadAnnotationClick(TObject *Sender)
+{
+  // V20TODO 452e40 (364 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::HexViewer1Click(TObject *Sender)
+{
+  // V20TODO 452fac (65 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::FormDestroy(TObject *Sender)
+{
+  // V20TODO 452ff0 (191 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::Save1Click(TObject *Sender)
+{
+  // V20TODO 4530d4 (828 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::AddReadBPClick(TObject *Sender)
+{
+  // V20TODO 453410 (6 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::AddWriteBPClick(TObject *Sender)
+{
+  // V20TODO 453544 (6 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::Load1Click(TObject *Sender)
+{
+  // V20TODO 453678 (1768 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::EnableAll2Click(TObject *Sender)
+{
+  // V20TODO 453d60 (446 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::DeleteAll1Click(TObject *Sender)
+{
+  // V20TODO 453f20 (787 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::ClearExecuteClick(TObject *Sender)
+{
+  // V20TODO 4512dc (72 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::AddReadBP1Click(TObject *Sender)
+{
+  // V20TODO 454260 (97 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::AddWriteBP1Click(TObject *Sender)
+{
+  // V20TODO 4542c4 (97 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::AddExecuteBP1Click(TObject *Sender)
+{
+  // V20TODO 454328 (97 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::DeleteBPClick(TObject *Sender)
+{
+  // V20TODO 45438c (527 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::DisplayCodeClick(TObject *Sender)
+{
+  // V20TODO 4545f4 (192 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::DisplayMemoryClick(TObject *Sender)
+{
+  // V20TODO 4546b4 (101 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::Splitter1Moved(TObject *Sender)
+{
+  // V20TODO 45471c (33 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::DisplayBP1Click(TObject *Sender)
+{
+  // V20TODO 454740 (290 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::RegistersChange(TObject *Sender)
+{
+  // V20TODO 454b80 (108 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::FormatText(TObject *Sender)
+{
+  // V20TODO 454c78 (436 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TDebugForm::FormMouseWheel(TObject *Sender, TShiftState Shift, int WheelDelta, TPoint &MousePos, bool &Handled)
+{
+  // V20TODO 4551bc (164 bytes)
+}
+//---------------------------------------------------------------------------

@@ -541,7 +541,7 @@ void MPU5::m68k_write_memory_8(int address, int value, int cs)
                 sample = m68k_read_memory_32(buff+2,cs);
                 sprintf(buffer, "Start command %02x channel %02x sample %08x\n", command, channel, sample);
                 DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-                Form1->PlayMPU5(sample,channel);
+                MainForm->PlayMPU5(sample,channel);
                 asic.dsp_result = 0x03; // Complete
                 break;
               case 0x05:
@@ -549,11 +549,11 @@ void MPU5::m68k_write_memory_8(int address, int value, int cs)
               case 0x45:
                 sprintf(buffer, "Stop command %02x channel %02x sample %08x\n", command, channel, sample);
                 DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-                Form1->StopMPU5(channel);
+                MainForm->StopMPU5(channel);
                 asic.dsp_result = 0x03; // Complete
                 break;
               case 0x06: // Global stop
-                Form1->StopAllMPU5();
+                MainForm->StopAllMPU5();
                 asic.dsp_result = 0x03; // Complete
                 break;
               default:

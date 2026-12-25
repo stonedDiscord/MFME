@@ -3,7 +3,72 @@
 #pragma hdrstop
 
 //---------------------------------------------------------------------------
-USEFORM("interface.cpp", Form1);
+USEFORM("Alignment.cpp", AlignmentForm);
+USEFORM("Annotate.cpp", AnnotateForm);
+USEFORM("autoplay.cpp", AutoPlayForm);
+USEFORM("backup.cpp", BackupForm);
+USEFORM("bandsize.cpp", BandSizeForm);
+USEFORM("browser.cpp", GroupBrowser);
+USEFORM("CamForm.cpp", DisplayCamsForm);
+USEFORM("ChangeList.cpp", ChangeListForm);
+USEFORM("chredit.cpp", ChrEditor);
+USEFORM("ColourPicker.cpp", ColourForm);
+USEFORM("comps.cpp", ComponentsForm);
+USEFORM("configuration.cpp", Config);
+USEFORM("credits.cpp", Credit);
+USEFORM("customsize.cpp", CustomSizeForm);
+USEFORM("Debug.cpp", DebugForm);
+USEFORM("Diag.cpp", DataWindow);
+USEFORM("DipLabel.cpp", DIPLabelForm);
+USEFORM("DiscEditorForm.cpp", DiscReelEditorForm);
+USEFORM("Disco.cpp", DiscoForm);
+USEFORM("EMEditor.cpp", EMEditorForm);
+USEFORM("Export.cpp", LampExportForm);
+USEFORM("ExportGameList.cpp", ExportForm);
+USEFORM("extra.cpp", ExtraForm);
+USEFORM("fontcheck.cpp", FontCheckForm);
+USEFORM("FTU.cpp", FTUForm);
+USEFORM("graphiceditor.cpp", GraphicEditorForm);
+USEFORM("hexview.cpp", HexViewerForm);
+USEFORM("info.cpp", InfoForm);
+USEFORM("interface.cpp", MainForm);
+USEFORM("label.cpp", LabelForm);
+USEFORM("LampCreator.cpp", LampCreatorForm);
+USEFORM("lampmask.cpp", LampMaskForm);
+USEFORM("lampwizard.cpp", LampWizardForm);
+USEFORM("layouterrors.cpp", ErrorsForm);
+USEFORM("manager.cpp", ManagerForm);
+USEFORM("ManagerFilter.cpp", FilterForm);
+USEFORM("ManagerFind.cpp", ManagerFindForm);
+USEFORM("Managerfolders.cpp", FoldersForm);
+USEFORM("managernotes.cpp", GameNotes);
+USEFORM("mask.cpp", MaskForm);
+USEFORM("MemoryWatch.cpp", WatchForm);
+USEFORM("notes.cpp", LayoutNotes);
+USEFORM("OKIEditor.cpp", OKIEditorForm);
+USEFORM("platform.cpp", PlatformForm);
+USEFORM("prefs.cpp", GeneralConfig);
+USEFORM("preview.cpp", PreviewForm);
+USEFORM("progress.cpp", ProgressForm);
+USEFORM("properties.cpp", PropertiesForm);
+USEFORM("reeleditor.cpp", ReelEditorForm);
+USEFORM("ReelFix.cpp", ReelFixForm);
+USEFORM("reelgradient.cpp", ReelGradientForm);
+USEFORM("Renumber.cpp", RenumberForm);
+USEFORM("resizebitmap.cpp", ResizeBitmapForm);
+USEFORM("samples.cpp", Sampler);
+USEFORM("scan.cpp", ScanWindow);
+USEFORM("scratchpadviewer.cpp", ScratchPadForm);
+USEFORM("secmeter.cpp", SECForm);
+USEFORM("Simulator.cpp", SimulatorForm);
+USEFORM("Size.cpp", SizeForm);
+USEFORM("SNAP.CPP", SnapForm);
+USEFORM("Snapshot.cpp", SnapshotForm);
+USEFORM("splashform.cpp", SplashScreen);
+USEFORM("SpriteViewerForm.cpp", SpriteViewForm);
+USEFORM("unpackselectform.cpp", UnpackNameForm);
+USEFORM("videoviewer.cpp", VideoViewerForm);
+USEFORM("volume.cpp", VolumeForm);
 USERES("MFME.res");
 USEUNIT("Alpha.cpp");
 USEUNIT("Lamp.cpp");
@@ -16,26 +81,21 @@ USEUNIT("Meter.cpp");
 USEUNIT("Reels.cpp");
 USEUNIT("Triac.cpp");
 USEUNIT("mpu4.cpp");
-USEFORM("property.cpp", PropertiesForm);
 USEUNIT("dis6809.cpp");
 USEUNIT("led.cpp");
 USEUNIT("rs232.cpp");
-USEFORM("reeleditor.cpp", Editor);
 USEUNIT("m6376.cpp");
 USEUNIT("scn68681.cpp");
-USEFORM("credits.cpp", Credit);
 USEUNIT("hopper.cpp");
-USEFORM("configuration.cpp", Config);
 USEUNIT("mpu3.cpp");
+USEUNIT("cpu.cpp");
 USEUNIT("Mc6800.cpp");
+USEUNIT("Mc6850.cpp");
 USEUNIT("various.cpp");
-USEUNIT("system.cpp");
+USEUNIT("systembase.cpp");
 USEUNIT("6800dasm.cpp");
-USEFORM("iomonitor.cpp", IOMonitor);
-USEFORM("chredit.cpp", ChrEditor);
 USEUNIT("sample.cpp");
 USELIB("bcb\ecl\Lib\C++ Builder 5\ECLPackb5.lib");
-USEFORM("samples.cpp", Sampler);
 USEUNIT("asic.cpp");
 USEUNIT("jpmhopper.cpp");
 USEUNIT("JPMReels.cpp");
@@ -54,8 +114,6 @@ USEUNIT("mc68000\m68kopnz.cpp");
 USEUNIT("mpu5.cpp");
 USEUNIT("impact.cpp");
 USEUNIT("scn68681b.cpp");
-USEFORM("Debug.cpp", DebugForm);
-USEFORM("snap.cpp", SnapForm);
 USEUNIT("MC68000\SIM.CPP");
 USEUNIT("scorpion4.CPP");
 USEUNIT("MC68000\68307Timer.CPP");
@@ -63,7 +121,6 @@ USEUNIT("ym2413.cpp");
 USEUNIT("reel5.CPP");
 USEUNIT("Components\Alphadisplay.cpp");
 USEUNIT("Components\Reelunit.cpp");
-USEFORM("band.cpp", LoadBandForm);
 USEUNIT("m1a.cpp");
 USEUNIT("I8279.cpp");
 USEUNIT("ay8910.cpp");
@@ -71,12 +128,10 @@ USEUNIT("m1a6376.cpp");
 USEUNIT("CanvasPanel.cpp");
 USEUNIT("TMS\tms99xx.cpp");
 USEUNIT("mps2.cpp");
-USEFORM("Diag.cpp", DataWindow);
 USEUNIT("ppi8255.cpp");
 USEUNIT("TMS\tms9902.cpp");
 USEUNIT("sn76496.cpp");
 USEUNIT("COMPONENTS\DiscReel.cpp");
-USEFORM("createband.cpp", CreateBandForm);
 USEUNIT("COMPONENTS\FancyReel.cpp");
 USEUNIT("Z80\z80.cpp");
 USEUNIT("ace1.cpp");
@@ -89,7 +144,6 @@ USEUNIT("MC68000\mbus.cpp");
 USEUNIT("sec.cpp");
 USEUNIT("sys80.cpp");
 USEUNIT("bfmhopper.cpp");
-USEFORM("secmeter.cpp", SECForm);
 USEUNIT("serialhopper.cpp");
 USEUNIT("Components\matrixalpha.cpp");
 USEUNIT("Components\bfmleddisplay.cpp");
@@ -105,41 +159,74 @@ USELIB("C:\Source\dx8libs\dsound.lib");
 USEUNIT("electrocoin.cpp");
 USEUNIT("xmlwriter.cpp");
 //---------------------------------------------------------------------------
+// 4032d8
 WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {
-    static const int SAVE_MAME_LAYOUT = 1;
-
-    HANDLE mHandle = CreateMutex(NULL,true,"MFME");
-    if ( GetLastError() == ERROR_ALREADY_EXISTS )
-      return 0;
-
-	try
-	{
-		Application->Initialize();
-        Application->Title = "MFME";
-        //if(!SAVE_MAME_LAYOUT)
-        {
-            Application->CreateForm(__classid(TForm1), &Form1);
-         Application->CreateForm(__classid(TConfig), &Config);
-         Application->CreateForm(__classid(TIOMonitor), &IOMonitor);
-         Application->CreateForm(__classid(TSnapForm), &SnapForm);
-         Application->CreateForm(__classid(TLoadBandForm), &LoadBandForm);
-         Application->CreateForm(__classid(TCreateBandForm), &CreateBandForm);
-         Application->CreateForm(__classid(TDataWindow), &DataWindow);
-         Application->CreateForm(__classid(TSECForm), &SECForm);
-         Application->CreateForm(__classid(TForm1), &Form1);
-         }
-        Application->Run();
-	}
-	catch (Exception &exception)
-	{
-		Application->ShowException(&exception);
-	}
-    if ( mHandle )
-      CloseHandle(mHandle);
-	return 0;
+  try
+  {
+    Application->Initialize();
+    Application->MainFormOnTaskbar = true;
+    // V20TODO clears a bool Application property at offset 6f
+    Application->Title = "MFME";
+    Application->CreateForm(__classid(TMainForm), &MainForm);
+    Application->CreateForm(__classid(TSplashScreen), &SplashScreen);
+    SplashScreen->Show();
+    Application->CreateForm(__classid(TSECForm), &SECForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TComponentsForm), &ComponentsForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TSnapForm), &SnapForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TPlatformForm), &PlatformForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TAlignmentForm), &AlignmentForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TSizeForm), &SizeForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TDataWindow), &DataWindow);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TChrEditor), &ChrEditor);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TLampExportForm), &LampExportForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TColourForm), &ColourForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TGroupBrowser), &GroupBrowser);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TMaskForm), &MaskForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TLabelForm), &LabelForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TSpriteViewForm), &SpriteViewForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TManagerForm), &ManagerForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TPropertiesForm), &PropertiesForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TFilterForm), &FilterForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TAnnotateForm), &AnnotateForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TScratchPadForm), &ScratchPadForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TCustomSizeForm), &CustomSizeForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TAutoPlayForm), &AutoPlayForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TExportForm), &ExportForm);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TLayoutNotes), &LayoutNotes);
+    SplashScreen->Step(4);
+    Application->CreateForm(__classid(TDiscoForm), &DiscoForm);
+    SplashScreen->SetPercent(100);
+    SplashScreen->StartManager();
+    delete SplashScreen;
+    Application->Run();
+  }
+  catch (Exception &exception)
+  {
+    Application->ShowException(&exception);
+  }
+  return 0;
 }
 //---------------------------------------------------------------------------
-
-
-

@@ -613,7 +613,7 @@ void SCORPION2::write(Word addr, Byte x)
       case 0x2800: // Alpha data
 //        sprintf(buffer, "%d alpha %04x Data %02x", parent->Total_cycles, addr, x);
 //        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-        Form1->SendChar(x);
+        MainForm->SendChar(x);
         if ( 1 ) {
           display.do_char(x);
           if ( display.display_changed || display.intensity_changed )
@@ -637,7 +637,7 @@ void SCORPION2::write(Word addr, Byte x)
             parent->do_display();
         }
         if ( !x )
-          Form1->ResetMatrix();
+          MainForm->ResetMatrix();
         break;
       case 0x3c00: // Microphone
         break;

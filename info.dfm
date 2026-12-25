@@ -1,0 +1,43 @@
+object InfoForm: TInfoForm
+  Left = 0
+  Top = 0
+  AlphaBlend = True
+  AlphaBlendValue = 200
+  BorderIcons = []
+  BorderStyle = bsNone
+  Caption = 'Info'
+  ClientHeight = 73
+  ClientWidth = 266
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  FormStyle = fsStayOnTop
+  OldCreateOrder = False
+  Position = poMainFormCenter
+  OnClose = FormClose
+  PixelsPerInch = 96
+  TextHeight = 13
+  object Label: TLabel
+    Left = 15
+    Top = 28
+    Width = 230
+    Height = 18
+    Alignment = taCenter
+    AutoSize = False
+    Caption = 'Label'
+    Font.Charset = ANSI_CHARSET
+    Font.Color = clWindowText
+    Font.Height = -13
+    Font.Name = 'Lithograph'
+    Font.Style = [fsBold]
+    ParentFont = False
+  end
+  object Timer: TTimer
+    OnTimer = TimerTimer
+    Left = 171
+    Top = 9
+  end
+end

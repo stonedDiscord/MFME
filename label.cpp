@@ -2,60 +2,24 @@
 #include <vcl.h>
 #pragma hdrstop
 
-#include "interface.h"
 #include "label.h"
-
 //---------------------------------------------------------------------------
 #pragma package(smart_init)
 #pragma resource "*.dfm"
-
-TPropertiesForm *PropertiesForm;
+TLabelForm *LabelForm;
 //---------------------------------------------------------------------------
-__fastcall TPropertiesForm::TPropertiesForm(TComponent* Owner)
+__fastcall TLabelForm::TLabelForm(TComponent* Owner)
     : TForm(Owner)
 {
 }
 //---------------------------------------------------------------------------
-
-void __fastcall TPropertiesForm::OKClick(TObject *Sender)
+void __fastcall TLabelForm::ApplyClick(TObject *Sender)
 {
-int X;
-int Y;
-int old_x;
-int old_y;
-String type;
-
-  type = String(((TControl *)Form1->menu_ptr)->ClassName());
-  if ( type == "TLamp" ) {
-    ((TLamp *)Form1->menu_ptr)->OnColor = Colour->Brush->Color;
-  } else if ( type == "TLabel" ) {
-    ((TLabel *)Form1->menu_ptr)->Caption = Caption->Text;
-    ((TLabel *)Form1->menu_ptr)->Font->Color = Colour->Brush->Color;
-  } else if ( type == "TLampButton" ) {
-    ((TzColorBtn *)Form1->menu_ptr)->Caption = Caption->Text;
-    ((TzColorBtn *)Form1->menu_ptr)->Color = Colour->Brush->Color;
-  } else if ( type == "TCheckBox" ) {
-   ((TCheckBox *)Form1->menu_ptr)->Caption = Caption->Text;
-   ((TCheckBox *)Form1->menu_ptr)->Font->Color = Colour->Brush->Color;
-  }
-  PropertiesForm->Visible = FALSE;
-
+  // V20TODO 51ea04 (164 bytes)
 }
 //---------------------------------------------------------------------------
-
-void __fastcall TPropertiesForm::CancelClick(TObject *Sender)
+void __fastcall TLabelForm::FormKeyPress(TObject *Sender, System::WideChar &Key)
 {
-  PropertiesForm->Visible = FALSE;
+  // V20TODO 51eaa8 (21 bytes)
 }
 //---------------------------------------------------------------------------
-void __fastcall TPropertiesForm::ColourMouseDown(TObject *Sender,
-      TMouseButton Button, TShiftState Shift, int X, int Y)
-{
-  if ( ColorDialog1->Execute() )
-    Colour->Brush->Color = ColorDialog1->Color;
-
-}
-//---------------------------------------------------------------------------
-
-
-

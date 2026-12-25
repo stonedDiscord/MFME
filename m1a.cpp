@@ -569,9 +569,9 @@ void __fastcall TM1A::UpdateLedDisplay(void)
 void __fastcall TM1A::UpdateWave(void)
 {
   if (M1SampType == 0 )
-    Form1->play(board.sample.tune, board.sample.channel);
+    MainForm->play(board.sample.tune, board.sample.channel);
   else
-    Form1->play2(board.tune, 0);
+    MainForm->play2(board.tune, 0);
 }
 //---------------------------------------------------------------------------
 void __fastcall TM1A::UpdateReel(void)

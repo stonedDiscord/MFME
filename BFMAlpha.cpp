@@ -10,7 +10,7 @@
 #include <stdio.h>
 #ifdef ALPHA_DEBUG
 #include "diag.h"
-#include "system.h"
+#include "systembase.h"
 #else
 #include "typedefs.h"
 #endif

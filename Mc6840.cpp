@@ -4,123 +4,127 @@
 //
 //	(C) C.J.Wren 1998
 //
+//  Addresses in comments refer to MFME v20.1
+//
+
 #include "typedefs.h"
 #include "mc6840.h"
 
-#define updatecf 		if ( (( sr & 1 ) && ( cr1 & 0x40 )) || \
-                             (( sr & 2 ) && ( cr2 & 0x40 )) || \
-                             (( sr & 4 ) && ( cr3 & 0x40 )) )  { \
-                          sr |= 0x80; \
-                        } else { \
-                          sr &= ~0x80; \
-                        }
+#define CR_RESET     0x01     // timer 1 only, holds all timers
+#define CR_PRESCALE  0x01     // timer 3 only, divide by 8
+#define CR_INTERNAL  0x02
+#define CR_DUAL8     0x04
+#define CR_MODE      0x08
+#define CR_NOINIT    0x10
+#define CR_ONESHOT   0x20
+#define CR_IRQ       0x40
+#define CR_OUTPUT    0x80
 
-// O1 > C2, O2 > C3, O3 > C1
-
-mc6840::mc6840()
+//---------------------------------------------------------------------------
+mc6840::mc6840()                                                    // 5b5c08
 {
-	reset();
+  for ( int i = 0; i < 3; i++ ) {
+    timer[i].clock_link = NULL;
+    timer[i].gate_link = NULL;
+  }
+  reset(1720000);
 }
-
-mc6840::~mc6840()
+//---------------------------------------------------------------------------
+void mc6840::reset(unsigned int Aclock_speed)                       // 5b5c50
 {
+  for ( int i = 0; i < 3; i++ ) {
+    timer[i].lat = 0xffff;
+    timer[i].cnt = 0xffff;
+    timer[i].fired = 0;
+    timer[i].gate = 0;
+    timer[i].out = 0;
+    timer[i].output = 0;
+    timer[i].cycled = 0;
+    timer[i].nbr = i;
+    timer[i].mask = 1 << i;
+  }
+  timer[0].cr = CR_RESET;
+  timer[1].cr = 0;
+  timer[2].cr = 0;
+  sr = 0;
+  status_read = 0;
+  prescaler = 0;
+  output = 0;
+  irq_mask = 0;
+  clock_speed = Aclock_speed;
 }
-
-void mc6840::reset()
-{
-	lat1 = lat2 = lat3 = 0xFFFF;
-	cr1 = 1;
-	cr2 = 0;
-	cr3 = 0;
-	cnt1 = cnt2 = cnt3 = 0xFFFF;
-	sr = 0;
-	clk = 0;
-    status_read = 0;
-    t1_changed = t2_changed = t3_changed = false;
-    lat1_changed = lat2_changed = lat3_changed = false;
-    prescaler = 8;
-}
-
-Byte mc6840::read(Word offset)
+//---------------------------------------------------------------------------
+Byte mc6840::read(Word offset)                                      // 5b5cd4
 {
 Byte ret;
+mc6840_timer *t;
 
-	switch ( offset ) {
-	case 0:
-		break;
-	case 1:
-        status_read = sr;
-		ret = sr;
-		break;
-	case 2:
-        if ( status_read & 1 ) {
-          sr = sr & 0xfe;
-          updatecf
-        }
-        status_read &= ~1;
-		ret = lat1 >> 8;
-		break;
-	case 3:
-		ret = lat1 & 0xff;
-		break;
-	case 4:
-        if ( status_read & 2 ) {
-	  	  sr = sr & 0xfd;
-          updatecf
-        }
-        status_read &= ~2;
-		ret = lat2 >> 8;
-		break;
-	case 5:
-		ret = lat2 & 0xff;
-		break;
-	case 6:
-        if ( status_read & 4 ) {
-		  sr = sr & 0xfb;
-          updatecf
-        }
-        status_read &= ~4;
-		ret = lat3 >> 8;
-		break;
-	case 7:
-		ret = lat3 & 0xff;
-		break;
-	}
-	return ret;
-}
-
-void mc6840::write(Word offset, Byte val)
-{
-
-  switch ( offset ) {
+  switch ( offset & 7 ) {
     case 0:
-      if ( cr2 & 1 ) {
-        if ( ( cr1 & 0x80) != ( val & 0x80 ) )
-          t1_changed = 1;
-        cr1 = val;
-        updatecf
-        if ( cr1 & 1 )
-          sr = 0;
-      } else {
-        if ( ( cr3 & 0x80) != ( val & 0x80 ) )
-          t3_changed = 1;
-        cr3 = val;
-        updatecf
-//        if ( val & 0x40 )
-//          printf("Interrupt enabled");
-//        else
-//          printf("Interrupt dis-abled");
-      }
+      ret = 0xff;
       break;
     case 1:
-      if ( ( cr2 & 0x80) != ( val & 0x80 ) )
-        t2_changed = 1;
-      cr2 = val;
-      updatecf
-//        if ( val & 0x40 )
-//          printf("Interrupt enabled");
-//        else
-//          printf("Interrupt dis-abled");
+      status_read = sr;
+      ret = sr;
+      break;
+    case 2:
+    case 4:
+    case 6:
+      t = &timer[((offset & 7) - 2) / 2];
+      if ( t->mask & status_read ) {
+        status_read &= ~t->mask;
+        sr &= ~t->mask;
+        if ( sr & irq_mask )
+          sr |= 0x80;
+        else
+          sr &= ~0x80;
+      }
+      ret = t->cnt >> 8;
+      LSB = t->cnt & 0xff;
+      break;
+    case 3:
+    case 5:
+    case 7:
+      ret = LSB;
+      break;
+  }
+  return ret;
+}
+//---------------------------------------------------------------------------
+void mc6840::write(Word offset, Byte val)                           // 5b5d80
+{
+mc6840_timer *t;
+
+  switch ( offset & 7 ) {
+    case 0:
+    case 1:
+      if ( (offset & 7) == 1 )
+        t = &timer[1];
+      else if ( timer[1].cr & 1 )
+        t = &timer[0];
+      else
+        t = &timer[2];
+      t->cr = val;
+      if ( val & CR_IRQ )
+        irq_mask |= t->mask;
+      else
+        irq_mask &= ~t->mask;
+      if ( !(val & CR_OUTPUT) ) {
+        t->out = 0;
+        t->output = 0;
+      }
+      if ( sr & irq_mask )
+        sr |= 0x80;
+      else
+        sr &= ~0x80;
+      if ( t->nbr == 0 && (t->cr & CR_RESET) ) {
+        sr = 0;
+        for ( int i = 0; i < 3; i++ ) {
+          timer[i].cnt = timer[i].lat;
+          timer[i].out = 0;
+          timer[i].output = 0;
+        }
+      }
       break;
     case 2:
     case 4:
@@ -128,156 +132,171 @@ void mc6840::write(Word offset, Byte val)
       MSB = val;
       break;
     case 3:
-      lat1 = (MSB << 8) + val;
-      lat1_changed = true;
-      if ( (cr1 & 0x10) == 0 )
-        cnt1 = lat1;
-      sr = sr & 0xfe;
-      updatecf
-      break;
     case 5:
-      lat2 = (MSB << 8) + val;
-      lat2_changed = true;
-      if ( (cr2 & 0x10) == 0 )
-        cnt2 = lat2;
-      sr = sr & 0xfd;
-      updatecf
-      break;
     case 7:
-      lat3 = (MSB << 8) + val;
-      lat3_changed = true;
-      if ( (cr3 & 0x10) == 0 )
-        cnt3 = lat3;
-      sr = sr & 0xfb;
-      updatecf
+      t = &timer[((offset & 7) - 3) / 2];
+      t->lat = (MSB << 8) | val;
+      if ( !(t->cr & (CR_NOINIT | CR_MODE)) ) {
+        t->cnt = t->lat;
+        t->out = 0;
+        t->output = 0;
+        t->fired = 0;
+      }
+      sr &= ~t->mask;
+      if ( sr & irq_mask )
+        sr |= 0x80;
+      else
+        sr &= ~0x80;
       break;
   }
 }
-
-void mc6840::clock(int clocks_elapsed)
+//---------------------------------------------------------------------------
+void mc6840::tick(int clocks)                                       // 5b5eb8
 {
-//int	clocks_elapsed;
-
-//	clocks_elapsed = cycles - clk;
-//    clk = cycles;
-
-  for ( ; clocks_elapsed; clocks_elapsed-- ) {
-	if ( ( cr1 & 1 ) == 0 ) {
-		if ( ( cr1 & 2 ) == 2 ) {                 // Internal clock
-			if ( ( cr1 & 0x8 ) == 0 ) {           // Continous Mode
-				if ( !cnt1 ) {
-					sr |= 1;
-					if ( cr1 & 0x40 ) {
-                        sr |= 0x80;
-					}
-                    cnt1 = lat1;
-				} else
-			     cnt1--;
-			}
-		}
-		if ( ( cr2 & 2 ) == 2 ) {                 // Internal clock
-			if ( ( cr2 & 0x8 ) == 0 ) {
-				if ( !cnt2 ) {
-					sr |= 2;
-					if ( cr2 & 0x40 ) {
-                        sr |= 0x80;
-					}
-                    cnt2 = lat2;
-				} else
-			     cnt2--;
-			}
-		}
-		if ( ( cr3 & 2 ) == 2 ) {                 // Internal clock
-			if ( ( cr3 & 0x8 ) == 0 ) {
-				if ( !cnt3 ) {
-                    sr |= 4;
-					if ( cr3 & 0x40 ) {
-                        sr |= 0x80;
-					}
-                    cnt3 = lat3;
-				}
-                if ( cr3 & 1 ) { // / 8 prescaler
-                  prescaler++;
-                  if ( prescaler == 8 ) {
-                    prescaler = 0;
-                    cnt3--;
-                  }
-                } else
-                  cnt3--;
-			}
-		}
-	}
+  if ( timer[0].cr & CR_RESET )
+    return;
+  for ( ; clocks; clocks-- )
+    for ( int i = 0; i < 3; i++ )
+      if ( (timer[i].cr & (CR_MODE | CR_INTERNAL)) == CR_INTERNAL )
+        tick_timer(&timer[i]);
+}
+//---------------------------------------------------------------------------
+void mc6840::tick(void)                                             // 5b5ef8
+{
+  output = 0;
+  if ( timer[0].cr & CR_RESET )
+    return;
+  for ( int i = 0; i < 3; i++ ) {
+    if ( (timer[i].cr & (CR_MODE | CR_INTERNAL)) == CR_INTERNAL )
+      tick_timer(&timer[i]);
+    output ^= timer[i].output;
   }
 }
-
-void mc6840::clock1(void)
+//---------------------------------------------------------------------------
+void mc6840::tick_timer(mc6840_timer *t)                            // 5b5f3c
 {
-  if ( ~cr1 & 3 ) {
-    if ( cnt1  ) {
-      cnt1--;
-      if ( !cnt1 ) {
-        sr |= 1;
-        if ( cr1 & 0x40 ) {
-          sr |= 0x80;
-          status_read &= ~sr;
-        }
-        cnt1 = lat1;
-      }
+unsigned int cr = t->cr;
+
+  if ( t->nbr == 0 ) {
+    if ( ++t->ticks >= clock_speed ) {
+      t->freq = t->timeouts / 16;
+      t->ticks = 0;
+      t->timeouts = 0;
+    }
+  }
+  if ( t->gate && !(cr & CR_ONESHOT) )
+    return;
+  if ( (cr & CR_PRESCALE) && t->nbr == 2 ) {
+    if ( ++prescaler < 8 )
+      return;
+    prescaler = 0;
+  }
+  if ( !(cr & CR_DUAL8) ) {
+    if ( t->cnt ) {
+      t->cnt--;
+      return;
+    }
+    t->cnt = t->lat;
+    t->timeouts++;
+    if ( t->fired )
+      return;
+    sr |= ((cr & CR_IRQ) << 1) | t->mask;
+    t->out ^= 1;
+    set_output(t);
+    if ( (cr & (CR_ONESHOT | CR_MODE)) == CR_ONESHOT && t->out )
+      t->fired = 1;
+  } else {
+    if ( t->cnt & 0xff ) {
+      t->cnt--;
+      return;
+    }
+    if ( !(t->cnt & 0xff00) ) {
+      t->cnt = t->lat;
+      t->timeouts++;
+      sr |= ((cr & CR_IRQ) << 1) | t->mask;
+      if ( (cr & (CR_ONESHOT | CR_MODE)) == CR_ONESHOT && t->out )
+        t->fired = 1;
+      if ( t->cnt & 0xff )
+        t->out = 0;
+      else if ( !(t->cnt & 0xff00) )
+        t->out ^= 1;
+      set_output(t);
+      return;
+    }
+    t->cnt = ((t->cnt & 0xff00) - 0x100) | (t->lat & 0xff);
+    if ( !(t->cnt & 0xff00) && !t->fired ) {
+      t->out = 1;
+      set_output(t);
     }
   }
 }
-
-void mc6840::clock2(void)
+//---------------------------------------------------------------------------
+void mc6840::set_output(mc6840_timer *t)                            // 5b609c
 {
-  if ( ~cr1 & 3 ) {
-    if ( cnt2 ) {
-      cnt2--;
-      if ( !cnt2 ) {
-        sr |= 2;
-        if ( cr2 & 0x40 ) {
-          sr |= 0x80;
-          status_read &= ~sr;
-        }
-        if ( ( cr2 & 0x38 ) == 0 )
-          cnt2 = lat2;
-      }
+  if ( !(t->cr & CR_OUTPUT) ) {
+    t->output = 0;
+    return;
+  }
+  if ( t->out != t->output ) {
+    t->output = t->out;
+    if ( t->gate_link )
+      set_gate(t->gate_link, t->out);
+    if ( !t->output ) {
+      t->cycled = 1;
+      if ( t->clock_link )
+        clock_timer(t->clock_link);
     }
   }
 }
-
-void __fastcall mc6840::SaveToStream(Byte *&ptr)
+//---------------------------------------------------------------------------
+void mc6840::link_clock(int from, int to)                           // 5b60f0
 {
-  savestate(ptr,MSB);
-  savestate(ptr,LSB);
-  savestate(ptr,lat1);
-  savestate(ptr,lat2);
-  savestate(ptr,lat3);
-  savestate(ptr,cnt1);
-  savestate(ptr,cnt2);
-  savestate(ptr,cnt3);
-  savestate(ptr,cr1);
-  savestate(ptr,cr2);
-  savestate(ptr,cr3);
-  //->WriteBuffer(&clk, 4);
-  savestate(ptr,status_read);
-  savestate(ptr,sr);
+  timer[from].clock_link = &timer[to];
 }
-
-void __fastcall mc6840::LoadFromStream(Byte *&ptr)
+//---------------------------------------------------------------------------
+void mc6840::link_gate(int from, int to)                            // 5b6100
 {
-  readstate(ptr,MSB);
-  readstate(ptr,LSB);
-  readstate(ptr,lat1);
-  readstate(ptr,lat2);
-  readstate(ptr,lat3);
-  readstate(ptr,cnt1);
-  readstate(ptr,cnt2);
-  readstate(ptr,cnt3);
-  readstate(ptr,cr1);
-  readstate(ptr,cr2);
-  readstate(ptr,cr3);
-//  readstate(ptr,clk, 4);
-  readstate(ptr,status_read);
-  readstate(ptr,sr);
+  timer[from].gate_link = &timer[to];
 }
+//---------------------------------------------------------------------------
+void mc6840::set_gate(mc6840_timer *t, unsigned int state)          // 5b6110
+{
+  if ( t->gate != state ) {
+    if ( !state && !(timer[0].cr & CR_RESET) && !(t->cr & CR_MODE) ) {
+      t->cnt = t->lat;
+      t->out = 0;
+      t->output = 0;
+      t->fired = 0;
+    }
+    t->gate = state;
+  }
+}
+//---------------------------------------------------------------------------
+void mc6840::clock(int nbr)                                         // 5b6144
+{
+  if ( !(timer[0].cr & CR_RESET) && !(timer[nbr].cr & CR_INTERNAL) )
+    tick_timer(&timer[nbr]);
+}
+//---------------------------------------------------------------------------
+void mc6840::clock_timer(mc6840_timer *t)                           // 5b6164
+{
+  if ( !(timer[0].cr & CR_RESET) && !(t->cr & CR_INTERNAL) )
+    tick_timer(t);
+}
+//---------------------------------------------------------------------------
+// Frequency of the tone made by timer 3 (dual 8 bit mode) chopping timer 1
+unsigned int mc6840::tone_frequency(void)                           // 5b6178
+{
+int msb = (int)timer[2].lat >> 8;
+int lsb = (timer[2].lat & 0xff) + 1;
+int period = (msb + 1) * lsb;
+float ratio;
+int pulses;
 
+  ratio = (float)(unsigned int)(msb * lsb + 1) / (float)(int)(timer[0].lat * 2 + 2);
+  pulses = ratio;
+  if ( ratio - pulses > 0.5f )
+    pulses = ratio + 0.5f;
+  return ((clock_speed / period) * pulses) >> 3;
+}
+//---------------------------------------------------------------------------

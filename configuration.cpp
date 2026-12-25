@@ -5,7 +5,7 @@
 #include "configuration.h"
 #include "shared.h"
 #include "sample.h"
-#include "system.h"
+#include "systembase.h"
 
 //---------------------------------------------------------------------------
 #pragma package(smart_init)
@@ -523,7 +523,8 @@ void __fastcall TConfig::VolumeClick(TObject *Sender)
 //---------------------------------------------------------------------------
 
 
-void __fastcall TConfig::TGameVersionKeyPress(TObject *Sender, char &Key)
+void __fastcall TConfig::TGameVersionKeyPress(TObject *Sender,
+      System::WideChar &Key)
 {
   if ( Key == ' ' )
     Key = 0;
@@ -1128,4 +1129,616 @@ int count;
   PortChange(NULL);
 }
 //---------------------------------------------------------------------------
-
+//---------------------------------------------------------------------------
+// v20.1 handlers
+//---------------------------------------------------------------------------
+void __fastcall TConfig::DataPakClick(TObject *Sender)
+{
+  // V20TODO 422d1c (24 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::SegmentDisplayTypeClick(TObject *Sender)
+{
+  // V20TODO 422d7c (36 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::sys5soundClick(TObject *Sender)
+{
+  // V20TODO 426610 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::MPU4TypeClick(TObject *Sender)
+{
+  // V20TODO 426b9c (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ShortNameChange(TObject *Sender)
+{
+  // V20TODO 427a18 (170 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ReelBoardClick(TObject *Sender)
+{
+  // V20TODO 427ac4 (46 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::NoteAccClick(TObject *Sender)
+{
+  // V20TODO 427af4 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::EpochHopClick(TObject *Sender)
+{
+  // V20TODO 427b14 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::MUX5EClick(TObject *Sender)
+{
+  // V20TODO 427b34 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::Sys1ReelTypeClick(TObject *Sender)
+{
+  // V20TODO 427b54 (82 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::S4LEDSClick(TObject *Sender)
+{
+  // V20TODO 427ba8 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::PagingClick(TObject *Sender)
+{
+  // V20TODO 427bc8 (36 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::RotaryCtlClick(TObject *Sender)
+{
+  // V20TODO 427bec (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::AceExtenderClick(TObject *Sender)
+{
+  // V20TODO 427c64 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::DIPLabelClick(TObject *Sender)
+{
+  // V20TODO 427c84 (825 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::DIPClearAllClick(TObject *Sender)
+{
+  // V20TODO 428150 (6 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::SetAllDips(TObject *Sender)
+{
+  // V20TODO 428158 (22 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::PICTypeClick(TObject *Sender)
+{
+  // V20TODO 42858c (69 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::PICChange(TObject *Sender)
+{
+  // V20TODO 4285d4 (181 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::AutoLampTestClick(TObject *Sender)
+{
+  // V20TODO 42868c (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::WIPBoxClick(TObject *Sender)
+{
+  // V20TODO 4286ac (347 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::RNGClick(TObject *Sender)
+{
+  // V20TODO 42892c (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ProconnTypeClick(TObject *Sender)
+{
+  // V20TODO 42894c (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::Palette_TypeClick(TObject *Sender)
+{
+  // V20TODO 42896c (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::xramClick(TObject *Sender)
+{
+  // V20TODO 42898c (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::CopyAll1Click(TObject *Sender)
+{
+  // V20TODO 4289ac (137 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::PasteAll1Click(TObject *Sender)
+{
+  // V20TODO 428a38 (131 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ReelClick(TObject *Sender)
+{
+  // V20TODO 428abc (195 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::Old1Click(TObject *Sender)
+{
+  // V20TODO 428b80 (452 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::Reel2Click(TObject *Sender)
+{
+  // V20TODO 428f4c (195 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::Old2Click(TObject *Sender)
+{
+  // V20TODO 429010 (440 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::PCKeyLocClick(TObject *Sender)
+{
+  // V20TODO 4291c8 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::EncryptionClick(TObject *Sender)
+{
+  // V20TODO 4291e8 (36 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::SampledSoundClick(TObject *Sender)
+{
+  // V20TODO 42920c (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::BFMPicTypeChange(TObject *Sender)
+{
+  // V20TODO 42922c (59 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::MPU2TriacChange(TObject *Sender)
+{
+  // V20TODO 429268 (36 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::SetReelsClick(TObject *Sender)
+{
+  // V20TODO 42b6ac (143 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::MPS2SpecificClick(TObject *Sender)
+{
+  // V20TODO 42928c (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::TrustedClick(TObject *Sender)
+{
+  // V20TODO 4292ac (55 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::DESClick(TObject *Sender)
+{
+  // V20TODO 429360 (66 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::BBNVRamClick(TObject *Sender)
+{
+  // V20TODO 429500 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::BBReelTypeClick(TObject *Sender)
+{
+  // V20TODO 429520 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ECoinLEDClick(TObject *Sender)
+{
+  // V20TODO 429540 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::PitchSliderChange(TObject *Sender)
+{
+  // V20TODO 429560 (48 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::BBSoundTypeClick(TObject *Sender)
+{
+  // V20TODO 429590 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::TriacEffectChange(TObject *Sender)
+{
+  // V20TODO 4295b0 (96 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::TriacEffectClearClick(TObject *Sender)
+{
+  // V20TODO 4297b0 (72 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::IOTypeChange(TObject *Sender)
+{
+  // V20TODO 4297f8 (1284 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::TestMouseDown(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y)
+{
+  // V20TODO 42a20c (134 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::TestMouseUp(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y)
+{
+  // V20TODO 42a294 (57 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::MeterEffectChange(TObject *Sender)
+{
+  // V20TODO 42a470 (106 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::MeterEffectClearClick(TObject *Sender)
+{
+  // V20TODO 42a4dc (72 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ccTalkEnClick(TObject *Sender)
+{
+  // V20TODO 42a524 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::MachineIDClick(TObject *Sender)
+{
+  // V20TODO 42a544 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::MPU4AlphaClick(TObject *Sender)
+{
+  // V20TODO 42a564 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::SoundsClick(TObject *Sender)
+{
+  // V20TODO 42b688 (36 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ProconnDisplayClick(TObject *Sender)
+{
+  // V20TODO 42b73c (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::MouseButtonChange(TObject *Sender)
+{
+  // V20TODO 42b75c (152 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::NoCursorClick(TObject *Sender)
+{
+  // V20TODO 42b7f4 (50 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::BBMotorTypeClick(TObject *Sender)
+{
+  // V20TODO 42b828 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::BBRelayTypeClick(TObject *Sender)
+{
+  // V20TODO 42b848 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::BBTestRunTypeClick(TObject *Sender)
+{
+  // V20TODO 42b868 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::FPGATypeClick(TObject *Sender)
+{
+  // V20TODO 42b888 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::IOTypeClick(TObject *Sender)
+{
+  // V20TODO 42b8a8 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::A1HopperTypeClick(TObject *Sender)
+{
+  // V20TODO 42b8c8 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ID_DetectClick(TObject *Sender)
+{
+  // V20TODO 42b8e8 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::MODTypeClick(TObject *Sender)
+{
+  // V20TODO 42b908 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::EditKeyDown(TObject *Sender, WORD &Key, TShiftState Shift)
+{
+  // V20TODO 42b928 (174 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ShortcutKeyPress(TObject *Sender, System::WideChar &Key)
+{
+  // V20TODO 42b9d8 (6 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::MAXI_ReelTypeClick(TObject *Sender)
+{
+  // V20TODO 42b9e0 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::NetIdChange(TObject *Sender)
+{
+  // V20TODO 42ba00 (36 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::SYS1StepperClick(TObject *Sender)
+{
+  // V20TODO 42ba24 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ECoinMotorChange(TObject *Sender)
+{
+  // V20TODO 42ba44 (138 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ECoinOptoChange(TObject *Sender)
+{
+  // V20TODO 42bad0 (138 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::SpaceDongleTypeClick(TObject *Sender)
+{
+  // V20TODO 42bb5c (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::Reel1JClick(TObject *Sender)
+{
+  // V20TODO 42bb7c (310 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::Reel2JClick(TObject *Sender)
+{
+  // V20TODO 42bcb4 (310 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::AddEffectsClick(TObject *Sender)
+{
+  // V20TODO 42bdec (223 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::AstraDMClick(TObject *Sender)
+{
+  // V20TODO 42becc (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::VolumeControlClick(TObject *Sender)
+{
+  // V20TODO 42beec (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::CabinetTypeClick(TObject *Sender)
+{
+  // V20TODO 42bf0c (65 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::Hop1TypeChange(TObject *Sender)
+{
+  // V20TODO 42bf50 (36 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::Hop2TypeChange(TObject *Sender)
+{
+  // V20TODO 42bf74 (36 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::CoinSetTypeChange(TObject *Sender)
+{
+  // V20TODO 42bf98 (36 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::NoteSetTypeChange(TObject *Sender)
+{
+  // V20TODO 42bfbc (36 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::SerialMechTypeChange(TObject *Sender)
+{
+  // V20TODO 42bfe0 (36 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::BillMechTypeChange(TObject *Sender)
+{
+  // V20TODO 42c004 (36 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ConfigButtonClick(TObject *Sender)
+{
+  // V20TODO 42c028 (267 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ResetKeysClick(TObject *Sender)
+{
+  // V20TODO 42c134 (28 bytes) signature assumed
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ShowTimeClick(TObject *Sender)
+{
+  // V20TODO 42c150 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ClockClick(TObject *Sender)
+{
+  // V20TODO 42c170 (24 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::DisplayIntensityChange(TObject *Sender)
+{
+  // V20TODO 42c188 (19 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::TestDisplaysClick(TObject *Sender)
+{
+  // V20TODO 42c19c (34 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::TestInputsClick(TObject *Sender)
+{
+  // V20TODO 42c1c0 (34 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::AddEntryClick(TObject *Sender)
+{
+  // V20TODO 42c1e4 (443 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::DeleteEntryClick(TObject *Sender)
+{
+  // V20TODO 42c3a0 (361 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::OutputChange(TObject *Sender)
+{
+  // V20TODO 42c50c (523 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::AssignmentsSelectItem(TObject *Sender, TListItem *Item, bool Selected)
+{
+  // V20TODO 42c73c (654 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ReplaceEntryClick(TObject *Sender)
+{
+  // V20TODO 42c9cc (207 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ShortcutChange(TObject *Sender)
+{
+  // V20TODO 42ca9c (117 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ShortcutClearClick(TObject *Sender)
+{
+  // V20TODO 42cb14 (68 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::NumberChange(TObject *Sender)
+{
+  // V20TODO 42cea4 (151 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::TestHopperClick(TObject *Sender)
+{
+  // V20TODO 42d048 (90 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::TestSelectedMouseDown(TObject *Sender, TMouseButton Button, TShiftState Shift, int X, int Y)
+{
+  // V20TODO 42d0a4 (109 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::LabelChange(TObject *Sender)
+{
+  // V20TODO 42d114 (144 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::SaveTemplateClick(TObject *Sender)
+{
+  // V20TODO 42d3d4 (343 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::LoadTemplateClick(TObject *Sender)
+{
+  // V20TODO 42d52c (161 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::FormKeyDown(TObject *Sender, WORD &Key, TShiftState Shift)
+{
+  // V20TODO 42d5d0 (54 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::AstraR5OptosClick(TObject *Sender)
+{
+  // V20TODO 42d608 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::S4SerialPortClick(TObject *Sender)
+{
+  // V20TODO 42d628 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::Adder5ScreenClick(TObject *Sender)
+{
+  // V20TODO 42d648 (324 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::VideoLevelChange(TObject *Sender)
+{
+  // V20TODO 42d78c (149 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::SYS85IrqClick(TObject *Sender)
+{
+  // V20TODO 42d824 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::Sys5CoinIfClick(TObject *Sender)
+{
+  // V20TODO 42d844 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::oki_rateChange(TObject *Sender)
+{
+  // V20TODO 42d864 (162 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::OKIClockResetClick(TObject *Sender)
+{
+  // V20TODO 42d908 (111 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::S5AlphaClick(TObject *Sender)
+{
+  // V20TODO 42d978 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::ReelsmoothingClick(TObject *Sender)
+{
+  // V20TODO 42d9dc (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::FormDestroy(TObject *Sender)
+{
+  // V20TODO 42d9fc (57 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::MPU5RamsizeClick(TObject *Sender)
+{
+  // V20TODO 42da38 (31 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::GameTagsChange(TObject *Sender)
+{
+  // V20TODO 42da58 (183 bytes)
+}
+//---------------------------------------------------------------------------
+void __fastcall TConfig::M1ADongleClick(TObject *Sender)
+{
+  // V20TODO 42db10 (31 bytes)
+}
+//---------------------------------------------------------------------------

@@ -5,7 +5,7 @@
 #include <vcl\Classes.hpp>
 //---------------------------------------------------------------------------
 
-#include "system.h"
+#include "systembase.h"
 #include "z80\z80.h"
 
 class TECOIN;

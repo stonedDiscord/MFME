@@ -5,7 +5,7 @@
 #include <sys/stat.h>
 #include <stdlib.h>
 #include <io.h>
-#include "system.h"
+#include "systembase.h"
 #include "debug.h"
 #include "diag.h"
 #include "iomonitor.h"
@@ -268,23 +268,23 @@ Byte		ret = 0;
             case 1:
             case 2:
             case 3:
-              pia1.ora_in = (Form1->matrix[decoder.column] << 2) + misc.zero;
+              pia1.ora_in = (MainForm->matrix[decoder.column] << 2) + misc.zero;
               break;
             case 4:
-              pia1.ora_in = ((Form1->DIP1 & 1) << 7) + ((Form1->DIP1 & 2) << 5) +
-                            ((Form1->DIP1 & 4) << 3) + ((Form1->DIP1 & 8) << 1) +                            misc.zero;
-                            ((Form1->DIP1 & 16) >> 1) + ((Form1->DIP1 & 32 ) >> 3) + misc.zero;                           misc.zero;
+              pia1.ora_in = ((MainForm->DIP1 & 1) << 7) + ((MainForm->DIP1 & 2) << 5) +
+                            ((MainForm->DIP1 & 4) << 3) + ((MainForm->DIP1 & 8) << 1) +                            misc.zero;
+                            ((MainForm->DIP1 & 16) >> 1) + ((MainForm->DIP1 & 32 ) >> 3) + misc.zero;                           misc.zero;
               break;
             case 5:
-              pia1.ora_in = ((Form1->DIP1 & 0x80) >> 1) + ((Form1->DIP1 & 0x40) << 1) + misc.zero;
+              pia1.ora_in = ((MainForm->DIP1 & 0x80) >> 1) + ((MainForm->DIP1 & 0x40) << 1) + misc.zero;
               break;
             case 6:
-              pia1.ora_in = ((Form1->DIP2 & 1) << 7) + ((Form1->DIP2 & 2) << 5) +
-                            ((Form1->DIP2 & 4) << 3) + ((Form1->DIP2 & 8) << 1) +                            misc.zero;
-                            ((Form1->DIP2 & 16) >> 1) + ((Form1->DIP2 & 32 ) >> 3) + misc.zero;                           misc.zero;
+              pia1.ora_in = ((MainForm->DIP2 & 1) << 7) + ((MainForm->DIP2 & 2) << 5) +
+                            ((MainForm->DIP2 & 4) << 3) + ((MainForm->DIP2 & 8) << 1) +                            misc.zero;
+                            ((MainForm->DIP2 & 16) >> 1) + ((MainForm->DIP2 & 32 ) >> 3) + misc.zero;                           misc.zero;
               break;
             case 7:
-              pia1.ora_in = ((Form1->DIP2 & 0x80) >> 1) + ((Form1->DIP2 & 0x40) << 1) + misc.zero;
+              pia1.ora_in = ((MainForm->DIP2 & 0x80) >> 1) + ((MainForm->DIP2 & 0x40) << 1) + misc.zero;
               break;
           }
           ret = pia1.read(addr & 3);
@@ -298,8 +298,8 @@ Byte		ret = 0;
           ret = pia3.read(addr & 3);
           break;
         case 0xa800:		// IC 6
-          pia4.ora_in = Form1->matrix[4];
-          pia4.orb_in = Form1->matrix[5];
+          pia4.ora_in = MainForm->matrix[4];
+          pia4.orb_in = MainForm->matrix[5];
           ret = pia4.read(addr & 3);
           break;
         default:
@@ -307,7 +307,7 @@ Byte		ret = 0;
             parent->state = 4;
           break;
 	}
-  } else if ( addr == Form1->CharAddr )
+  } else if ( addr == MainForm->CharAddr )
      ret = memory[0x8001 + (m6800.x.w.l & 0x7fff)];
     else
      ret = memory[0x8000 + (addr & 0x7fff)];
@@ -413,16 +413,16 @@ void SPACE::write(Word addr, Byte x)
 	  case 0x9800:			// IC4 pa 7seg  pb lamps
 		pia2.write(addr & 3, x);
         if ( pia2.ora_changed ) {
-          if ( Form1->SPACE_AUX == 0 )
+          if ( MainForm->SPACE_AUX == 0 )
             seg7.write_data_mpu3(pia2.ora, decoder.column);
           else {
             if ( MonitorActive )
               IOMonitor->UpdateMeters(pia2.ora ^ 0xff);
             meter.write((pia2.ora ^ 0xff) & 0x3f);
-            if ( meter.meter_on && Form1->MeterSense != -1 && ((pia2.ora^0xff) & Form1->MeterMask))
-              Form1->MatrixChange3(Form1->MeterSense, true);
+            if ( meter.meter_on && MainForm->MeterSense != -1 && ((pia2.ora^0xff) & MainForm->MeterMask))
+              MainForm->MatrixChange3(MainForm->MeterSense, true);
             else
-              Form1->MatrixChange3(Form1->MeterSense, false);
+              MainForm->MatrixChange3(MainForm->MeterSense, false);
           }
         }
 		if ( pia2.orb_changed ) {

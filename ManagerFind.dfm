@@ -1,0 +1,50 @@
+object ManagerFindForm: TManagerFindForm
+  Left = 0
+  Top = 0
+  BorderIcons = [biSystemMenu]
+  BorderStyle = bsToolWindow
+  Caption = 'Find'
+  ClientHeight = 104
+  ClientWidth = 298
+  Color = clBtnFace
+  Font.Charset = DEFAULT_CHARSET
+  Font.Color = clWindowText
+  Font.Height = -11
+  Font.Name = 'Tahoma'
+  Font.Style = []
+  KeyPreview = True
+  OldCreateOrder = False
+  Position = poOwnerFormCenter
+  OnClose = FormClose
+  OnKeyPress = FormKeyPress
+  OnShow = FormShow
+  PixelsPerInch = 96
+  TextHeight = 13
+  object Label1: TLabel
+    Left = 3
+    Top = 27
+    Width = 27
+    Height = 13
+    Caption = 'Name'
+  end
+  object Name: TEdit
+    Left = 40
+    Top = 24
+    Width = 225
+    Height = 21
+    TabOrder = 0
+    OnChange = NameChange
+  end
+  object Find: TBitBtn
+    Left = 120
+    Top = 62
+    Width = 51
+    Height = 25
+    Caption = 'Find'
+    DoubleBuffered = True
+    Enabled = False
+    ParentDoubleBuffered = False
+    TabOrder = 1
+    OnClick = FindClick
+  end
+end

@@ -11,28 +11,20 @@
 class meters {
 
 // Internal registers
-
 public:
-	Byte			meter_on;
-    Byte            state;
-    int             delay;
-    bool            changed;
-// Initialisation functions
-
-protected:
+	Byte			meter_on;        // 00
+    Word            state;           // 02
+    Word            on;              // 04 meters turned on by the last write
+    Word            off;             // 06 meters turned off by the last write
+    Byte            delay[16];       // 08
+    Word            active;          // 18 meters being timed
+    Word            pulsed;          // 1a meters that have completed a pulse
 
 // Read and write functions
 public:
 	void			 reset(void);
 	bool			 update(void);
-	bool			 write(Byte x);
-    void __fastcall  SaveToStream(Byte *&ptr);
-    void __fastcall  LoadFromStream(Byte *&ptr);
-
-// Public constructor and destructor
-
-				 meters();
-
+	bool			 write(Word x);
 };
 
 #endif // __meters_h__
