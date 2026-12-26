@@ -5,6 +5,7 @@
 
 #include "typedefs.h"
 #include "shared.h"
+#include "diag.h"
 #include <ctype.h>
 #include <stdio.h>
 #include "interface.h"
@@ -92,6 +93,26 @@ bool EffectsMuted;
 int EffectsMuteType;
 bool ReelSounds;
 bool ReelBounce;
+bool HopperSounds;
+int SampleBanks;
+Byte SampleMap[2][256];
+HopperOutput HopperOutputs[2];
+int MPU4Type;
+int Paging_Type;
+int PCKeyLoc;
+int EncryptionType;
+int MPU4Alpha;
+int MODType;
+int VolumeControl;
+int AutoLampTest;
+int TrackballStep;
+int TrackballFast;
+int CursorX;
+int CursorY;
+bool CursorUp;
+bool CursorDown;
+bool CursorLeft;
+bool CursorRight;
 bool DesignMode;
 
 //---------------------------------------------------------------------------
@@ -161,6 +182,40 @@ bool EffectEnabled(bool enabled, int type)
   return enabled && (type & EffectMask) && !( EffectsMuted && EffectsMuteType );
 }
 // 6132c0
+//---------------------------------------------------------------------------
+
+// Mostly the delay itself, sometimes a multiple of it
+
+int RandomDelay(int delay)
+{
+  int chance = random(100);
+
+  if ( chance >= 98 )
+    delay *= 4;
+  else if ( chance >= 95 )
+    delay *= 3;
+  else if ( chance >= 90 )
+    delay *= 2;
+  return delay;
+}
+// 613288
+//---------------------------------------------------------------------------
+
+// Takes a coin that a hopper pays from its tube in the layout
+
+void HopperCoin(int hopper, bool on)
+{
+  HopperOutput *ptr = &HopperOutputs[hopper];
+  CoinTube *tube;
+
+  if ( ptr->output && on ) {
+    tube = &ptr->output->tube[ptr->tube - 1];
+    tube->total += ptr->value - 1;
+    DataWindow->AddMessage(0xb0, "Hopper %d Add Coin(s) %d To Pay %d Empty %d",
+                           tube->number, ptr->value - 1, tube->total, tube->empty);
+  }
+}
+// 627c08
 //---------------------------------------------------------------------------
 
 // List the bits of value for the log, first the ones in changed, then the others

@@ -45,7 +45,7 @@ Byte __fastcall cpu_8bit::read(int)
 // 42dccc
 //---------------------------------------------------------------------------
 
-int __fastcall cpu_8bit::unk14(void)
+Byte __fastcall cpu_8bit::read_bank(int, int)
 {
   return 0;
 }

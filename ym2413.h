@@ -62,7 +62,7 @@ typedef struct {
 
   int patch_number ;
   int key_status ;
-  OPLL_SLOT *mod, *car ;
+  OPLL_SLOT mod, car ;
 
 #ifdef OPLL_ENABLE_DEBUG
   int debug_keyonpatch[4] ;
@@ -96,11 +96,10 @@ typedef struct {
   uint whitenoise ;
 
   /* Channel & Slot */
-  OPLL_CH *ch[9] ;
-  OPLL_SLOT *slot[18] ;
+  OPLL_CH ch[9] ;
 
   /* Voice Data */
-  OPLL_PATCH *patch[19] ;
+  OPLL_PATCH patch[19][2] ;
   int user_patch_update[2] ; /* flag for check patch update */
 
   int mask[10] ; /* mask[9] = RYTHM */
@@ -110,22 +109,17 @@ typedef struct {
 
 } OPLL ;
 
-class ym2413 {
+class ym2413 : public OPLL {
+public:
+  int ym_latch ;           // f70
+  short sample ;           // f74
+  short old_sample ;       // f76
 private:
-
-private:
-  OPLL *opll;
-  int ym_latch;
   void __fastcall OPLL_init(int c, int r) ;
-  void __fastcall OPLL_close(void) ;
-  OPLL *__fastcall OPLL_new(void) ;
   void __fastcall OPLL_reset(OPLL *) ;
   void __fastcall OPLL_reset_patch(OPLL *) ;
-  void __fastcall OPLL_delete(OPLL *) ;
   void __fastcall OPLL_writeReg(OPLL *, uint, uint) ;
   int16 __fastcall OPLL_calc(OPLL *) ;
-  void __fastcall OPLL_setPatch(OPLL *, int, OPLL_PATCH *) ;
-  void __fastcall OPLL_forceRefresh(OPLL *) ;
   void __fastcall dump2patch(unsigned char *dump, OPLL_PATCH *patch) ;
   int __fastcall Max(int i,int j);
   int __fastcall Min(int i,int j);
@@ -172,11 +166,7 @@ private:
   void __fastcall OPLL_copyPatch(OPLL *opll, int num, OPLL_PATCH *patch);
   void __fastcall setFnumber(OPLL *opll, int c, int fnum);
   void __fastcall OPLL_SLOT_reset(OPLL_SLOT *slot);
-  OPLL_SLOT * __fastcall OPLL_SLOT_new(void);
-  void __fastcall OPLL_SLOT_delete(OPLL_SLOT *slot);
   void __fastcall OPLL_CH_reset(OPLL_CH *ch);
-  OPLL_CH * __fastcall OPLL_CH_new(void);
-  void __fastcall OPLL_CH_delete(OPLL_CH *ch);
   uint __fastcall mrand(void);
   void __fastcall update_noise(OPLL *opll);
   void __fastcall update_ampm(OPLL *opll);
@@ -191,9 +181,8 @@ public:
   void __fastcall write_reg(int data);
   void __fastcall write_data(int data);
   void __fastcall reset(void);
-  void __fastcall stop(void);
-  void Update(short *buffer, int length, uint clks);
-__fastcall ym2413::ym2413(void);
+  bool __fastcall Update(void);
+  __fastcall ym2413(void);
 };
 #endif
 

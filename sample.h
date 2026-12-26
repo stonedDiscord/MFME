@@ -105,16 +105,26 @@ extern Sample *Sound;
 
 // Sound effects and output streams, new in v20.1
 
+typedef void __fastcall (__closure *TEffectDone)(int tag);
+
 class TEffects
 {
 public:
     // V20TODO about 1938 bytes hex of data
+    int  unk00[2];
+    Byte bank_mask;				// 08	1 when there is a second bank of phrases
     int  GetSampleRate(void);
     void MeterEffect(Word on, Word off);
     void TriacEffect(Word on, Word off);
     void StartEffect(int effect, int nbr);
     void StopEffect(int nbr);
     void StopAll(void);
+    bool PlayEffect(char effect, int tag = 0, TEffectDone done = NULL);
+    int  SampleLength(int sample);
+    void PlaySample(int sample, int channel, bool loop, int frequency, int atten);
+    void StopSample(Byte channel);
+    bool SamplePlaying(int channel);
+    void SetSampleVolume(int volume);
     void PlayStream(int channel, short *ptr, int *read_index, unsigned int count);
 };
 extern TEffects *Effects;		// a86b58

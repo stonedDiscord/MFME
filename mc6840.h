@@ -45,11 +45,11 @@ public:
 protected:
     void             tick_timer(mc6840_timer *t);
     void             set_output(mc6840_timer *t);
-    void             set_gate(mc6840_timer *t, unsigned int state);
     void             clock_timer(mc6840_timer *t);
 
 // Read and write functions
 public:
+    void             set_gate(mc6840_timer *t, unsigned int state);
 	Byte			 read(Word offset);
 	void			 write(Word offset, Byte val);
 	void			 tick(int clocks);

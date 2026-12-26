@@ -36,7 +36,6 @@ public:
   lamps         lamp;			// 7af74c
   triacs        triac;			// 7d1be8
   ls138         decoder;		// 7d1c38	matrix column
-  int           unk7d1c48;
   int           refresh;		// 7d1c4c
   Byte          dongle_count;	// 7d1c50	security device on the AUX 2 connector
   Byte          dongle_out;		// 7d1c51
@@ -58,11 +57,11 @@ public:
   virtual Byte __fastcall read(int addr);				// 10
   virtual void __fastcall write(int addr, Byte value);	// 18
   virtual int  execute(void);							// 40
-  virtual int  getmemory(unsigned int address, int page, int space);	// 44
+  virtual int  getmemory(unsigned int address, int space, int page);	// 44
   virtual int  getpc(void);								// 48
   virtual void setmemory(int address, Byte value, int space);	// 4c
   virtual int  memory_size(Byte space);					// 50
-  virtual int  disasm(int pc, char *buff, int page, char **labels);	// 54
+  virtual int  disasm(int pc, char *buff, char **labels, int page);	// 54
   virtual void hard_reset(Byte mode);					// 58
   virtual void ClearRAM(void);							// 5c
 protected:

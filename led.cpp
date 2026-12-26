@@ -249,10 +249,14 @@ int i;
 bool led::decode_pwm(Byte column, int now)
 {
 bool changed = false;
-int bank, i, level;
+int bank, i;
+unsigned int level;	// v20.1 has a signed one that can index before the table
 int on, off;
 Byte data;
+unsigned int period = now - pwm_time - 300;
 
+  if ( !period )
+    period = 1;		// v20.1 divides by zero
   for ( bank = 0; bank < NBR_LED_STROBES; bank++ ) {
     on = 0;
     off = 0;
@@ -264,7 +268,7 @@ Byte data;
       } else if ( on && !pwm[bank].data[i] )
         off = pwm[bank].times[i];
     }
-    level = (unsigned int)((off - on) * 255) / (unsigned int)(now - pwm_time - 300);
+    level = (unsigned int)((off - on) * 255) / period;
     if ( level > 255 )
       level = 255;
     if ( write_level(data, column, bank, data ? duty_levels[level] : 0xff) )

@@ -104,8 +104,57 @@ extern bool EffectsMuted;		// b93cac
 extern int EffectsMuteType;		// b93ca8
 extern bool ReelSounds;		// b93ca0
 extern bool ReelBounce;		// b93ca4
+extern bool HopperSounds;		// b93ca2
+extern int SampleBanks;		// b933c4
+extern Byte SampleMap[2][256];		// b71b94	phrase numbers of the banks
+extern int MPU4Type;		// b933b0	1 = with the video board
+extern int Paging_Type;		// b933c0
+extern int PCKeyLoc;		// b933d4
+extern int EncryptionType;		// b933d8
+extern int MPU4Alpha;		// b93c60	1 = data and enable lines swapped
+extern int MODType;		// b93c8c
+extern int VolumeControl;		// b93cc4
+extern int AutoLampTest;		// b93188
+extern int TrackballStep;		// b933e0	mouse movement for one step
+extern int TrackballFast;		// b933e4
+extern int CursorX;		// b93afc
+extern int CursorY;		// b93b00
+extern bool CursorUp;		// b93b89	keys that move the trackball
+extern bool CursorDown;		// b93b8a
+extern bool CursorLeft;		// b93b8b
+extern bool CursorRight;		// b93b8c
 extern bool DesignMode;		// ae2fa0
 extern char buffer[];
+
+// A coin tube of the layout
+struct CoinTube {
+  Word mask;		// 00	output that pays it
+  int total;		// 04
+  int unk8;		// 08
+  int number;		// 0c
+  Byte kind;		// 10	2 = hopper
+  Byte unk11[3];
+  Byte empty;		// 14
+};
+
+struct CoinOutput {
+  Word state;		// 00
+  int unk4;		// 04
+  CoinTube tube[16];		// 08
+  int count;		// 188
+};
+
+// Where the coins of a hopper are counted, filled in from the layout
+struct HopperOutput {
+  Word mask;		// 00
+  int tube;		// 04	1 = first
+  int value;		// 08	coin value + 1
+  CoinOutput *output;		// 0c	NULL = not used
+};
+extern HopperOutput HopperOutputs[2];		// b9953c
+extern void HopperCoin(int hopper, bool on);
+extern int RandomDelay(int delay);
+
 extern void CountIn(int value);
 extern void CountOut(int value);
 extern bool EffectEnabled(bool enabled, int type);

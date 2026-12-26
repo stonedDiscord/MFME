@@ -25,14 +25,16 @@
     YMU757 data sheet
     YM2143 data sheet
 
+  Addresses in comments refer to MFME v20.1
+
   http://www.angel.ne.jp/~okazaki/ym2413/index_en.html
 
 *****************************************************************************/
 
-//#include "driver.h"
 #include <math.h>
 #include <string.h>
 #include <stdlib.h>
+#include "typedefs.h"
 #include "ym2413.h"
 
 /*
@@ -117,12 +119,8 @@
 /* Adjust envelope speed which depends on sampling rate. */
 #define rate_adjust(x) (uint)((double)(x)*clk/72/rate + 0.5) /* +0.5 for round */
 
-#define MOD(x) slot[x*2]
-#define CAR(x) slot[x*2+1]
-/*
-#define MOD(x) ch[x]->mod
-#define CAR(x) ch[x]->car
-*/
+#define MOD(x) ch[x].mod
+#define CAR(x) ch[x].car
 
 /* Sampling rate */
 static int rate ;
@@ -546,6 +544,7 @@ uint __fastcall ym2413::calc_eg_dphase(OPLL_SLOT *slot){
   }
 
 }
+// 62ef64
 
 /*************************************************************
 
@@ -565,17 +564,6 @@ uint __fastcall ym2413::calc_eg_dphase(OPLL_SLOT *slot){
 #define UPDATE_RKS 8
 #define UPDATE_WF 16
 #define UPDATE_ALL (UPDATE_PG|UPDATE_EG|UPDATE_TLL|UPDATE_RKS|UPDATE_WF)
-
-/* Force Refresh (When external program changes some parameters). */
-void __fastcall ym2413::OPLL_forceRefresh(OPLL *opll){
-
-  int i ;
-
-  if(opll==NULL) return ;
-  for(i=0; i<18 ;i++)
-    opll->slot[i]->update |= UPDATE_ALL ;
-
-}
 
 /* Refresh slot parameters */
 void __fastcall ym2413::refresh(OPLL_SLOT *slot){
@@ -602,6 +590,7 @@ void __fastcall ym2413::refresh(OPLL_SLOT *slot){
   slot->update = 0 ;
 
 }
+// 62f014
 
 /* Slot key on  */
 void __fastcall ym2413::slotOn(OPLL_SLOT *slot){
@@ -612,6 +601,7 @@ void __fastcall ym2413::slotOn(OPLL_SLOT *slot){
   slot->update |= UPDATE_EG ;
 
 }
+// 62f0f4
 
 /* Slot key off */
 void __fastcall ym2413::slotOff(OPLL_SLOT *slot){
@@ -623,99 +613,103 @@ void __fastcall ym2413::slotOff(OPLL_SLOT *slot){
   slot->update |= UPDATE_EG ;
 
 }
+// 62f10c
 
 /* Channel key on */
 void __fastcall ym2413::keyOn(OPLL *opll, int i){
 
-  if(!opll->slot_on_flag[i*2]) slotOn(opll->MOD(i)) ;
-  if(!opll->slot_on_flag[i*2+1]) slotOn(opll->CAR(i)) ;
-  opll->ch[i]->key_status = 1 ;
+  if(!opll->slot_on_flag[i*2]) slotOn(&opll->MOD(i)) ;
+  if(!opll->slot_on_flag[i*2+1]) slotOn(&opll->CAR(i)) ;
+  opll->ch[i].key_status = 1 ;
 
 }
+// 62f134
 
 /* Channel key off */
 void __fastcall ym2413::keyOff(OPLL *opll, int i){
 
-  if(opll->slot_on_flag[i*2+1]) slotOff(opll->CAR(i)) ;
-  opll->ch[i]->key_status = 0 ;
+  if(opll->slot_on_flag[i*2+1]) slotOff(&opll->CAR(i)) ;
+  opll->ch[i].key_status = 0 ;
 
 }
+// 62f190
 
 /* Drum key on */
 #ifdef OPLL_ENABLE_DEBUG
 void __fastcall ym2413::keyOn_BD(OPLL *opll){
   if(!opll->slot_on_flag[SLOT_BD1]){
-    slotOn(opll->MOD(6)) ;
+    slotOn(&opll->MOD(6)) ;
   }
   if(!opll->slot_on_flag[SLOT_BD2]){
-    slotOn(opll->CAR(6)) ;
+    slotOn(&opll->CAR(6)) ;
     opll->debug_rythm_flag |= 16 ;
   }
 }
 void __fastcall ym2413::keyOn_SD(OPLL *opll){
   if(!opll->slot_on_flag[SLOT_SD]){
-    slotOn(opll->CAR(7)) ;
+    slotOn(&opll->CAR(7)) ;
     opll->debug_rythm_flag |= 8 ;
   }
 }
 void __fastcall ym2413::keyOn_TOM(OPLL *opll){
   if(!opll->slot_on_flag[SLOT_TOM]){
-    slotOn(opll->MOD(8)) ;
+    slotOn(&opll->MOD(8)) ;
     opll->debug_rythm_flag |= 4 ;
   }
 }
 void __fastcall ym2413::keyOn_HH(OPLL *opll){
   if(!opll->slot_on_flag[SLOT_HH]){
-    slotOn(opll->MOD(7)) ;
+    slotOn(&opll->MOD(7)) ;
     opll->debug_rythm_flag |= 2 ;
   }
 }
 void __fastcall ym2413::keyOn_CYM(OPLL *opll){
   if(!opll->slot_on_flag[SLOT_CYM]){
-    slotOn(opll->CAR(8)) ;
+    slotOn(&opll->CAR(8)) ;
     opll->debug_rythm_flag |= 1 ;
   }
 }
 #else
 void __fastcall ym2413::keyOn_BD(OPLL *opll){ keyOn(opll,6) ; }
-void __fastcall ym2413::keyOn_SD(OPLL *opll){ if(!opll->slot_on_flag[SLOT_SD]) slotOn(opll->CAR(7)) ; }
-void __fastcall ym2413::keyOn_TOM(OPLL *opll){ if(!opll->slot_on_flag[SLOT_TOM]) slotOn(opll->MOD(8)) ; }
-void __fastcall ym2413::keyOn_HH(OPLL *opll){ if(!opll->slot_on_flag[SLOT_HH]) slotOn(opll->MOD(7)) ; }
-void __fastcall ym2413::keyOn_CYM(OPLL *opll){ if(!opll->slot_on_flag[SLOT_CYM]) slotOn(opll->CAR(8)) ; }
+void __fastcall ym2413::keyOn_SD(OPLL *opll){ if(!opll->slot_on_flag[SLOT_SD]) slotOn(&opll->CAR(7)) ; }
+void __fastcall ym2413::keyOn_TOM(OPLL *opll){ if(!opll->slot_on_flag[SLOT_TOM]) slotOn(&opll->MOD(8)) ; }
+void __fastcall ym2413::keyOn_HH(OPLL *opll){ if(!opll->slot_on_flag[SLOT_HH]) slotOn(&opll->MOD(7)) ; }
+void __fastcall ym2413::keyOn_CYM(OPLL *opll){ if(!opll->slot_on_flag[SLOT_CYM]) slotOn(&opll->CAR(8)) ; }
 #endif
 
 /* Drum key off */
 void __fastcall ym2413::keyOff_BD(OPLL *opll){ keyOff(opll,6) ; }
-void __fastcall ym2413::keyOff_SD(OPLL *opll){ if(opll->slot_on_flag[SLOT_SD]) slotOff(opll->CAR(7)) ; }
-void __fastcall ym2413::keyOff_TOM(OPLL *opll){ if(opll->slot_on_flag[SLOT_TOM]) slotOff(opll->MOD(8)) ; }
-void __fastcall ym2413::keyOff_HH(OPLL *opll){ if(opll->slot_on_flag[SLOT_HH]) slotOff(opll->MOD(7)) ; }
-void __fastcall ym2413::keyOff_CYM(OPLL *opll){ if(opll->slot_on_flag[SLOT_CYM]) slotOff(opll->CAR(8)) ; }
+void __fastcall ym2413::keyOff_SD(OPLL *opll){ if(opll->slot_on_flag[SLOT_SD]) slotOff(&opll->CAR(7)) ; }
+void __fastcall ym2413::keyOff_TOM(OPLL *opll){ if(opll->slot_on_flag[SLOT_TOM]) slotOff(&opll->MOD(8)) ; }
+void __fastcall ym2413::keyOff_HH(OPLL *opll){ if(opll->slot_on_flag[SLOT_HH]) slotOff(&opll->MOD(7)) ; }
+void __fastcall ym2413::keyOff_CYM(OPLL *opll){ if(opll->slot_on_flag[SLOT_CYM]) slotOff(&opll->CAR(8)) ; }
 
 /* Change a voice */
 void __fastcall ym2413::setPatch(OPLL *opll, int i, int num){
 
 #ifdef OPLL_ENABLE_DEBUG
-  if(opll->ch[i]->key_status) {
-    if(opll->ch[i]->debug_keyonpatch[0] != opll->ch[i]->patch_number + 1){
-      opll->ch[i]->debug_keyonpatch[2] = opll->ch[i]->debug_keyonpatch[1] ;
-      opll->ch[i]->debug_keyonpatch[1] = opll->ch[i]->debug_keyonpatch[0] ;
-      opll->ch[i]->debug_keyonpatch[0] = opll->ch[i]->patch_number + 1 ;
+  if(opll->ch[i].key_status) {
+    if(opll->ch[i].debug_keyonpatch[0] != opll->ch[i].patch_number + 1){
+      opll->ch[i].debug_keyonpatch[2] = opll->ch[i].debug_keyonpatch[1] ;
+      opll->ch[i].debug_keyonpatch[1] = opll->ch[i].debug_keyonpatch[0] ;
+      opll->ch[i].debug_keyonpatch[0] = opll->ch[i].patch_number + 1 ;
     }
   }else{
-    opll->ch[i]->debug_keyonpatch[2] = 0 ;
-    opll->ch[i]->debug_keyonpatch[1] = 0 ;
-    opll->ch[i]->debug_keyonpatch[0] = 0 ;
+    opll->ch[i].debug_keyonpatch[2] = 0 ;
+    opll->ch[i].debug_keyonpatch[1] = 0 ;
+    opll->ch[i].debug_keyonpatch[0] = 0 ;
   }
 #endif
 
-  opll->ch[i]->patch_number = num ;
-  opll->MOD(i)->patch = &(opll->patch[num][0]) ;
-  opll->CAR(i)->patch = &(opll->patch[num][1]) ;
+  opll->ch[i].patch_number = num ;
+  opll->MOD(i).patch = &(opll->patch[num][0]) ;
+  opll->CAR(i).patch = &(opll->patch[num][1]) ;
 
-  opll->MOD(i)->update |= UPDATE_ALL ;
-  opll->CAR(i)->update |= UPDATE_ALL ;
+  opll->MOD(i).update |= UPDATE_ALL ;
+  opll->CAR(i).update |= UPDATE_ALL ;
 
 }
+// 62f284
 
 /* Change a rythm voice */
 void __fastcall ym2413::setSlotPatch(OPLL_SLOT *slot, OPLL_PATCH *patch){
@@ -724,16 +718,18 @@ void __fastcall ym2413::setSlotPatch(OPLL_SLOT *slot, OPLL_PATCH *patch){
   slot->update |= UPDATE_ALL ;
 
 }
+// 62f2d4
 
 /* Set sustine parameter */
 void __fastcall ym2413::setSustine(OPLL *opll, int c, int sustine){
 
-  opll->CAR(c)->sustine = sustine ;
-  opll->MOD(c)->sustine = sustine ;
-  opll->CAR(c)->update |= UPDATE_EG ;
-  opll->MOD(c)->update |= UPDATE_EG ;
+  opll->CAR(c).sustine = sustine ;
+  opll->MOD(c).sustine = sustine ;
+  opll->CAR(c).update |= UPDATE_EG ;
+  opll->MOD(c).update |= UPDATE_EG ;
 
 }
+// 62f2dc
 
 /*
   Volume setting
@@ -741,10 +737,11 @@ void __fastcall ym2413::setSustine(OPLL *opll, int c, int sustine){
 */
 void __fastcall ym2413::setVolume(OPLL *opll, int c, int volume){
 
-  opll->CAR(c)->volume = volume ;
-  opll->CAR(c)->update |= UPDATE_TLL ;
+  opll->CAR(c).volume = volume ;
+  opll->CAR(c).update |= UPDATE_TLL ;
 
 }
+// 62f308
 
 void __fastcall ym2413::setSlotVolume(OPLL_SLOT *slot, int volume){
 
@@ -752,33 +749,36 @@ void __fastcall ym2413::setSlotVolume(OPLL_SLOT *slot, int volume){
   slot->update |= UPDATE_TLL ;
 
 }
+// 62f324
 
 /* Volume setting for Drum */
 void __fastcall ym2413::setVolume_BD(OPLL *opll, int volume){ setVolume(opll,6,volume) ; }
-void __fastcall ym2413::setVolume_HH(OPLL *opll, int volume){ setSlotVolume(opll->MOD(7),volume) ; }
-void __fastcall ym2413::setVolume_SD(OPLL *opll, int volume){ setSlotVolume(opll->CAR(7),volume) ; }
-void __fastcall ym2413::setVolume_TOM(OPLL *opll, int volume){ setSlotVolume(opll->MOD(8),volume) ; }
-void __fastcall ym2413::setVolume_CYM(OPLL *opll, int volume){ setSlotVolume(opll->CAR(8),volume) ; }
+void __fastcall ym2413::setVolume_HH(OPLL *opll, int volume){ setSlotVolume(&opll->MOD(7),volume) ; }
+void __fastcall ym2413::setVolume_SD(OPLL *opll, int volume){ setSlotVolume(&opll->CAR(7),volume) ; }
+void __fastcall ym2413::setVolume_TOM(OPLL *opll, int volume){ setSlotVolume(&opll->MOD(8),volume) ; }
+void __fastcall ym2413::setVolume_CYM(OPLL *opll, int volume){ setSlotVolume(&opll->CAR(8),volume) ; }
 
 /* Set F-Number ( fnum : 9bit ) */
 void __fastcall ym2413::setFnumber(OPLL *opll, int c, int fnum){
 
-  opll->CAR(c)->fnum = fnum ;
-  opll->MOD(c)->fnum = fnum ;
-  opll->CAR(c)->update |= UPDATE_PG | UPDATE_TLL | UPDATE_RKS ;
-  opll->MOD(c)->update |= UPDATE_PG | UPDATE_TLL | UPDATE_RKS ;
+  opll->CAR(c).fnum = fnum ;
+  opll->MOD(c).fnum = fnum ;
+  opll->CAR(c).update |= UPDATE_PG | UPDATE_TLL | UPDATE_RKS ;
+  opll->MOD(c).update |= UPDATE_PG | UPDATE_TLL | UPDATE_RKS ;
 
 }
+// 62f32c
 
 /* Set Block data (block : 3bit ) */
 void __fastcall ym2413::setBlock(OPLL *opll, int c, int block){
 
-  opll->CAR(c)->block = block ;
-  opll->MOD(c)->block = block ;
-  opll->CAR(c)->update |= UPDATE_PG | UPDATE_TLL | UPDATE_RKS ;
-  opll->MOD(c)->update |= UPDATE_PG | UPDATE_TLL | UPDATE_RKS ;
+  opll->CAR(c).block = block ;
+  opll->MOD(c).block = block ;
+  opll->CAR(c).update |= UPDATE_PG | UPDATE_TLL | UPDATE_RKS ;
+  opll->MOD(c).update |= UPDATE_PG | UPDATE_TLL | UPDATE_RKS ;
 
 }
+// 62f358
 
 /* Change Rythm Mode */
 void __fastcall ym2413::setRythmMode(OPLL *opll, int mode){
@@ -787,48 +787,50 @@ void __fastcall ym2413::setRythmMode(OPLL *opll, int mode){
 
   if(mode){
 
-    opll->ch[6]->patch_number = 16 ;
-    opll->ch[7]->patch_number = 17 ;
-    opll->ch[8]->patch_number = 18 ;
-    setSlotPatch(opll->MOD(6), &(opll->patch[16][0])) ;
-    setSlotPatch(opll->CAR(6), &(opll->patch[16][1])) ;
-    setSlotPatch(opll->MOD(7), &(opll->patch[17][0])) ;
-    setSlotPatch(opll->CAR(7), &(opll->patch[17][1])) ;
-    opll->MOD(7)->type = 1 ;
-    setSlotPatch(opll->MOD(8), &(opll->patch[18][0])) ;
-    setSlotPatch(opll->CAR(8), &(opll->patch[18][1])) ;
-    opll->MOD(8)->type = 1 ;
+    opll->ch[6].patch_number = 16 ;
+    opll->ch[7].patch_number = 17 ;
+    opll->ch[8].patch_number = 18 ;
+    setSlotPatch(&opll->MOD(6), &(opll->patch[16][0])) ;
+    setSlotPatch(&opll->CAR(6), &(opll->patch[16][1])) ;
+    setSlotPatch(&opll->MOD(7), &(opll->patch[17][0])) ;
+    setSlotPatch(&opll->CAR(7), &(opll->patch[17][1])) ;
+    opll->MOD(7).type = 1 ;
+    setSlotPatch(&opll->MOD(8), &(opll->patch[18][0])) ;
+    setSlotPatch(&opll->CAR(8), &(opll->patch[18][1])) ;
+    opll->MOD(8).type = 1 ;
 
   }else{
 
     setPatch(opll, 6, opll->reg[0x36]>>4) ;
     setPatch(opll, 7, opll->reg[0x37]>>4) ;
-    opll->MOD(7)->type = 0 ;
+    opll->MOD(7).type = 0 ;
     setPatch(opll, 8, opll->reg[0x38]>>4) ;
-    opll->MOD(8)->type = 0 ;
+    opll->MOD(8).type = 0 ;
 
   }
 
-  slotOff(opll->MOD(6));
-  slotOff(opll->MOD(7));
-  slotOff(opll->MOD(8));
-  slotOff(opll->CAR(6));
-  slotOff(opll->CAR(7));
-  slotOff(opll->CAR(8));
-  opll->MOD(6)->update |= UPDATE_ALL ;
-  opll->MOD(7)->update |= UPDATE_ALL ;
-  opll->MOD(8)->update |= UPDATE_ALL ;
-  opll->CAR(6)->update |= UPDATE_ALL ;
-  opll->CAR(7)->update |= UPDATE_ALL ;
-  opll->CAR(8)->update |= UPDATE_ALL ;
+  slotOff(&opll->MOD(6));
+  slotOff(&opll->MOD(7));
+  slotOff(&opll->MOD(8));
+  slotOff(&opll->CAR(6));
+  slotOff(&opll->CAR(7));
+  slotOff(&opll->CAR(8));
+  opll->MOD(6).update |= UPDATE_ALL ;
+  opll->MOD(7).update |= UPDATE_ALL ;
+  opll->MOD(8).update |= UPDATE_ALL ;
+  opll->CAR(6).update |= UPDATE_ALL ;
+  opll->CAR(7).update |= UPDATE_ALL ;
+  opll->CAR(8).update |= UPDATE_ALL ;
 
 }
+// 62f384
 
 void __fastcall ym2413::OPLL_copyPatch(OPLL *opll, int num, OPLL_PATCH *patch){
 
   memcpy(opll->patch[num],patch,sizeof(OPLL_PATCH)*2) ;
 
 }
+// 62f4ec
 
 /***********************************************************
 
@@ -857,137 +859,16 @@ void __fastcall ym2413::OPLL_SLOT_reset(OPLL_SLOT *slot){
   slot->egout = 0 ;
 
 }
-
-OPLL_SLOT * __fastcall ym2413::OPLL_SLOT_new(void){
-
-  OPLL_SLOT *slot ;
-
-  slot = (OPLL_SLOT *)malloc(sizeof(OPLL_SLOT)) ;
-  if(slot == NULL) return NULL ;
-
-  return slot ;
-
-}
-
-void __fastcall ym2413::OPLL_SLOT_delete(OPLL_SLOT *slot){
-
-  free(slot) ;
-
-}
+// 62f538
 
 void __fastcall ym2413::OPLL_CH_reset(OPLL_CH *ch){
 
-  if(ch->mod!=NULL) OPLL_SLOT_reset(ch->mod) ;
-  if(ch->car!=NULL) OPLL_SLOT_reset(ch->car) ;
+  OPLL_SLOT_reset(&ch->mod) ;
+  OPLL_SLOT_reset(&ch->car) ;
   ch->key_status = 0 ;
 
 }
-
-OPLL_CH * __fastcall ym2413::OPLL_CH_new(void){
-
-  OPLL_CH *ch ;
-  OPLL_SLOT *mod, *car ;
-
-  mod = OPLL_SLOT_new() ;
-  if(mod == NULL) return NULL ;
-
-  car = OPLL_SLOT_new() ;
-  if(car == NULL){
-    OPLL_SLOT_delete(mod) ;
-    return NULL ;
-  }
-
-  ch = (OPLL_CH *)malloc(sizeof(OPLL_CH)) ;
-  if(ch == NULL){
-    OPLL_SLOT_delete(mod) ;
-    OPLL_SLOT_delete(car) ;
-    return NULL ;
-  }
-
-  mod->type = 0 ;
-  car->type = 1 ;
-  ch->mod = mod ;
-  ch->car = car ;
-
-  return ch ;
-
-}
-
-void __fastcall ym2413::OPLL_CH_delete(OPLL_CH *ch){
-
-  OPLL_SLOT_delete(ch->mod) ;
-  OPLL_SLOT_delete(ch->car) ;
-  free(ch) ;
-
-}
-
-OPLL *__fastcall ym2413::OPLL_new(void){
-
-  OPLL *opll ;
-  OPLL_CH *ch[9] ;
-  OPLL_PATCH *patch[19] ;
-  int i, j ;
-
-  for( i = 0 ; i < 19 ; i++ ){
-    patch[i] = (OPLL_PATCH *)calloc(sizeof(OPLL_PATCH),2) ;
-    if(patch[i] == NULL){
-      for ( j = i ; i > 0 ; i++ ) free(patch[j-1]) ;
-      return NULL ;
-    }
-  }
-
-  for( i = 0 ; i < 9 ; i++ ){
-    ch[i] = OPLL_CH_new() ;
-    if(ch[i]==NULL){
-      for ( j = i ; i > 0 ; i++ ) OPLL_CH_delete(ch[j-1]) ;
-      for ( j = 0 ; j < 19 ; j++ ) free(patch[j]) ;
-      return NULL ;
-    }
-  }
-
-
-  opll = (OPLL *)malloc(sizeof(OPLL)) ;
-  if(opll == NULL) return NULL ;
-
-  for ( i = 0 ; i < 19 ; i++ ) opll->patch[i] = patch[i] ;
-  for ( i = 0 ; i < 9 ; i++ ) opll->ch[i] = ch[i] ;
-
-
-  /* Slot aliases for sequential access. */
-  for ( i = 0 ; i <9 ; i++){
-      opll->ch[i]->mod->plfo_am = &(opll->lfo_am) ;
-      opll->ch[i]->mod->plfo_pm = &(opll->lfo_pm) ;
-      opll->slot[i*2+0] = opll->ch[i]->mod ;
-      opll->ch[i]->car->plfo_am = &(opll->lfo_am) ;
-      opll->ch[i]->car->plfo_pm = &(opll->lfo_pm) ;
-      opll->slot[i*2+1] = opll->ch[i]->car ;
-  }
-
-  for( i = 0 ; i < 10 ; i++ ) opll->mask[i] = 0 ;
-
-  OPLL_reset(opll) ;
-
-  opll->masterVolume = 128;//64 ;
-  opll->rythmVolume = 64 ;
-
-  return opll ;
-
-
-}
-
-void __fastcall ym2413::OPLL_delete(OPLL *opll){
-
-  int i ;
-
-  for ( i = 0 ; i < 9 ; i++ )
-    OPLL_CH_delete(opll->ch[i]) ;
-
-  for ( i = 0 ; i < 19 ; i++ )
-    free(opll->patch[i]) ;
-
-  free(opll) ;
-
-}
+// 62f598
 
 /* Reset patch datas by system default. */
 void __fastcall ym2413::OPLL_reset_patch(OPLL *opll){
@@ -998,13 +879,12 @@ void __fastcall ym2413::OPLL_reset_patch(OPLL *opll){
     OPLL_copyPatch(opll, i, &default_patch[i*2]) ;
 
 }
+// 62f5fc
 
 /* Reset whole of OPLL except patch datas. */
 void __fastcall ym2413::OPLL_reset(OPLL *opll){
 
   int i ;
-
-  if(!opll) return ;
 
   opll->output[0] = 0 ;
   opll->output[1] = 0 ;
@@ -1018,11 +898,12 @@ void __fastcall ym2413::OPLL_reset(OPLL *opll){
   for ( i = 0 ; i < 0x38 ; i++ ) opll->reg[i] = 0 ;
 
   for ( i = 0 ; i < 9 ; i++ ){
-      OPLL_CH_reset(opll->ch[i]) ;
+      OPLL_CH_reset(&opll->ch[i]) ;
       setPatch(opll,i,0) ;
   }
 
 }
+// 62f628
 
 void __fastcall ym2413::OPLL_init(int c, int r){
 
@@ -1041,6 +922,7 @@ void __fastcall ym2413::OPLL_init(int c, int r){
   makeDefaultPatch() ;
 
 }
+// 62f710
 
 /*********************************************************
 
@@ -1077,6 +959,7 @@ uint __fastcall ym2413::mrand(void){
   return seed ;
 
 }
+// 62f778
 
 /* Update Noise unit */
 void __fastcall ym2413::update_noise(OPLL *opll){
@@ -1084,6 +967,7 @@ void __fastcall ym2413::update_noise(OPLL *opll){
   opll->whitenoise = (((uint)(DB_NOISE/DB_STEP)) * mrand()) >> 16 ;
 
 }
+// 62f7bc
 
 /* Update AM, PM unit */
 void __fastcall ym2413::update_ampm(OPLL *opll){
@@ -1094,6 +978,7 @@ void __fastcall ym2413::update_ampm(OPLL *opll){
   opll->lfo_pm = pmtable[HIGHBITS(opll->pm_phase, PM_DP_BITS - PM_PG_BITS)] ;
 
 }
+// 62f7d4
 
 /* PG */
 uint __fastcall ym2413::calc_phase(OPLL_SLOT *slot, int lfo_pm){
@@ -1108,6 +993,7 @@ uint __fastcall ym2413::calc_phase(OPLL_SLOT *slot, int lfo_pm){
   return HIGHBITS(slot->phase, DP_BASE_BITS) ;
 
 }
+// 62f82c
 
 /* EG */
 uint __fastcall ym2413::calc_envelope(OPLL_SLOT *slot, uint lfo_am){
@@ -1188,6 +1074,7 @@ uint __fastcall ym2413::calc_envelope(OPLL_SLOT *slot, uint lfo_am){
   return egout ;
 
 }
+// 62f858
 
 int __fastcall ym2413::calc_slot_car(OPLL_SLOT *slot, int fm){
 
@@ -1207,6 +1094,7 @@ int __fastcall ym2413::calc_slot_car(OPLL_SLOT *slot, int fm){
     return -DB2LIN_TABLE[Min(DB_MUTE, 1-tmp+slot->egout)] ;
 
 }
+// 62f9bc
 
 
 int __fastcall ym2413::calc_slot_mod(OPLL_SLOT *slot){
@@ -1238,6 +1126,7 @@ int __fastcall ym2413::calc_slot_mod(OPLL_SLOT *slot){
   return slot->output[0] ;
 
 }
+// 62fa70
 
 int __fastcall ym2413::calc_slot_tom(OPLL_SLOT *slot){
 
@@ -1253,6 +1142,7 @@ int __fastcall ym2413::calc_slot_tom(OPLL_SLOT *slot){
   else return -DB2LIN_TABLE[Min(DB_MUTE, 1-tmp+slot->egout+4)] ;
 
 }
+// 62fb60
 
 /* calc SNARE slot */
 int __fastcall ym2413::calc_slot_snare(OPLL_SLOT *slot, uint whitenoise){
@@ -1275,6 +1165,7 @@ int __fastcall ym2413::calc_slot_snare(OPLL_SLOT *slot, uint whitenoise){
   }
 
 }
+// 62fc04
 
 int __fastcall ym2413::calc_slot_hat(OPLL_SLOT *slot, int fm, int whitenoise){
 
@@ -1296,6 +1187,7 @@ int __fastcall ym2413::calc_slot_hat(OPLL_SLOT *slot, int fm, int whitenoise){
   }
 
 }
+// 62fca4
 
 int16 __fastcall ym2413::OPLL_calc(OPLL *opll){
 
@@ -1307,42 +1199,42 @@ int16 __fastcall ym2413::OPLL_calc(OPLL *opll){
   update_noise(opll) ;
 
   for(i=0 ; i < 6 ; i++)
-    if((!opll->mask[i])&&(opll->CAR(i)->eg_mode!=FINISH))
-      inst += calc_slot_car(opll->CAR(i),calc_slot_mod(opll->MOD(i))) ;
+    if((!opll->mask[i])&&(opll->CAR(i).eg_mode!=FINISH))
+      inst += calc_slot_car(&opll->CAR(i),calc_slot_mod(&opll->MOD(i))) ;
 
   if(!opll->rythm_mode){
 
     for(i=6 ; i < 9 ; i++)
-      if((!opll->mask[i])&&(opll->CAR(i)->eg_mode!=FINISH))
-        inst += calc_slot_car(opll->CAR(i),calc_slot_mod(opll->MOD(i))) ;
+      if((!opll->mask[i])&&(opll->CAR(i).eg_mode!=FINISH))
+        inst += calc_slot_car(&opll->CAR(i),calc_slot_mod(&opll->MOD(i))) ;
 
   }else if(!opll->mask[9]){
 
-    basesin = fullsintable[(opll->MOD(8)->pgout<<3)&(PG_WIDTH-1)] ;
+    basesin = fullsintable[(opll->MOD(8).pgout<<3)&(PG_WIDTH-1)] ;
 
-    if((!opll->mask[6])&&(opll->CAR(6)->eg_mode!=FINISH)){
-      perc += calc_slot_car(opll->CAR(6),calc_slot_mod(opll->MOD(6))) ;
+    if((!opll->mask[6])&&(opll->CAR(6).eg_mode!=FINISH)){
+      perc += calc_slot_car(&opll->CAR(6),calc_slot_mod(&opll->MOD(6))) ;
     }
 
     if(!opll->mask[7]){
-      if(opll->MOD(7)->eg_mode!=FINISH)
-        perc += calc_slot_hat(opll->MOD(7),basesin,opll->whitenoise<<2) ;
-      if(opll->CAR(7)->eg_mode!=FINISH)
-        perc += calc_slot_snare(opll->CAR(7),opll->whitenoise<<1) ;
+      if(opll->MOD(7).eg_mode!=FINISH)
+        perc += calc_slot_hat(&opll->MOD(7),basesin,opll->whitenoise<<2) ;
+      if(opll->CAR(7).eg_mode!=FINISH)
+        perc += calc_slot_snare(&opll->CAR(7),opll->whitenoise<<1) ;
     }
 
     if(!opll->mask[8]){
-      if(opll->MOD(8)->eg_mode!=FINISH)
-        perc += calc_slot_tom(opll->MOD(8)) ;
+      if(opll->MOD(8).eg_mode!=FINISH)
+        perc += calc_slot_tom(&opll->MOD(8)) ;
       else{
-        if(opll->MOD(8)->update) refresh(opll->MOD(8)) ;
-        opll->MOD(8)->pgout = calc_phase(opll->MOD(8),0) ;
+        if(opll->MOD(8).update) refresh(&opll->MOD(8)) ;
+        opll->MOD(8).pgout = calc_phase(&opll->MOD(8),0) ;
       }
-      if(opll->CAR(8)->eg_mode!=FINISH)
-        perc += calc_slot_hat(opll->CAR(8),basesin,opll->whitenoise<<1) ;
+      if(opll->CAR(8).eg_mode!=FINISH)
+        perc += calc_slot_hat(&opll->CAR(8),basesin,opll->whitenoise<<1) ;
     }else{
-      if(opll->MOD(8)->update) refresh(opll->MOD(8)) ;
-      opll->MOD(8)->pgout = calc_phase(opll->MOD(8),0) ;
+      if(opll->MOD(8).update) refresh(&opll->MOD(8)) ;
+      opll->MOD(8).pgout = calc_phase(&opll->MOD(8),0) ;
     }
   }
 
@@ -1368,6 +1260,7 @@ int16 __fastcall ym2413::OPLL_calc(OPLL *opll){
   return (int16)out ;
 
 }
+// 62fd9c
 
 /****************************************************
 
@@ -1502,10 +1395,10 @@ void __fastcall ym2413::OPLL_writeReg(OPLL *opll, uint reg, uint data){
     if((opll->rythm_mode)&&(reg>=0x36)) {
       switch(reg){
       case 0x37 :
-        setSlotVolume(opll->MOD(7), i<<2) ;
+        setSlotVolume(&opll->MOD(7), i<<2) ;
         break ;
       case 0x38 :
-        setSlotVolume(opll->MOD(8), i<<2) ;
+        setSlotVolume(&opll->MOD(8), i<<2) ;
         break ;
       }
     }else{
@@ -1523,37 +1416,57 @@ void __fastcall ym2413::OPLL_writeReg(OPLL *opll, uint reg, uint data){
   opll->reg[reg] = (unsigned char)data ;
 
 }
-
-void ym2413::Update(short *buffer, int length, uint clks)
-{
-	while (length--) *buffer++ = OPLL_calc(opll);
-}
+// 62ffcc
 
 __fastcall ym2413::ym2413(void)
 {
-	OPLL_init(3579545,64000);
-    opll = OPLL_new();
-    reset();
-}
+  int i ;
 
-void __fastcall ym2413::stop (void)
-{
-  OPLL_delete(opll);
+  OPLL_init(3579545, 44100) ;
+  for ( i = 0 ; i < 19 ; i++ ){
+    patch[i][0] = null_patch ;
+    patch[i][1] = null_patch ;
+  }
+  for ( i = 0 ; i < 9 ; i++ ){
+    ch[i].mod.type = 0 ;
+    ch[i].car.type = 1 ;
+    ch[i].mod.plfo_am = &lfo_am ;
+    ch[i].mod.plfo_pm = &lfo_pm ;
+    ch[i].car.plfo_am = &lfo_am ;
+    ch[i].car.plfo_pm = &lfo_pm ;
+  }
+  for ( i = 0 ; i < 10 ; i++ ) mask[i] = 0 ;
+  masterVolume = 128 ;
+  rythmVolume = 64 ;
+  reset() ;
 }
+// 630610
 
-void __fastcall ym2413::reset (void)
+/* Calculates one sample, true if it differs from the last one */
+bool __fastcall ym2413::Update(void)
 {
-  OPLL_reset(opll);
-  OPLL_reset_patch(opll);
+  old_sample = sample ;
+  sample = OPLL_calc(this) ;
+  return sample != old_sample ;
 }
+// 6305dc
+
+void __fastcall ym2413::reset(void)
+{
+  OPLL_reset(this) ;
+  OPLL_reset_patch(this) ;
+}
+// 6306f8
 
 void __fastcall ym2413::write_reg(int data)
 {
-	ym_latch = data;
+  ym_latch = data ;
 }
+// 63070c
 
 void __fastcall ym2413::write_data(int data)
 {
-	OPLL_writeReg(opll, ym_latch, data);
+  if ( ym_latch < 0x40 )	// v20.1 writes past the registers
+    OPLL_writeReg(this, ym_latch, data) ;
 }
-
+// 630714

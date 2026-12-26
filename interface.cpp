@@ -11903,6 +11903,14 @@ void TMainForm::SetInput(int, bool, int, bool)
 // 4e8330
 //---------------------------------------------------------------------------
 
+int TMainForm::ReadMouse(void)
+{
+  // V20TODO reads the movements from DirectInput into CursorX and CursorY
+  return -1;
+}
+// 5bed2c
+//---------------------------------------------------------------------------
+
 int TMainForm::UpdateLayout(void)
 {
   // V20TODO

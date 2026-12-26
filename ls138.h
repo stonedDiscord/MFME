@@ -16,6 +16,7 @@ public:
     int              timer;          // 04 cycles until the outputs are disabled
     Byte             reserved8;      // 08
     int              timeout;        // 0c
+    int              unk10;          // 10
 
 	void			 reset(int Atimeout);
 	void			 write_A0(Byte x);

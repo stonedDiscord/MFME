@@ -90,7 +90,7 @@ __fastcall TSystem::TSystem(void *AOwner, AnsiString AGame, AnsiString AGamePath
   process2 = NULL;
   has_debugger = false;
   unk6c = false;
-  unkba = false;
+  mouse_input = false;
   lamp_links = MainForm->LampLinks;
   led_links = MainForm->LedLinks;
   led_display = (LampLink *)MainForm->LedDisplay;
@@ -1317,4 +1317,16 @@ TStream *OpenROM(AnsiString filename)
   return stream;
 }
 // 627e80
+//---------------------------------------------------------------------------
+
+// Move CursorX and CursorY, returns the number of movements read or -1
+
+int TSystem::ReadMouse(void)
+{
+  mouse_reads++;
+  if ( mouse_input )
+    return MainForm->ReadMouse();
+  return -1;
+}
+// 626bdc
 //---------------------------------------------------------------------------

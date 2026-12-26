@@ -119,13 +119,13 @@ public:
   int            busy_time;		// 780d18
   bool           errors;		// 780d1c	stop on errors
   bool           no_breakpoints;	// 780d1d
-  bool           unk780d1e;
+  bool           trace_on;		// 780d1e	store the registers in the trace
   int            time_to_live;	// 780d20	frames until we stop, 0 = for ever
   unsigned int   cycles;		// 780d24	total
   int            unk780d28;
   int            last_cycles;	// 780d2c	of the last instruction
   unsigned int   execute_time;	// 780d30	time of the last execute breakpoint
-  int            unk780d34;
+  int            rom_size;		// 780d34
   void          *unk780d38;
   int            channel;		// 780d3c	sound channel, ff = none
   int            clock;			// 780d40
@@ -151,15 +151,15 @@ public:
 
   virtual int  execute(void) = 0;								// 00
   virtual void ClearRAM(void) = 0;								// 04
-  virtual int  getmemory(unsigned int address, int page, int space) = 0;	// 08
+  virtual int  getmemory(unsigned int address, int space, int page) = 0;	// 08
   virtual void setmemory(int address, Byte value, int space) = 0;	// 0c
   virtual int  getpc(void) = 0;									// 10
-  virtual int  unk14(void);										// 14
-  virtual int  unk18(void);										// 18
-  virtual int  unk1c(void);										// 1c
+  virtual int  getpage(void);									// 14
+  virtual int  getstack(void);									// 18
+  virtual int  getstacktop(void);								// 1c
   virtual int  memory_size(Byte space);							// 20
-  virtual void unk24(void);										// 24
-  virtual int  disasm(int pc, char *buff, int page, char **labels) = 0;	// 28
+  virtual void trace_text(const trace_t *ptr, char *text);		// 24	adds the registers
+  virtual int  disasm(int pc, char *buff, char **labels, int page) = 0;	// 28
   virtual void hard_reset(Byte mode) = 0;						// 2c
 
   void load_labels(String filename);

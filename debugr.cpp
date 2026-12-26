@@ -38,7 +38,7 @@ debugr::debugr()
   execute_bp = NULL;
   read_bp = NULL;
   write_bp = NULL;
-  unk780d1e = false;
+  trace_on = false;
   slice_cycles = 0;
   time_to_live = 0;
   coin_timer = 0;
@@ -112,21 +112,21 @@ void debugr::load_labels(String filename)
 // 455a98
 //---------------------------------------------------------------------------
 
-int debugr::unk14(void)
+int debugr::getpage(void)
 {
   return 0;
 }
 // 455b8c
 //---------------------------------------------------------------------------
 
-int debugr::unk18(void)
+int debugr::getstack(void)
 {
   return 0;
 }
 // 455b90
 //---------------------------------------------------------------------------
 
-int debugr::unk1c(void)
+int debugr::getstacktop(void)
 {
   return 0;
 }
@@ -140,7 +140,7 @@ int debugr::memory_size(Byte)
 // 455b98
 //---------------------------------------------------------------------------
 
-void debugr::unk24(void)
+void debugr::trace_text(const trace_t *, char *)
 {
 }
 // 455b9c

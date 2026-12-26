@@ -2,6 +2,10 @@
 //
 //	ay8910.h
 //
+//	AY-3-8910 sound chip
+//
+//  Addresses in comments refer to MFME v20.1
+//
 
 #ifndef __ay8910__
 #define __ay8910__
@@ -24,68 +28,69 @@
 
 #define AY_PORTA	(14)
 #define AY_PORTB	(15)
-#define STEP 0x8000
-#define MAX_OUTPUT 0x4fff
+
+#define STEP 0x2000
 
 class ay8910 {
 
 // Internal registers
 
-protected:
-    Byte address;
-//  byte bc1;
-//  byte bdir;
+public:
+    struct tone {
+      unsigned int count;       // 00
+      unsigned int level;       // 04 square wave
+      unsigned int period;      // 08
+      int     tone_off;         // 0c mixer bits of register 7
+      int     noise_off;        // 10
+      Byte    unk14;
+      Byte    output;           // 15
+    };
 
-    int SampleRate;
-	int register_latch;
-	unsigned char Regs[16];
-	unsigned int UpdateStep;
-	int PeriodA,PeriodB,PeriodC,PeriodN,PeriodE;
-	int CountA,CountB,CountC,CountN,CountE;
-	unsigned int VolA,VolB,VolC,VolE;
-	unsigned char EnvelopeA,EnvelopeB,EnvelopeC;
-	unsigned char OutputA,OutputB,OutputC,OutputN;
-	signed char CountEnv;
-	unsigned char Hold,Alternate,Attack,Holding;
-	int RNG;
-	unsigned int VolTable[32];
-    int r1[1];
-    int r2[1];
-    int r3[1];
-    int c[1];
-    int memory[1];
-// Initialisation functions
-
-protected:
-	void			 por(void);
+    Byte    Regs[16];           // 00
+    tone    channel[3];         // 10
+    int     UpdateStep;         // 58
+    int     VolTable[32];       // 5c
+    unsigned int PeriodN;       // dc
+    unsigned int CountN;        // e0
+    int     RNG;                // e4
+    unsigned int prescaleN;     // e8 the noise generator runs at half speed
+    unsigned int PeriodE;       // ec
+    Byte    Hold;               // f0
+    Byte    Alternate;          // f1
+    Byte    Attack;             // f2
+    Byte    Holding;            // f3
+    unsigned int CountE;        // f4
+    signed char CountEnv;       // f8
+    signed char EnvMask;        // f9 15 steps
+    Byte    VolE;               // fa index into VolTable
+    int     unkfc;              // fc
+    bool    unk100;             // 100
+    bool    unk101;             // 101
+    Byte    address;            // 102
+    Byte    direction;          // 103 port bits of register 7
+    int     porta, portb;       // 104
+    int     porta_in, portb_in; // 10c
+    Byte    porta_changed;      // 114 changed bits
+    Byte    portb_changed;      // 115
+    int     output;             // 118 sum of the three channels
 
 // Read and write functions
 public:
-    int     porta, portb, porta_in, portb_in;
-    bool    porta_changed, portb_changed;
-    void    write_data(Byte d, Byte cs, Byte bdir, Byte bc1);
+    void    write_data(Byte d, Byte bc2, Byte bdir, Byte bc1);
+    void    write_bus(Byte d, Byte bc2, Byte bdir, Byte bc1);
     void    _AYWriteReg(int r, int v);
     void    AYWriteReg(int r, int v);
-    unsigned char AYReadReg(int r);
-    void    AY8910Write(int a,int data);
-    int     AY8910Read(void);
-    void    Update(short *buff_ptr1, int length, unsigned int clks);
-    void    AY8910_set_clock(int clock);
-    void    AY8910_set_volume(int channel,int volume);
+    Byte    AYReadReg(int r);
+    void    AY8910Write(int a, Byte data);
+    Byte    AY8910Read(void);
+    bool    tick(void);
+    void    AY8910_set_clock(int clock, int rate);
     void    build_mixer_table(void);
-    void    AY8910_reset(void);
-    void    set_RC_filter(int channel,int r1,int r2,int r3,int C);
-    void    apply_RC_filter(int channel,short *buf,int len,int sample_rate);
-//    FILE    *fp;
-    void __fastcall SaveToStream(Byte *&ptr);
-    void __fastcall LoadFromStream(Byte *&ptr);
+    void    AY8910_reset(int unk);
 
 // Public constructor and destructor
 
-				 ay8910();
-				~ay8910();
-
+                 ay8910();
 };
 
 #endif // __ay8910_h__
-

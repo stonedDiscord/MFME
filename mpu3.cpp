@@ -502,7 +502,7 @@ void MPU3::setmemory(int address, Byte value, int)
 // 5c2f84
 //---------------------------------------------------------------------------
 
-int MPU3::disasm(int pc, char *buff, int, char **)
+int MPU3::disasm(int pc, char *buff, char **, int)
 {
   return dasm(pc, buff, 0);
 }

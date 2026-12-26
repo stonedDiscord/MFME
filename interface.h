@@ -822,6 +822,8 @@ __published:	// IDE-managed Components
     TDebugForm *DebugForm2;				// 2608
     void SetInput(int nbr, bool on, int unused, bool insert);	// 4e8330
     int  UpdateLayout(void);			// 5148e8
+    int  ReadMouse(void);			// 5bed2c
+    bool log_trackball;				// 254d
     void ROMError(void);				// 516918
     void Upload(AnsiString url, TMemoryStream *stream);		// 51754c
 public:		// v10 members with no published v20.1 counterpart

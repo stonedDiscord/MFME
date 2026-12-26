@@ -21,7 +21,8 @@
 
 enum Arch_Types {				// numbers not listed are not known yet
   UNKNOWN,
-  BARCREST_MPU3 = 1
+  BARCREST_MPU3 = 1,
+  BARCREST_MPU4 = 2
 };
 
 // Sent to the main window, which calls TSystem::Dispatch
@@ -116,13 +117,13 @@ public:
   unsigned int  coin_value;		// 5c
   int           note_value;		// 60
   Byte          board_type;		// 64	Arch_Types
-  bool          has_debugger;	// 65
+  Byte          has_debugger;	// 65	1, or 2 for the MPU 4
   debugr       *process1;		// 68
   bool          unk6c;
   debugr       *process2;		// 70
   int           sound_updates;	// 74
   int           video_updates;	// 78
-  int           coin_requests;	// 7c
+  int           mouse_reads;	// 7c
   int           sample_updates;	// 80
   int           unk84;
   int           reel_updates;	// 88
@@ -139,7 +140,7 @@ public:
   void         *Owner;			// b4	MainForm+3f4
   bool          no_save;		// b8	don't save the RAM on exit
   bool          busy;			// b9	the layout is being changed
-  bool          unkba;
+  bool          mouse_input;	// ba	the machine has a trackball
   LampLink    **lamp_links;		// bc
   LampLink    **led_links;		// c0
   LampLink     *led_display;	// c4
@@ -251,6 +252,7 @@ public:
   void Halt(void);
   void Resume(void);
   void SetNoSave(bool state);
+  int  ReadMouse(void);
   void Stop(void);
 protected:
   void Post(System_updates update);

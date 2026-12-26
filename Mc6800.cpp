@@ -30,7 +30,7 @@
 #define M_RDOP_ARG(Addr)	read2(Addr)
 #define PCD					PC
 
-#define IMMBYTE(b)	b = read2(PC); PC++
+#define IMMBYTE(b)	b = read2(PC++)
 #define IMMWORD(r)	(r).w.l = read2_word(PC); PC+=2
 
 /* words go on the stack high byte first at the lower address */
@@ -71,7 +71,7 @@
 #define IMM8 EA=PC++
 #define IMM16 {EA=PC;PC+=2;}
 #define EXTENDED IMMWORD(ea)
-#define INDEXED {EA=X+(UINT8)M_RDOP_ARG(PCD);PC++;}
+#define INDEXED {EA=X+(UINT8)M_RDOP_ARG(PC++);}
 
 /* macros to set status flags */
 #define SEC CC|=0x01
