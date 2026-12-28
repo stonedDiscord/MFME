@@ -96,6 +96,7 @@
     };
 //---------------------------------------------------------------------------
 class TDebugForm;
+namespace Gr32 { class DELPHICLASS TBitmap32; }
 // Common base of the layout components. Virtual functions are listed with their
 // offset in the v20.1 vtable; the components still have to be translated.
 struct reel_t;
@@ -117,6 +118,7 @@ struct TLayoutItem : public TGraphicControl
     virtual void SetLevels(const Byte *data, const Byte *brightness) {}	// 88	LED matrix displays
     // Not virtual in v20.1. V20TODO the component that uses vsdd_display
     virtual void SetVideo(const Word *reg, Word *ram, bool blink) {}	// 4b041c	Maygay M1 video
+    virtual void SetScreen(Gr32::TBitmap32 *screen) {}				// 47e23c	Ace video
     // Part of TSystem::SetReels in v20.1: copies steps, stops, opto type, ...
     virtual void GetReel(reel_t *ptr, int offset) {}
 };
@@ -827,6 +829,7 @@ public:
     LampLink *DigitLinks[0x40];			// 1e58
     LampLink *AlphaLinks;				// 1f58
     LampLink *LedDisplay;				// 1f5c
+    LampLink *ScreenLinks;				// 1f68	Ace video
     LampLink *VideoLinks;				// 1f6c	Maygay M1 video
     TDebugForm *DebugForm1;				// 2604
     TDebugForm *DebugForm2;				// 2608

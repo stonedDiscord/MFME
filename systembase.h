@@ -34,6 +34,7 @@ enum Arch_Types {				// numbers not listed are not known yet
   ACE_SPACE = 0x0e,
   PROJECT_PROCONN = 0x0f,
   BFM_SCORPION1 = 0x0c,
+  ACE_VIDEO = 0x1f,
   BARCREST_MPU5 = 0x12,
   ACE_MACH2000E = 0x11,
   ACE_MACH2000E_REELS = 0x15,
@@ -131,6 +132,7 @@ extern int LoadPairs(TStrings *list, Byte *ptr, unsigned int size, bool swap,
                      int offset, int first, int count);
 //---------------------------------------------------------------------------
 
+namespace Gr32 { class DELPHICLASS TBitmap32; }
 class TSystem : public TThread	// ec bytes hex
 {
 friend class debugr;
@@ -268,6 +270,7 @@ public:
   void UpdateDotAlphas(BFMDotAlpha *alpha_ptr, int nbr);
   void UpdateMatrixs(Byte type, const Byte *data, int size);
   void UpdateLedMatrixs(Byte type, const Byte *data, const Byte *brightness);
+  void UpdateScreens(Gr32::TBitmap32 *screen);	// 625f1c
   void UpdateVideos(const Word *reg, Word *ram, bool blink);
   void UpdateReels(reels *reel_ptr);
   void UpdateLamps(lamps *lamp_ptr);

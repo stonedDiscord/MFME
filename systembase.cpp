@@ -635,6 +635,19 @@ void TSystem::UpdateLedMatrixs(Byte type, const Byte *data, const Byte *brightne
 // 626664
 //---------------------------------------------------------------------------
 
+// Shows the picture of the Ace video board
+
+void TSystem::UpdateScreens(Gr32::TBitmap32 *screen)
+{
+  LampLink *link;
+
+  for ( link = MainForm->ScreenLinks; link; link = link->next )
+    link->lamp->SetScreen(screen);
+  draws++;
+}
+// 625f1c
+//---------------------------------------------------------------------------
+
 // Shows the picture of the Maygay M1 video board
 
 void TSystem::UpdateVideos(const Word *reg, Word *ram, bool blink)
