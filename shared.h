@@ -21,7 +21,7 @@ struct sys80_io {
 };
 
 extern struct sys80_io sys80io[512];
-extern Byte matrix[16];
+extern Byte matrix[20];
 extern Byte Character[72];
 extern bool HasSampledSound;
 extern bool CharLoaded;
@@ -129,6 +129,7 @@ extern int PICType;		// b93184	0 = only sends the keys
 extern char PICCode[5];		// b93190
 extern int TrackballStep;		// b933e0	mouse movement for one step
 extern int TrackballFast;		// b933e4
+extern const Byte BitReverse[256];	// ae30fc	bits in reverse order
 extern const Word crc_table[256];	// a49e76	CRC-16
 struct reel5_jumpers {
   int mask, value, mask2, value2;
@@ -143,6 +144,13 @@ extern int M1ADongle;		// b93d24	the machine has a security device
 extern int MatrixBusyLine;		// b93138	input used by the dot matrix board, ff = default
 extern int DatapakPort;		// b930f4	1 = on the DUART, 2 = on the processor's port
 extern int ExternalSerial;		// b93148	port B: 0 = devices, 1 and 2 = outside
+extern int RNGType;		// b9318c	random number generator of the Scorpion 4, 0 = none
+extern Byte DESDevices;		// b93b94	encrypted devices: 2 = validator, 4 and 8 = hoppers
+extern int S4LEDType;		// b933bc	1 = LED board, 2 = Reflex, 3 = upside down
+extern int S4SerialPort;		// b93d00	0 = datapak, 1 = LJpot
+extern int RotaryCtl;		// b93090	the machine has a rotary switch
+extern Byte RotaryPos;		// b9308e
+extern int CabinetType;		// b93ccc	1 = Rio, 2 = Genesis
 extern int CursorX;		// b93afc
 extern int CursorY;		// b93b00
 extern bool CursorUp;		// b93b89	keys that move the trackball

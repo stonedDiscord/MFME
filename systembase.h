@@ -25,6 +25,7 @@ enum Arch_Types {				// numbers not listed are not known yet
   BARCREST_MPU4 = 2,
   BFM_SCORPION2 = 7,
   BFM_DOTMATRIX = 8,
+  BFM_SCORPION4 = 0x10,
   BARCREST_MPU5 = 0x12
 };
 
@@ -62,6 +63,7 @@ class reels;
 class SEC;
 class alpha;
 class BFMalpha;
+class BFMDotAlpha;
 class TDebugForm;
 class TCanvasPanel;
 struct LampLink;
@@ -204,7 +206,7 @@ public:
   virtual bool __fastcall Get9c(int value);						// 9c
   virtual bool __fastcall Geta0(TObject *item, int value);		// a0
   virtual Byte __fastcall Geta4(void);							// a4
-  virtual void __fastcall Seta8(void);							// a8
+  virtual void __fastcall Seta8(int);							// a8
   virtual void __fastcall Setac(int, int, int);						// ac
   virtual Byte __fastcall CoinCode(Byte value);					// b0
   virtual Byte __fastcall NoteCode(Byte value);					// b4
@@ -240,7 +242,9 @@ public:
 
   void UpdateDisplays(alpha *alpha_ptr, int nbr, int only);
   void UpdateDisplays(BFMalpha *alpha_ptr, int nbr);
+  void UpdateDotAlphas(BFMDotAlpha *alpha_ptr, int nbr);
   void UpdateMatrixs(Byte type, const Byte *data, int size);
+  void UpdateLedMatrixs(Byte type, const Byte *data, const Byte *brightness);
   void UpdateReels(reels *reel_ptr);
   void UpdateLamps(lamps *lamp_ptr);
   void UpdateMeters(meters *meter_ptr);
@@ -253,6 +257,7 @@ public:
   void UpdateStatus(Byte status);
   void SendExternal(Byte device, Byte ch, Word format);
   void SendExternal2(Byte device, Byte ch, Word format);
+  void SendExternal3(Byte device, Byte ch, Byte port, Word format);
   void SaveReelPositions(void);
   void SetReels(reels *reel_ptr, int nbr, int offset, int unused);
 

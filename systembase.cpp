@@ -20,6 +20,7 @@
 #include "shared.h"
 #include "alpha.h"
 #include "BFMAlpha.h"
+#include "BFMDotAlpha.h"
 #include "lamp.h"
 #include "led.h"
 #include "meter.h"
@@ -564,6 +565,28 @@ void TSystem::UpdateDisplays(BFMalpha *alpha_ptr, int nbr)
 // 6260ec
 //---------------------------------------------------------------------------
 
+void TSystem::UpdateDotAlphas(BFMDotAlpha *alpha_ptr, int nbr)
+{
+  LampLink *link;
+  BFMDotAlpha::change *ptr;
+
+  while ( alpha_ptr->queue_out != alpha_ptr->queue_in ) {
+    ptr = &alpha_ptr->queue[alpha_ptr->queue_out++];
+    if ( alpha_ptr->queue_out >= DOTALPHA_QUEUE )
+      alpha_ptr->queue_out = 0;
+    for ( link = MainForm->AlphaLinks; link; link = link->next )
+      if ( link->index == nbr && (link->lamp->Type == 0x13 || link->lamp->Type == 0x1a) ) {
+        if ( ptr->text_changed )
+          link->lamp->SetDots(&ptr->text, 0, sizeof(dot_text) - 1);
+        if ( ptr->intensity_changed )
+          link->lamp->SetIntensity(ptr->intensity);
+      }
+    draws++;
+  }
+}
+// 6261bc
+//---------------------------------------------------------------------------
+
 // Shows a picture on the dot matrix displays of one type
 
 void TSystem::UpdateMatrixs(Byte type, const Byte *data, int size)
@@ -577,6 +600,21 @@ void TSystem::UpdateMatrixs(Byte type, const Byte *data, int size)
     }
 }
 // 62660c
+//---------------------------------------------------------------------------
+
+// The same for the LED matrix displays, which have one brightness for each chip
+
+void TSystem::UpdateLedMatrixs(Byte type, const Byte *data, const Byte *brightness)
+{
+  LampLink *link;
+
+  for ( link = MainForm->AlphaLinks; link; link = link->next )
+    if ( link->lamp->Type == type ) {
+      link->lamp->SetLevels(data, brightness);
+      draws++;
+    }
+}
+// 626664
 //---------------------------------------------------------------------------
 
 void __fastcall TSystem::UpdateDebug(void)
@@ -654,6 +692,14 @@ void TSystem::SendExternal2(Byte, Byte, Word)
   // V20TODO MainForm function at 50ee4c
 }
 // 627d84
+//---------------------------------------------------------------------------
+
+void TSystem::SendExternal3(Byte, Byte, Byte, Word)
+{
+  sample_updates++;
+  // V20TODO MainForm function at 50edcc
+}
+// 627da8
 //---------------------------------------------------------------------------
 
 int TSystem::UpdateLayout(TCanvasPanel *panel)
@@ -1234,7 +1280,7 @@ Byte __fastcall TSystem::Geta4(void)
 // 627924
 //---------------------------------------------------------------------------
 
-void __fastcall TSystem::Seta8(void)
+void __fastcall TSystem::Seta8(int)
 {
 }
 // 627a80

@@ -100,6 +100,7 @@ class TDebugForm;
 // offset in the v20.1 vtable; the components still have to be translated.
 struct reel_t;
 struct alpha_text;
+struct dot_text;
 struct TLayoutItem : public TGraphicControl
 {
     Byte Type;								// 98
@@ -111,7 +112,9 @@ struct TLayoutItem : public TGraphicControl
     virtual void SetState(int index, int on, int brightness) {}		// 58	lamps and leds
     virtual void SetText(const alpha_text *text) {}					// 68	displays
     virtual void SetIntensity(int level) {}							// 6c
+    virtual void SetDots(const dot_text *text, int first, int last) {}	// 74	displays with dots
     virtual void SetFrame(const Byte *data, int size) {}			// 84	dot matrix displays
+    virtual void SetLevels(const Byte *data, const Byte *brightness) {}	// 88	LED matrix displays
     // Part of TSystem::SetReels in v20.1: copies steps, stops, opto type, ...
     virtual void GetReel(reel_t *ptr, int offset) {}
 };
