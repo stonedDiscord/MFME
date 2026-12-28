@@ -152,6 +152,7 @@ int SpaceDongleType;
 int M1SampleType;
 int ProconnType;
 int ProconnDisplay;
+int MPU2Triac;
 int BBNVRam;
 int BBReelType;
 int BBSoundType;

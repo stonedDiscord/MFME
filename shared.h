@@ -167,8 +167,9 @@ extern int RNGType;		// b9318c	random number generator of the Scorpion 4, 0 = no
 extern Byte DESDevices;		// b93b94	encrypted devices: 2 = validator, 4 and 8 = hoppers
 extern int ProconnType;		// b933cc	0 = PC92, 1 = PC90, 2 = PC Plus
 extern int ProconnDisplay;		// b93c64	0 = VFD, 1 = LCD
+extern int MPU2Triac;			// b93b70	number of the triac with the lamp relay, 0 = none
 extern int BBNVRam;			// b93c14	Black Box: 1 = with a non-volatile RAM
-extern int BBReelType;		// b93c18	0 = solenoid, 1 = stepper
+extern int BBReelType;		// b93c18	0 = solenoid, 1 = stepper, also for the MPU2
 extern int BBSoundType;		// b93c38	0 = NE566, 1 = NE555, 2 = NE555 on other outputs
 extern int BBMotorType;		// b93c6c	output of the reel motor
 extern int BBRelayType;		// b93c70	1 = the reels can turn backwards

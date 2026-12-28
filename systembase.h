@@ -39,6 +39,7 @@ enum Arch_Types {				// numbers not listed are not known yet
   ACE_MACH2000A = 0x16,
   ELECTROCOIN = 0x21,
   ELECTROCOIN_SOUND = 0x22,
+  BARCREST_MPU2 = 0x18,
   BLACK_BOX = 0x27,
   MAYGAY_VIDEO = 0x29,
   MAYGAY_VIDEO_REELS = 0x2a,
@@ -120,6 +121,7 @@ extern TStream *OpenROM(AnsiString filename);
 extern void LoadFile(AnsiString filename, TMemoryStream *stream);
 //---------------------------------------------------------------------------
 
+extern int LoadBytes(AnsiString filename, Byte *ptr);
 extern int LoadPairs(TStrings *list, Byte *ptr, unsigned int size, bool swap,
                      int offset, int first, int count);
 //---------------------------------------------------------------------------

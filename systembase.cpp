@@ -270,6 +270,24 @@ int TSystem::LoadROMs(TStrings *list, Byte *ptr, bool at_top, unsigned int size,
 // 6253d8
 //---------------------------------------------------------------------------
 
+// Loads a whole file, returns its size
+
+int LoadBytes(AnsiString filename, Byte *ptr)
+{
+  TMemoryStream *stream = new TMemoryStream;
+  int length = 0;
+
+  LoadFile(filename, stream);
+  if ( stream->Size ) {
+    length = stream->Size;
+    stream->Read(ptr, length);
+  }
+  delete stream;
+  return length;
+}
+// 6255e8
+//---------------------------------------------------------------------------
+
 // Load ROMs in pairs of even and odd bytes, size is the length of each one or 0
 // to use that of the file. A single ROM is not split. Returns the bytes read.
 
