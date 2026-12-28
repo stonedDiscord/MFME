@@ -46,6 +46,7 @@ enum Arch_Types {				// numbers not listed are not known yet
   MAYGAY_MMM = 0x17,
   INDER_Z80 = 0x2b,
   PCL_MAXI = 0x2c,
+  IGT_SPLUS = 0x19,
   BFM_SYS83 = 0x1c,
   BFM_SYS85 = 0x0d,
   MAYGAY_VIDEO = 0x29,

@@ -87,6 +87,7 @@ int ReelPositions[10];
 int ReelTags[10];
 int TriacSenses[10];
 int PCLReelType;
+bool BackDoorOpen;
 int ReelSmoothing;
 int SYS1Stepper;
 int EffectMask;

@@ -111,6 +111,7 @@ extern bool MonitorActive;
 extern int ReelPositions[10];		// b93b9c	positions to restore, -1 = none
 extern int ReelTags[10];		// b93bc4
 extern int TriacSenses[10];		// b93bec	input switched by each payout triac, 0xff = none
+extern bool BackDoorOpen;		// b93b88	state of the button in the main window
 extern int PCLReelType;		// b93c90	0 = three reels, 1 = four reels, 2 = none
 extern int ReelSmoothing;		// b93d18
 extern int SYS1Stepper;		// b93c94
