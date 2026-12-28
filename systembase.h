@@ -39,6 +39,7 @@ enum Arch_Types {				// numbers not listed are not known yet
   ACE_MACH2000A = 0x16,
   ELECTROCOIN = 0x21,
   ELECTROCOIN_SOUND = 0x22,
+  BLACK_BOX = 0x27,
   MAYGAY_VIDEO = 0x29,
   MAYGAY_VIDEO_REELS = 0x2a,
   MAYGAY_MATRIX = 0x2d
