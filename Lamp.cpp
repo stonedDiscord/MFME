@@ -307,6 +307,24 @@ bool changed = false;
 }
 // 51f0dc
 //---------------------------------------------------------------------------
+// The column is switched off
+bool lamp_strobe16::stop(int col, int now)
+{
+unsigned int time = now - unk54;
+
+  if ( time > 100 ) {
+    duration = time;
+    times[col] = now;
+  }
+  if ( col == column && count == 8 && !super ) {
+    super_bright();
+    return true;
+  }
+  unk54 = now;
+  return false;
+}
+// 51f0a4
+//---------------------------------------------------------------------------
 // The strobe has stopped, so the lamps in this column are overdriven
 bool lamp_strobe16::super_bright(void)
 {

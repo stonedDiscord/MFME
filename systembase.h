@@ -23,6 +23,7 @@ enum Arch_Types {				// numbers not listed are not known yet
   UNKNOWN,
   BARCREST_MPU3 = 1,
   BARCREST_MPU4 = 2,
+  JPM_IMPACT = 3,
   BFM_SCORPION2 = 7,
   BFM_DOTMATRIX = 8,
   BFM_SCORPION4 = 0x10,

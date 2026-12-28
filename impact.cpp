@@ -1,717 +1,948 @@
- //---------------------------------------------------------------------------
-#include <classes.hpp>
+//---------------------------------------------------------------------------
+//	impact.cpp
+//
+//	JPM Impact
+//	Addresses in comments refer to MFME v20.1.
+//---------------------------------------------------------------------------
+#include <vcl.h>
 #pragma hdrstop
 
-#include <sys/stat.h>
-#include <stdlib.h>
-#include <io.h>
-#include "systembase.h"
-#include "configuration.h"
-#include "debug.h"
-#include "iomonitor.h"
+#include <stdio.h>
+#include <string.h>
 #include "impact.h"
-#include "shared.h"
+#include "diag.h"
 #include "sample.h"
-
-extern Byte lookup[8][256];
-
-//---------------------------------------------------------------------------
-//   Important: Methods and properties of objects in VCL can only be
-//   used in a method called using Synchronize, for example:
-//
-//      Synchronize(UpdateCaption);
-//
-//   where UpdateCaption could look like:
-//
-//      void __fastcall TIMPACT::UpdateCaption()
-//      {
-//        Form1->Caption = "Updated in a thread";
-//      }
-//---------------------------------------------------------------------------
-
-__fastcall TIMPACT::TIMPACT(String AGame, String AGamePath, TStringList *AROM_list)
-	: TSystem(AGame, AGamePath, AROM_list)
-{
-//  Priority = tpLowest;
-  board_type = JPM_IMPACT;
-  MainDebug->SetProcess(this,1);
-  board.setparent(this);
-  Suspended = false;
-}
-//---------------------------------------------------------------------------
-void __fastcall TIMPACT::Run()
-{
-int cycles;
-
-  SetReels(&board.reel, 10, 7);
-  CreateAutoLamp();
-  
-  while ( !Terminated ) {
-    cycles += board.execute();
-    if ( cycles > Speed ) {
-      Sleep(1);
-      cycles = 0;
-    }
-  }
-}
-//---------------------------------------------------------------------------
-
-void IMPACT::setparent(TIMPACT *Aparent)
-{
-  parent = Aparent;
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TIMPACT::saveram(void)
-{
-  TSystem::saveram(board.ram,0x4000);
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TIMPACT::load_intelhex(void)
-{
-FILE		*fp;
-int		addr;
-struct stat statbuf;
-Byte	n;
-String filename;
-int size, count, total_size;
-
-  addr = 0;
-  total_size = 0;
-  for ( count = 0; count < ROMList->Count; count++ ) {
-	fp = fopen(ROMList->Strings[count].c_str(), "rb");
-    if ( fp != NULL ) {
-      stat( ROMList->Strings[count].c_str(), &statbuf);
-      size = statbuf.st_size;
-
-      for ( ; size != 0; size-- ) {
-		n = fgetc(fp);
-		board.rom[addr] = n;
-        addr+=2;
-	  }
-      fclose(fp);
-    }
-    total_size += 0x80000;
-    switch ( count ) {
-      case 0:
-        addr = 1;
-        break;
-      case 1:
-        addr = 0x100000;
-        break;
-      case 2:
-        addr = 0x100001;
-        break;
-      case 3:
-        addr = 0x200000;
-        break;
-      case 4:
-        addr = 0x200001;
-        break;
-    }
-  }
-
-  filename = Game.SubString(1, Game.Pos(".")) + "ram";
-
-  fp = fopen(filename.c_str(), "rb");
-  if (fp) {
-    for ( addr = 0; addr < 0x4000; addr++ ) {
-      n = fgetc(fp);
-      board.ram[addr] = n;
-    }
-    fclose(fp);
-  }
+#include "shared.h"
 
 /*
-  if ( !FileExists("rom.hex") ) {
-    fp = fopen("rom.hex", "wb");
-    for ( count = 0; count < total_size; count++ )
-     fputc( rom[count], fp);
-    fclose(fp);
-  }
+ 000000 - 0fffff program
+ 400000 - 40ffff RAM
+ 480000 DUART: datapak, note acceptor, inhibits on its outputs
+ 480020 DIP switches, keys, inputs
+ 480040 optos of the reels
+ 480060 PPI: hoppers, alpha display
+ 480080 sound: 81 sample, 83 bank and volume, 85 not busy
+ 4800a0 status, reels, payout and meters or SEC, lamps
+ 4800ab segments, 4800ad brightness of the next column, 4800af column
+ 4801c0 coins
+ 4801e0 second DUART
 */
+
+#define ROM_SIZE			0x100000
+#define RAM_START			0x400000
+#define RAM_END				0x410000
+#define IO_START			0x480000
+#define IO_END				0x480200
+#define UPDATE_CYCLES		600
+#define HOPPER_CYCLES		10000
+#define REEL_CYCLES			5000
+#define SOUND_CYCLES		2000	// from the command until the sample starts
+#define HOPPER1_ABSENT		0x40	// bits of Hoppers
+#define HOPPER2_ABSENT		0x10
+#define METERS_IDLE			0x10	// DUART input, no meter is on
+
+static const reel_profile impact_profile = {			// a85f54
+  { 450000, 450000, 450000 }, 7, 2,
+  { { 3, { 0.2f, -0.15f, 0.0f, 0.0f, 0.0f }, { 140, 100, 0, 0, 0 } },
+    { 5, { 0.4f, -0.2f, 0.1f, -0.05f, 0.0f }, { 180, 180, 180, 180, 0 } } }
+};
+
+static const Byte lamp_levels[16] = {					// a85ff8
+  0x5a, 0x65, 0x70, 0x7b, 0x86, 0x91, 0x9c, 0xa7,
+  0xb2, 0xbd, 0xc8, 0xd3, 0xde, 0xe9, 0xf4, 0xff
+};
+
+static Word swap16(Word value)
+{
+  return (value << 8) | (value >> 8);
 }
+
+static unsigned int swap32(unsigned int value)
+{
+  return (value << 24) | ((value & 0xff00) << 8) | ((value >> 8) & 0xff00) | (value >> 24);
+}
+
+// The last bytes of the RAM can be read or written at an odd address, unk fields
+// follow it as in v20.1
+
+#define WORD_AT(ptr)		(*(Word *)(ptr))
+#define DWORD_AT(ptr)		(*(unsigned int *)(ptr))
+//---------------------------------------------------------------------------
+
+__fastcall TIMPACT::TIMPACT(TCanvasPanel *ACanvas, String AGame, String AGamePath,
+                            TStringList *AROM_list)
+  : TSystem(ACanvas, AGame, AGamePath, AROM_list, NULL, NULL)
+{
+  board_type = JPM_IMPACT;
+  has_debugger = JPM_IMPACT;
+  SetProcess(&board, NULL);
+  board.reel.parent = this;
+  SetCoinTimes(9, 100, 5, 0);
+}
+// 4e02f8
+//---------------------------------------------------------------------------
+
+IMPACT::IMPACT()
+  : hopper1(1, 40, 80), hopper2(2, 25, 80)
+{
+  debugr::clock = 10000000;
+  duart.OnTransmit[0] = duart_transmitA;
+  duart.OnTransmit[1] = duart_transmitB;
+  duart2.OnTransmit[0] = duart2_transmitA;
+  duart2.OnTransmit[1] = duart2_transmitB;
+  pak.OnTransmit = pak_transmit;
+  notes.OnTransmit = notes_transmit;
+  reel.set_profile(&impact_profile);
+  pak.set_clock(debugr::clock);
+  lamp.level_table = 1;
+}
+// 4e0528
+//---------------------------------------------------------------------------
+
+void __fastcall TIMPACT::saveram(int snapshot)
+{
+  TSystem::saveram(snapshot, board.ram, sizeof(board.ram), NULL, 0, "ram");
+}
+// 4e0424
+//---------------------------------------------------------------------------
+
+void __fastcall TIMPACT::InitReels(bool state)
+{
+  SetReels(&board.reel, 10, 7, 0);
+  if ( state )
+    do_autolamp();
+}
+// 4e0490
+//---------------------------------------------------------------------------
+
+// v20.1 did not limit the number of ROMs, a third one was read behind the memory
+
+int __fastcall TIMPACT::load_roms(void)
+{
+  board.rom_size = LoadPairs(ROMList, board.rom, ROM_SIZE / 2, false, 0, 0,
+                             ROMList->Count > 2 ? 2 : 0);
+  if ( board.rom_size < ROM_SIZE )
+    memset(board.rom + board.rom_size, 0xff, ROM_SIZE - board.rom_size);
+  return board.rom_size;
+}
+// 4e04bc
+//---------------------------------------------------------------------------
+
+void __fastcall TIMPACT::load_ram(void)
+{
+  LoadRAM("ram", board.ram, sizeof(board.ram), NULL, 0, true);
+}
+// 4e050c
+//---------------------------------------------------------------------------
+
+// Part of 4e0790 and 4e0d14
+
+void IMPACT::reset_duarts(void)
+{
+  duart.reset(1);
+  duart.set_clock(debugr::clock);
+  duart.set_ip(METERS_IDLE);
+  duart2.reset(2);
+  duart2.set_clock(debugr::clock);
+}
+//---------------------------------------------------------------------------
+
+void IMPACT::hard_reset(Byte)
+{
+  refresh = 0;
+  meter_count = 0;
+  hopper_timer = 0;
+  reset(M68K_CPU_MODE_68000);
+  meter.reset();
+  reset_duarts();
+  sec.reset(0);
+  notes.reset();
+  display.reset(100000);
+  ppi.reset();
+  ppi.portc_in = 0xf0;
+  hopper1.reset();
+  hopper2.reset();
+  busy = false;
+  unk952014 = 0;
+  volume = 0;
+  sound_latch = 0;
+  sound_wait = 0;
+  payslide = 0;
+  payen = 0;
+  pay_latch = 0;
+  volume_steps = 0;
+  volume_known = false;
+  volume_dir = 0;
+  inhibits = 0;
+  lamp_data = 0;
+  system->do_display();
+  memset(levels, 0, sizeof(levels));
+  if ( lamp.reset(true) )
+    system->do_lamp();
+  if ( seg7.reset(true) )
+    system->do_led_display();
+}
+// 4e0790
 //---------------------------------------------------------------------------
 
 void __fastcall TIMPACT::hard_reset(void)
 {
-  board.refresh = 0;
-  board.reset();
-  board.meter.reset();
-  board.duart.reset();
-  board.ppi8255.reset();
-  board.ppi8255.portc_in = 0xf0;
-  board.hopper1.reset();
-  board.hopper2.reset();
-//  board.cycles = 0;
-//  board.current_sense = 0;
-  board.busy = 0;
+  board.hard_reset(1);
 }
-
+// 4e0914
 //---------------------------------------------------------------------------
+
 int IMPACT::execute(void)
 {
-int cycles;
+  int time, i;
+  int *regs;
 
-    switch ( parent->state ) {
-      case 0:
-        refresh++;
-        if ( refresh == 1000 ) {
-          lamp.update();
-          seg7.update();
-          hopper1.update();
-          hopper2.update();
-          if ( meter.update() )
-            parent->do_meter();
-          refresh = 0;
-          if ( cointimer ) {
-            cointimer--;
-            if ( cointimer == 15 ) {
-              matrix[9] &= ~coinTag;
-            }
-          }
-        }
-//        if ( MainDebug->Traceon ) {
-          parent->sts = ++parent->sts % TRACE_SIZE;
-          parent->trace[parent->sts].pc = m68k_cpu.pc;
-//        }
-        cycles = mc68000::execute();
-        parent->Total_cycles += cycles;
-        duart.tick(2);
-        if ( duart.isr & duart.imr )
-          signal_interrupt( 5, duart.ivr );
-        if ( parent->state == 2 )
-          break;
-        if ( m68k_cpu.pc == parent->bp )
-          parent->state = 4;
-        break;
-      case 1:
-//        if ( MainDebug->Traceon ) {
-          parent->sts = ++parent->sts % TRACE_SIZE;
-          parent->trace[parent->sts].pc = m68k_cpu.pc;
-//        }
-        cycles = mc68000::execute();
-        parent->Total_cycles += cycles;
-        duart.tick(2);
-        if ( duart.isr & duart.imr )
-          signal_interrupt( 5, duart.ivr );
-        if ( parent->state == 1 )
-          parent->state = 4;
-      case 2: // Read Break
-      case 3: // Write Break
-      case 4: // Execute break
-        parent->do_debug();
-        MainDebug->Halt();
-        parent->state = 10;
-        break;
-      case 5:
-        parent->hard_reset();
-        parent->state = 0;
-        break;
-      case 6:
-        MainDebug->RunClick(NULL);
-        break;
-      default:
-        break;
+  if ( refresh >= UPDATE_CYCLES ) {
+    refresh -= UPDATE_CYCLES;
+    if ( notes.changed ) {
+      notes.changed = false;
+      lamp.write_lines((notes.display_on ? 0x80 : 0) | notes.inhibits, 0x108, 8);
+      system->do_lamp();
     }
-
-  return cycles;
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TIMPACT::UpdateTrace(void)
-{
-char buffer[80];
-int count;
-int addr;
-Word pos;
-
-  MainDebug->Code->Items->Clear();
-  pos = sts + 1;
-  for ( count = 0; count < TRACE_SIZE; count++ ) {
-    addr = trace[pos++ % TRACE_SIZE].pc;
-    board.dasm( addr, buffer);
-    MainDebug->Code->Items->Add(buffer);
+    meter_count++;
+    if ( meter_count >= 20 ) {
+      meter_count = 0;
+      if ( meter.update() )
+        system->do_meter();
+    }
   }
-
+  trace_ptr->pc = m68k_cpu.pc;
+  time = mc68000::execute();
+  refresh += time;
+  hopper_timer += time;
+  if ( display.countdown > 0 ) {
+    display.countdown -= time;
+    if ( display.countdown <= 0 )
+      if ( display.update(true) )
+        system->do_display();
+  }
+  if ( hopper_timer >= HOPPER_CYCLES ) {
+    hopper_timer -= HOPPER_CYCLES;
+    hopper1.update();
+    hopper2.update();
+  }
+  if ( trace_on ) {
+    regs = (int *)trace_ptr;
+    for ( i = 0; i < 8; i++ ) {
+      regs[2 + i] = m68k_cpu.dr[i];
+      regs[10 + i] = m68k_cpu.ar[i];
+    }
+    regs[18] = getccr();
+  }
+  if ( pak.timer )
+    pak.tick(time);
+  if ( duart.active )
+    duart.tick(time);
+  if ( duart2.active )
+    duart2.tick(time);
+  if ( sound_wait > 0 ) {
+    sound_wait -= time;
+    if ( sound_wait <= 0 ) {
+      sound_wait = 0;
+      Effects->PlaySample(tune, 0, false, 0, 0);
+    }
+  }
+  reel_timer -= time;
+  if ( reel_timer <= 0 ) {
+    reel_timer += REEL_CYCLES;
+    if ( reel.active )
+      if ( reel.update() )
+        system->do_reel();
+  }
+  if ( (duart.isr & duart.imr) || (duart2.isr & duart2.imr) )
+    signal_interrupt(5, 0x1d);
+  if ( execute_list.count )
+    check_execute(m68k_cpu.pc, 0);
+  return time;
 }
+// 4e0930
 //---------------------------------------------------------------------------
-int IMPACT::m68k_read_immediate_8(int address, int cs)
-{
-uint value = 0;
 
-  if ( address < 0x100000 )
-    value = rom[address];
-  else
-    printf("not from rom\n");
-  return value;
+void __fastcall IMPACT::pak_transmit(Byte data)
+{
+  if ( DatapakPort == 1 )
+    duart.QueueA(data);
 }
+// 4e0c04
 //---------------------------------------------------------------------------
 
-int  IMPACT::m68k_read_immediate_16(int address, int cs)
+void __fastcall IMPACT::notes_transmit(const Byte *data, Byte length)
 {
-uint value = 0;
-
-  if ( address < 0x100000 ) {
-    value = rom[address];
-    value = rom[address+1] + (value << 8);
-  } else
-    printf("not from rom\n");
-  return value;
+  duart.QueueB(data, length, 1);
 }
+// 4e0c18
 //---------------------------------------------------------------------------
 
-int  IMPACT::m68k_read_immediate_32(int address, int cs)
+void __fastcall IMPACT::duart_transmitA(Byte data)
 {
-uint value = 0;
-
-  if ( address < 0x100000 ) {
-      value = rom[address];
-      value = rom[address+1] + (value << 8);
-      value = rom[address+2] + (value << 8);
-      value = rom[address+3] + (value << 8);
-  } else
-    printf("not from rom\n");
-  return value;
+  pak.receive(data, cycles);
+  if ( DatapakPort == 2 )
+    duart.QueueA(data);
 }
+// 4e0c28
+//---------------------------------------------------------------------------
+
+void __fastcall IMPACT::duart_transmitB(Byte data)
+{
+  if ( duart.baud[1] == 9600 )
+    notes.receive(data, cycles);
+  else if ( duart.baud[1] == 1200 )
+    DataWindow->AddMessage(0xb0, "Duart RxB %02x %c", data, data);
+}
+// 4e0c5c
+//---------------------------------------------------------------------------
+
+void __fastcall IMPACT::duart2_transmitA(Byte data)
+{
+  DataWindow->AddMessage(0xb0, "Duart2 RxA %02x %c", data, data);
+}
+// 4e0cb4
+//---------------------------------------------------------------------------
+
+void __fastcall IMPACT::duart2_transmitB(Byte data)
+{
+  DataWindow->AddMessage(0xb0, "Duart2 RxB %02x %c", data, data);
+}
+// 4e0ce4
+//---------------------------------------------------------------------------
+
+void IMPACT::reset_peripherals(void)
+{
+  DataWindow->AddMessage(0xb0, "CPU Reset @ %08x", m68k_cpu.pc);
+  reset_duarts();
+  display.reset(100000);
+  system->do_display();
+  volume_steps = 0;
+  volume_known = false;
+  volume_dir = 0;
+}
+// 4e0d14
+//---------------------------------------------------------------------------
+
+void IMPACT::trace_text(const trace_t *ptr, char *text)
+{
+  const int *regs = (const int *)ptr;
+  char line[300];
+
+  if ( strlen(text) < 66 )
+    strncat(text, "                                                       ", 66 - strlen(text));
+  sprintf(line, "DO %08x D1 %08x D2 %08x D3 %08x D4 %08x D5 %08x D6 %08x D7 %08x  "
+                "A0 %08X A1 %08X A2 %08X A3 %08X A4 %08X A5 %08X A6 %08X A7 %08X CCR %04x",
+          regs[2], regs[3], regs[4], regs[5], regs[6], regs[7], regs[8], regs[9], regs[10],
+          regs[11], regs[12], regs[13], regs[14], regs[15], regs[16], regs[17], regs[18]);
+  strcat(text, line);
+}
+// 4e0dbc
+//---------------------------------------------------------------------------
+
+uint8 IMPACT::m68k_read_immediate_8(uint address)
+{
+  if ( address >= ROM_SIZE )
+    return 0;
+  num_clks++;
+  return rom[address];
+}
+// 4e0e50
+//---------------------------------------------------------------------------
+
+uint16 IMPACT::m68k_read_immediate_16(uint address)
+{
+  if ( address >= ROM_SIZE )
+    return 0;
+  num_clks++;
+  return swap16(WORD_AT(rom + address));
+}
+// 4e0e6c
+//---------------------------------------------------------------------------
+
+uint IMPACT::m68k_read_immediate_32(uint address)
+{
+  if ( address >= ROM_SIZE )
+    return 0;
+  num_clks += 2;
+  return swap32(DWORD_AT(rom + address));
+}
+// 4e0ea0
+//---------------------------------------------------------------------------
 
 /* Read an instruction (16-bit word immeditately after PC) */
-int  IMPACT::m68k_read_instruction(int address, int cs)
+uint16 IMPACT::m68k_read_instruction(uint address)
 {
-uint value = 0;
-
-  if ( address < 0x100000 ) {
-    value = rom[address];
-    value = rom[address+1] + (value << 8);
-  } else
-    printf("not from rom\n");
-  return value;
+  if ( address < ROM_SIZE ) {
+    num_clks++;
+    return swap16(WORD_AT(rom + address));
+  }
+  if ( errors )
+    state = MS_EXECUTE_BP;
+  return 0;
 }
+// 4e0ed0
+//---------------------------------------------------------------------------
+
+bool IMPACT::playing(void)
+{
+  return Effects->SamplePlaying(0) || sound_wait;
+}
+//---------------------------------------------------------------------------
+
+void IMPACT::write_sound(Byte value)
+{
+  if ( !tune )
+    busy = false;
+  else if ( !playing() ) {
+    tune = 0;
+    busy = false;
+  }
+  if ( !busy ) {
+    tune = SampleMap[page][value];
+    busy = true;
+    sound_wait = SOUND_CYCLES;
+  }
+}
+//---------------------------------------------------------------------------
+
+// Bank of the samples, and an electronic volume control that is turned one step
+// at a time. The program first turns it down as far as it goes, then up: this
+// gives the number of steps.
+
+void IMPACT::write_volume(Byte value)
+{
+  int dir;
+
+  page = (value >> 1) & 3;
+  if ( !(value & 1) && tune ) {
+    sound_wait = 0;
+    tune = 0;
+    Effects->StopSample(0);
+  }
+  if ( ((sound_latch ^ value) & 0x10) && !(value & 0x50) ) {
+    if ( value & 0x20 ) {
+      dir = 1;
+      if ( volume < 99 )
+        volume++;
+    } else {
+      dir = -1;
+      if ( volume > 0 )
+        volume--;
+    }
+    if ( !volume_known ) {
+      if ( volume_dir == -dir ) {
+        volume_known = true;
+        DataWindow->AddMessage(0xb0, "Vol Max Steps %d", volume_steps);
+      } else
+        volume_steps++;
+      volume_dir = dir;
+    }
+    Effects->SetSampleVolume(volume_steps ? volume * 255 / volume_steps : 0);
+  }
+  sound_latch = value;
+}
+//---------------------------------------------------------------------------
+
+void IMPACT::write_lamps(uint address, Byte value)
+{
+  int next, i;
+
+  switch ( (address & 0x1f) >> 1 ) {
+    case 5:
+      segments = value;
+      break;
+    case 6:
+      next = (column + 1) & 0x0f;
+      levels[next] = value;
+      level = lamp_levels[levels[column] & 0x0f];
+      break;
+    case 7:
+      if ( value & 0x10 ) {
+        column = value & 0x0f;
+        if ( lamp.strobe16[0].write(column, lamp_data, cycles, level) )
+          system->do_lamp();
+        if ( seg7.write_digit(segments, column) )
+          system->do_led_display();
+      } else if ( lamp.strobe16[0].stop(column, cycles) ) {
+        for ( i = 0; i < 16; i++ )
+          seg7.write_digit(0, i);
+        system->do_lamp();
+        system->do_led_display();
+      }
+      break;
+    default:
+      show_byte("Write BYTE %02x to %08x @ %08x", address, value);
+      break;
+  }
+}
+//---------------------------------------------------------------------------
+
+void IMPACT::enable_hoppers(Byte mask1, Byte mask2, Byte test)
+{
+  if ( !(Hoppers & HOPPER1_ABSENT) )
+    hopper1.enable(ppi.porta & mask1, ppi.porta & test);
+  if ( !(Hoppers & HOPPER2_ABSENT) )
+    hopper2.enable(ppi.porta & mask2, ppi.porta & test);
+}
+//---------------------------------------------------------------------------
+
+void IMPACT::show_byte(const char *text, uint address, uint value)
+{
+  DataWindow->AddMessage(0xb0, text, value, address, m68k_cpu.pc);
+}
+//---------------------------------------------------------------------------
 
 /* Write to anywhere */
-void IMPACT::m68k_write_memory_8(int address, int value, int cs)
+void IMPACT::m68k_write_memory_8(uint address, uint8 value)
 {
+  uint offset = (address & 0x1f) >> 1;
 
-  if ( address >= 0x400000 && address < 0x404000 )
-    ram[address-0x400000] = value;
-  else if ( address >= 0x480000 && address < 0x480020 ) {
-    duart.write( (address - 0x480000) >> 1, value);
-  } else if ( address >= 0x480060 && address < 0x480068 ) {
-    ppi8255.write( (address - 0x480060) >> 1, value);
-    if ( ppi8255.portc_changed ) {
-      display.writejpm(ppi8255.portc);
-      if ( display.display_changed || display.intensity_changed )
-        parent->do_display();
-    }
-    if ( ppi8255.porta_changed )  {
-      if ( ppi8255.porta & 0x10 )
-        payen = 1;
-      else
-        payen = 0;
-      hopper1.enable( (ppi8255.porta & 0x11) == 0x11, ppi8255.porta & 0x80, ppi8255.porta & 0x20);
-      hopper2.enable( (ppi8255.porta & 0x50) == 0x50, ppi8255.porta & 0x80, ppi8255.porta & 0x20);
-    }
-  } else if ( address == 0x480081 ) {
-    if ( tune != 0 ) {
-      if ( !Sound->Playing(tune) ) {
-        tune = 0;
-        busy = false;
-      }
-    } else
-      busy = false;
-    if ( !busy ) {
-      tune = lookup[page][value & 0xff];
-      busy = true;
-      parent->do_wave();
-    }
-  } else if ( address == 0x480083 ) {
-    page = (value >> 1) & 7;
-    if ( value & 1 ) { // Reset
-      tune = 0;
-      parent->do_wave();
-    }
-  } else if ( address == 0x4800ab ) {
-    seg7.writejpm(value, source);
-  } else if ( address == 0x4800ad ) {
-    ;
-  } else if ( address == 0x4800af ) {
-    if ( value & 0x10 ) {
-      source = (value + 1) & 0xf;
-      if ( source == 0 )
-        parent->do_lamp();
-    }
-  } else if ( parent->errors ) {
-    parent->write_addr = address;
-    parent->write_value = value;
-    parent->state = 3;
+  if ( write_list.count )
+    check_write(address, value, m68k_cpu.pc);
+  if ( address >= RAM_START && address < RAM_END ) {
+    ram[address - RAM_START] = value;
+    return;
   }
-
-//  if ( MainDebug->Traceon ) {
-    if ( (address & parent->write_mask) == parent->write_bp ) {
-      parent->write_addr = address;
-      parent->write_value = value;
-      parent->write_count++;
-      if ( parent->writebp )
-        parent->state = 3;
-    }
-//  }
+  if ( address < IO_START || address >= IO_END ) {
+    show_byte("Write BYTE %02x to %08x @ %08x", address, value);
+    return;
+  }
+  switch ( (address & 0x1e0) >> 5 ) {
+    case 0:
+      duart.write(offset, value);
+      if ( duart.op_changed & 0xfc ) {
+        inhibits = duart.op >> 2;
+        DataWindow->AddMessage(0xb0, "Inhibits %02x ", inhibits);
+        lamp.write_lines(inhibits, 0x100, 8);
+        system->do_lamp();
+      }
+      if ( duart.op_changed & 3 )
+        DataWindow->AddMessage(0xb0, "Divert ? %02x ", duart.op & 3);
+      break;
+    case 3:
+      ppi.write(offset, value);
+      if ( ppi.portc_changed & 7 )
+        if ( display.writejpm(ppi.portc | 4, cycles) )
+          system->do_display();
+      if ( ppi.portc_changed & 0xf8 )
+        DataWindow->AddMessage(0xb0, "ppi portC %02x ", ppi.portc);
+      if ( ppi.portb_changed )
+        DataWindow->AddMessage(0xb0, "ppi portB %02x ", ppi.portb);
+      if ( ppi.porta_changed & 2 )
+        DataWindow->AddMessage(0xb0, "Divert %02x ", (ppi.porta & 2) >> 1);
+      if ( ppi.porta_changed & 0xc5 )
+        enable_hoppers(0x01, 0x44, 0x80);
+      break;
+    case 4:
+      if ( offset == 0 )
+        write_sound(value);
+      else if ( offset == 1 )
+        write_volume(value);
+      else
+        show_byte("Write BYTE %02x to %08x @ %08x", address, value);
+      break;
+    case 5:
+      write_lamps(address, value);
+      break;
+    case 15:
+      duart2.write(offset, value);
+      break;
+    default:
+      show_byte("Write BYTE %02x to %08x @ %08x", address, value);
+      break;
+  }
 }
+// 4e0f18
 //---------------------------------------------------------------------------
 
-void IMPACT::m68k_write_memory_16(int address, int value, int cs)
+void IMPACT::write_payout(Word value)
 {
-  if ( address & 1 )
-    printf("Address exception");
-  if ( address >= 0x400000 && address < 0x404000 ) {
-    address -= 0x400000;
-    ram[address] = value >> 8;
-    ram[address+1] = value & 0xff;
-  } else if ( address == 0x4800a0  ) {
-    value = (value & 0x200) >> 9;
-    if ( value != status ) {
-      status = value;
-      parent->do_status();
-//      Form1->UpdateStatus( status * 0x10 );
+  Word changed = pay_latch ^ value;
+  Byte lines;
+
+  if ( changed & 0x1f ) {
+    if ( changed & 0x10 ) {
+      payen = value & 0x10;
+      enable_hoppers(payen ? 0x01 : 0, payen ? 0x44 : 0, 0x90);
     }
-  } else if ( address == 0x4800a2  ) {
-    reel1 = value;
-    reel.write1( value );
-    if ( reel.changed[0] || reel.changed[1] ||
-         reel.changed[2] || reel.changed[3] )
-      parent->do_reel();
-    if ( MonitorActive )
-      parent->do_io_reels();
-  } else if ( address == 0x4800a4 ) {
-    reel2 = value;
-    reel.write2( value );
-    if ( reel.changed[4] || reel.changed[5] )
-      parent->do_reel();
-    if ( MonitorActive )
-      parent->do_io_reels();
-  } else if ( address == 0x4800a6 ) {
-    if ( value & 0x10 ) {   // PAYEN ?
-      if ( value & 0xf )
-        payslide = 1;
-      else
-        payslide = 0;
-    } else
-      payslide = 0;
+    payslide = value & 0x0f;
+    triac.write(payen ? payslide : 0, true);
+  }
+  if ( SECFitted ) {
+    if ( changed & 0x8c00 ) {
+      lines = ~(value >> 10);
+      sec.enable(lines & 0x20);
+      sec.write(lines & 2, lines & 1, cycles);
+      if ( sec.updated )
+        system->do_sec();
+    }
+  } else {
     meter.write(value >> 10);
     if ( meter.meter_on )
-      duart.ip &= ~0x10;
+      duart.clear_ip((Byte)~METERS_IDLE);
     else
-      duart.ip |= 0x10;
-    if ( MonitorActive ) {
-      parent->do_io_triacs();
-      parent->do_io_meters();
-    }
-  } else if ( address == 0x4800a8 ) {
-    lamp.writejpm(value,source,40);
-  } else if ( parent->errors ) {
-    parent->write_addr = address;
-    parent->write_value = value;
-    parent->state = 3;
+      duart.set_ip(METERS_IDLE);
   }
-//  if ( MainDebug->Traceon ) {
-    if ( (address & parent->write_mask) == parent->write_bp ) {
-      parent->write_addr = address;
-      parent->write_value = value;
-      parent->write_count++;
-      if ( parent->writebp )
-        parent->state = 3;
-    }
-//  }
+  pay_latch = value;
 }
 //---------------------------------------------------------------------------
 
-void IMPACT::m68k_write_memory_32(int address, int value, int cs)
+void IMPACT::m68k_write_memory_16(uint address, uint16 value)
 {
-  if ( address & 3 )
-    printf("Address exception");
-  if ( address >= 0x400000 && address < 0x404000 ) {
-    address -= 0x400000;
-    ram[address] = value >> 24;
-    ram[address+1] = (value >> 16 ) & 0xff;
-    ram[address+2] = (value >> 8 ) & 0xff;
-    ram[address+3] = value & 0xff;
-  } else if ( parent->errors ) {
-    parent->write_addr = address;
-    parent->write_value = value;
-    parent->state = 3;
+  if ( write_list.count )
+    check_write16(address, value, m68k_cpu.pc);
+  if ( address >= RAM_START && address < RAM_END ) {
+    WORD_AT(ram + (address - RAM_START)) = swap16(value);
+    return;
   }
-  if ( (address & parent->write_mask) == parent->write_bp ) {
-    parent->write_addr = address;
-    parent->write_value = value;
-    parent->write_count++;
-    if ( parent->writebp )
-      parent->state = 3;
+  if ( address >= 0x4800a0 && address < 0x4800c0 )
+    switch ( (address & 0x1f) >> 1 ) {
+      case 0:
+        if ( (status ^ value) & 0x200 )
+          system->do_status();
+        status = value;
+        return;
+      case 1:
+        if ( reel.write_swapped4(value) )
+          system->do_reel();
+        return;
+      case 2:
+        if ( reel.write_swapped2((Byte)value, 4) )
+          system->do_reel();
+        return;
+      case 3:
+        write_payout(value);
+        return;
+      case 4:
+        lamp_data = value;
+        return;
+    }
+  show_byte("Write WORD %04x to %08x @ %08x", address, value);
+}
+// 4e1634
+//---------------------------------------------------------------------------
+
+void IMPACT::m68k_write_memory_32(uint address, uint value)
+{
+  if ( write_list.count )
+    check_write32(address, value, m68k_cpu.pc);
+  if ( address >= RAM_START && address < RAM_END )
+    DWORD_AT(ram + (address - RAM_START)) = swap32(value);
+  else if ( address == 0x4800a2 ) {
+    if ( reel.write_swapped8(value) )
+      system->do_reel();
+  } else
+    show_byte("Write DWORD %08x to %08x @ %08x", address, value);
+}
+// 4e193c
+//---------------------------------------------------------------------------
+
+Byte IMPACT::read_inputs(uint offset)
+{
+  Byte value = offset < 10 ? matrix[offset] : 0;
+
+  switch ( offset ) {
+    case 0:
+      value |= DIP1;
+      break;
+    case 1:
+      value |= PCkey;
+      break;
+    case 2:
+      value |= (STkey << 4) | JPkey;
+      break;
+    case 9:
+      value |= MechType << 5;
+      break;
   }
+  return ~value;
 }
 //---------------------------------------------------------------------------
 
-int IMPACT::m68k_read_memory_8(int address, int cs)
+uint8 IMPACT::m68k_read_memory_8(uint address)
 {
-uint value, init_addr = address;
+  static const Byte coin_inputs[4] = { 13, 14, 11, 12 };
+  uint offset = (address >> 1) & 0x0f;
+  Byte value = 0;
+  bool known = true;
 
-  if ( address < 0x100000 ) {
+  if ( address < ROM_SIZE ) {
     value = rom[address];
-  } else if ( address >= 0x400000 && address < 0x404000 ) {
-    value = ram[address-0x400000];
-  } else if ( address >= 0x480000 && address < 0x480020 ) {
-    value = duart.read( (address - 0x480000) >> 1);
-  } else if ( address >= 0x480060 && address < 0x480068 ) {
-    ppi8255.portb_in = 0xe4 + hopper1.opto() + (hopper2.opto() << 3);
-    ppi8255.portc_in = (ppi8255.portc_in & 0x20) | Hoppers;
-    value = ppi8255.read( (address - 0x480060) >> 1);
-  } else if ( address >= 0x480020 && address < 0x480034 ) {
-    switch (address) {
-      case 0x480021:
-        value = ~( DIP1 | matrix[0]);
+    num_clks++;
+  } else if ( address >= RAM_START && address < RAM_END )
+    value = ram[address - RAM_START];
+  else if ( address < IO_START || address >= IO_END )
+    known = false;
+  else
+    switch ( (address >> 5) & 0x0f ) {
+      case 0:
+        value = duart.read(offset);
         break;
-      case 0x480023:
-        value = ~(PCkey | matrix[1]);
+      case 1:
+        value = read_inputs(offset);
         break;
-      case 0x480025:
-        value = ~((STkey << 4) | JPkey | matrix[2]) & 0xff;
+      case 2:
+        if ( offset == 0 )
+          value = reel.optos;
+        else
+          known = false;
         break;
-      case 0x480033:
-        value = ~(matrix[9] | (MechType << 5));
+      case 3:
+        ppi.portb_in = hopper1.opto(0, false) | 0xe0 |
+                       hopper2.opto(3, Hoppers == HOPPER1_ABSENT);
+        if ( SECFitted )
+          ppi.portb_in |= sec.readdata(2);
+        else
+          ppi.portb_in |= 4;
+        ppi.portc_in = (~matrix[10] & 0x20) | Hoppers;
+        value = ppi.read(offset);
+        break;
+      case 4:
+        if ( offset != 2 )
+          known = false;
+        else if ( !tune ) {
+          busy = false;
+          value = 1;
+        } else if ( !playing() ) {
+          tune = 0;
+          busy = false;
+          value = 1;
+        }
+        break;
+      case 14:
+        if ( offset >= 12 )
+          value = ~matrix[coin_inputs[offset - 12]];
+        else {
+          known = false;
+          value = 0xff;
+        }
+        break;
+      case 15:
+        value = duart2.read(offset);
         break;
       default:
-        value = ~matrix[(address-0x480020)>>1];
+        known = false;
         break;
     }
-  } else if ( address == 0x480041 ) {
-    value = reel.optos;
-  } else if ( address == 0x480085 ) {
-//    value = 1 - busy;
-    if ( tune != 0 ) {
-      value = 1 - Sound->Playing(tune);
-      if ( value == 1 ) {
-        tune = 0;
-        busy = false;
-      }
-    } else
-      value = 1;
-    if ( value == 1 )
-      busy = false;
-  } else if ( address == 0x480035 ) {
-    value = 0xff;
-  } else if ( address >= 0x480085 ) {
-    value = 1;
-  } else if ( address >= 0x480000 ) {
-    value = 0x0;
-  } else if ( parent->errors ) {
-    parent->read_addr = init_addr;
-    parent->read_value = value;
-    parent->state = 2;
-  }
-//  if ( MainDebug->Traceon ) {
-    if ( (init_addr & parent->read_mask) == parent->read_bp ) {
-      if ( parent->readbp )
-        parent->state = 2;
-      parent->read_addr = init_addr;
-      parent->read_value = value;
-      parent->read_count++;
-    }
-//  }
+  if ( !known )
+    DataWindow->AddMessage(0xb0, "Read BYTE from %08x @ %08x", address, m68k_cpu.pc);
+  if ( read_list.count )
+    check_read(address, value, m68k_cpu.pc);
   return value;
 }
+// 4e19ec
 //---------------------------------------------------------------------------
 
-int IMPACT::m68k_read_memory_16(int address, int cs)
+uint16 IMPACT::m68k_read_memory_16(uint address)
 {
-uint value = 0, init_addr = address;
+  Word value = 0;
 
-  if ( address < 0x100000 ) {
-    value = rom[address];
-    value = rom[address+1] + (value << 8);
-  } else if ( address >= 0x400000 && address < 0x404000 ) {
-    address -= 0x400000;
-    value = ram[address];
-    value = ram[address+1] + (value << 8);
-  } else if ( parent->errors ) {
-    parent->read_addr = init_addr;
-    parent->read_value = value;
-    parent->state = 2;
-  }
-//  if ( MainDebug->Traceon ) {
-    if ( (init_addr & parent->read_mask) == parent->read_bp ) {
-      if ( parent->readbp )
-        parent->state = 2;
-      parent->read_addr = init_addr;
-      parent->read_value = value;
-      parent->read_count++;
-    }
-//  }
+  if ( address < ROM_SIZE ) {
+    value = swap16(WORD_AT(rom + address));
+    num_clks++;
+  } else if ( address >= RAM_START && address < RAM_END )
+    value = swap16(WORD_AT(ram + (address - RAM_START)));
+  else
+    DataWindow->AddMessage(0xb0, "Read WORD from %08x @ %08x", address, m68k_cpu.ppc);
+  if ( read_list.count )
+    check_read16(address, value, m68k_cpu.pc);
   return value;
 }
+// 4e1da8
 //---------------------------------------------------------------------------
 
-int IMPACT::m68k_read_memory_32(int address, int cs)
+uint IMPACT::m68k_read_memory_32(uint address)
 {
-uint value = 0, init_addr = address;
+  uint value = 0;
 
-  if ( address < 0x100000 ) {
-    value = rom[address];
-    value = rom[address+1] + (value << 8);
-    value = rom[address+2] + (value << 8);
-    value = rom[address+3] + (value << 8);
-  } else if ( address >= 0x400000 && address < 0x404000 ) {
-    address -= 0x400000;
-    value = ram[address];
-    value = ram[address+1] + (value << 8);
-    value = ram[address+2] + (value << 8);
-    value = ram[address+3] + (value << 8);
-  } else if ( parent->errors ) {
-    parent->read_addr = init_addr;
-    parent->read_value = value;
-    parent->state = 2;
-  }
-  if ( (init_addr & parent->read_mask) == parent->read_bp ) {
-    if ( parent->readbp )
-      parent->state = 2;
-    parent->read_addr = init_addr;
-    parent->read_value = value;
-    parent->read_count++;
-  }
+  if ( address < ROM_SIZE ) {
+    value = swap32(DWORD_AT(rom + address));
+    num_clks += 2;
+  } else if ( address >= RAM_START && address < RAM_END )
+    value = swap32(DWORD_AT(ram + (address - RAM_START)));
+  else
+    DataWindow->AddMessage(0xb0, "Read DWORD from %08x @ %08x", address, m68k_cpu.pc);
+  if ( read_list.count )
+    check_read32(address, value, m68k_cpu.pc);
   return value;
 }
-
+// 4e1e50
 //---------------------------------------------------------------------------
 
 void __fastcall TIMPACT::UpdateStatus(void)
 {
-  UpdateStatuss(board.status * 0x10);
+  TSystem::UpdateStatus((Byte)(board.status >> 5));
 }
+// 4e1ef0
 //---------------------------------------------------------------------------
 
 void __fastcall TIMPACT::UpdateDisplay(void)
 {
-  UpdateDisplays(&board.display, 1);
+  UpdateDisplays(&board.display, 1, 0xff);
 }
+// 4e1f00
 //---------------------------------------------------------------------------
-
 
 void __fastcall TIMPACT::UpdateLedDisplay(void)
 {
   UpdateLedDisplays(&board.seg7);
 }
-//---------------------------------------------------------------------------
-
-void __fastcall TIMPACT::UpdateWave(void)
-{
-  UpdateWaves(board.tune,0);
-//  Form1->play2(board.tune, 0);
-}
+// 4e1f18
 //---------------------------------------------------------------------------
 
 void __fastcall TIMPACT::UpdateReel(void)
 {
   UpdateReels(&board.reel);
 }
+// 4e1f24
 //---------------------------------------------------------------------------
 
 void __fastcall TIMPACT::UpdateLamp(void)
 {
-  UpdateLamps(&board.lamp, 256);
-  UpdateLedDisplays(&board.seg7);
+  UpdateLamps(&board.lamp);
 }
+// 4e1f30
 //---------------------------------------------------------------------------
 
-bool __fastcall TIMPACT::AutoLamp(int i, int &reel, int &symbol)
+// Lamps of the reels: three for each one, in columns 0 to 5 of three groups
+
+bool __fastcall TIMPACT::AutoLamp(int nbr, int &reel, int &symbol)
 {
-  if ( (i / 16) < 3 && ( i % 16 ) < 6 ) {
-    reel = ((i / 16) * 2) + (( i % 16) / 3);
-    symbol = 2 - ((i % 16) % 3);
-    if ( symbol < 3 )
-      return true;
-  }
-  return false;
+  int group = nbr >> 4;
+  int pos = nbr & 0x0f;
+
+  if ( nbr < 0 || group > 2 || pos > 5 )
+    return false;
+  reel = pos / 3 + group * 2;
+  symbol = 2 - pos % 3;
+  return true;
 }
+// 4e1f3c
 //---------------------------------------------------------------------------
+
 void __fastcall TIMPACT::UpdateMeter(void)
 {
   UpdateMeters(&board.meter);
 }
+// 4e1fa4
 //---------------------------------------------------------------------------
 
-int __fastcall TIMPACT::getpc(void)
+void __fastcall TIMPACT::UpdateSEC(void)
 {
-  return board.m68k_cpu.pc;
+  TSystem::UpdateSEC(&board.sec);
 }
+// 4e1fb0
 //---------------------------------------------------------------------------
-int __fastcall TIMPACT::getmemory(int address)
+
+void __fastcall TIMPACT::SetState(char state)
 {
-  return board.m68k_read_memory_8(address,0);
+  board.state = state;
 }
+// 4e1fbc
 //---------------------------------------------------------------------------
-void __fastcall TIMPACT::setmemory(int address, Byte value)
+
+char __fastcall TIMPACT::GetState(void)
 {
-  board.m68k_write_memory_8(address,value,0);
+  return board.state;
 }
+// 4e1fc4
 //---------------------------------------------------------------------------
-int __fastcall TIMPACT::dasm(int pc, char *buffer)
+
+int IMPACT::getpc(void)
 {
-  return board.dasm( pc, buffer);
+  return m68k_cpu.pc;
 }
+// 4e1fcc
 //---------------------------------------------------------------------------
-void __fastcall TIMPACT::samplefinished(int Channel)
+
+int IMPACT::memory_size(Byte space)
 {
-//  board.busy = 0;
+  return space == 1 ? 0x100000 : 0x404000;
 }
+// 4e1fd4
 //---------------------------------------------------------------------------
+
+int IMPACT::getmemory(unsigned int address, int, int)
+{
+  return m68k_read_memory_8(address);
+}
+// 4e1fe8
+//---------------------------------------------------------------------------
+
+void IMPACT::setmemory(int address, Byte value, int)
+{
+  m68k_write_memory_8(address, value);
+}
+// 4e2008
+//---------------------------------------------------------------------------
+
+int IMPACT::disasm(int pc, char *buff, char **, int)
+{
+  return dasm(pc, buff);
+}
+// 4e2018
+//---------------------------------------------------------------------------
+
+void IMPACT::ClearRAM(void)
+{
+  memset(ram, 0, sizeof(ram));
+}
+// 4e2024
+//---------------------------------------------------------------------------
+
 void __fastcall TIMPACT::ClearRAM(void)
 {
-int i;
+  board.ClearRAM();
+}
+// 4e203c
+//---------------------------------------------------------------------------
 
-  for ( i = 0; i < 0x4000; i++ )
-    board.ram[i] = 0;
-}
-//---------------------------------------------------------------------------
-void __fastcall TIMPACT::UpdateIOReels(void)
+int __fastcall TIMPACT::GetReelPosition(int nbr)
 {
-  IOMonitor->UpdateReel2(board.reel1 & 0xff,board.reel.reels[0].pos,board.reel.reels[1].pos);
-  IOMonitor->UpdateReel1(board.reel1 >> 8,board.reel.reels[2].pos,board.reel.reels[3].pos);
-  IOMonitor->UpdateReel3(board.reel2 & 0xff,board.reel.reels[4].pos,board.reel.reels[5].pos);
+  return board.reel.reel[nbr].pos;
 }
+// 4e2058
 //---------------------------------------------------------------------------
-void __fastcall TIMPACT::UpdateIOMeters(void)
-{
-  IOMonitor->UpdateMeters(board.meter.state);
-}
-//---------------------------------------------------------------------------
-void __fastcall TIMPACT::UpdateIOTriacs(void)
-{
-  IOMonitor->UpdateTriacs(board.triac.value);
-}
-//---------------------------------------------------------------------------
-void __fastcall TIMPACT::SaveToStream(Byte *&ptr)
-{
-  savestate(ptr,board.ram);
-//  board.SaveToStream(ptr);
-  board.display.SaveToStream(ptr);
-  board.seg7.SaveToStream(ptr);
-  board.meter.SaveToStream(ptr);
-  board.lamp.SaveToStream(ptr);
-  board.triac.SaveToStream(ptr);
-//  board.duart.SaveToStream(ptr);
-//  board.hoppr1.SaveToStream(ptr);
-//  board.hoppr2.SaveToStream(ptr);
-}
-//---------------------------------------------------------------------------
-void __fastcall TIMPACT::LoadFromStream(Byte *&ptr)
-{
-  readstate(ptr,board.ram);
-//  board.LoadFromStream(ptr);
-  board.display.LoadFromStream(ptr);
-  board.seg7.LoadFromStream(ptr);
-  board.meter.LoadFromStream(ptr);
-  board.lamp.LoadFromStream(ptr);
-  board.triac.LoadFromStream(ptr);
-//  board.duart.LoadFromStream(ptr);
-//  board.hoppr1.LoadFromStream(ptr);
-//  board.hoppr2.LoadFromStream(ptr);
-}
 
+// Answer of a modem
+
+void __fastcall TIMPACT::Seta8(int)
+{
+  static const Byte text[] = "CRK\r\n";
+
+  if ( board.duart.baud[1] == 1200 )
+    board.duart.QueueB(text, 5, 0);
+  else if ( board.duart2.baud[0] == 1200 )
+    board.duart2.QueueA(text, 5);
+}
+// 4e2068
+//---------------------------------------------------------------------------
+
+void __fastcall TIMPACT::InsertNote(int value)
+{
+  board.notes.insert(value);
+}
+// 4e20a4
+//---------------------------------------------------------------------------
+
+bool __fastcall TIMPACT::Getbc(int value)
+{
+  return board.lamp.lamp[value].on;
+}
+// 4e20b0
+//---------------------------------------------------------------------------
+
+bool __fastcall TIMPACT::Get9c(int value)
+{
+  return (value >= 0x2f && value <= 0x31) || (value >= 0x3b && value <= 0x3d);
+}
+// 4e20c0
+//---------------------------------------------------------------------------
+
+Byte __fastcall TIMPACT::Geta4(void)
+{
+  return board.notes.enabled && board.notes.inhibits ? 3 : 0;
+}
+// 4e20dc
+//---------------------------------------------------------------------------

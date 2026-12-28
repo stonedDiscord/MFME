@@ -4,40 +4,35 @@
 //
 //	C.J.Wren 2002
 //
+//	Offsets and addresses in comments refer to MFME v20.1
+//
 
 #ifndef __jpmhopper__
 #define __jpmhopper__
 
-class jpmhopper{
+#include "typedefs.h"
 
-// Internal registers
-
-protected:
-    Word timer;
-    Byte coin;
-    Byte motor;
-    Byte hz;
+class jpmhopper {			// 18 bytes hex
 
 public:
-    bool opto_test;
+    int   number;           // 00	1 = first
+    int   timer;            // 04
+    Byte  coin;             // 08	a coin is in front of the opto
+    Byte  motor;            // 09
+    int   coin_on;          // 0c	length of a coin
+    int   coin_off;         // 10	average time between two of them
+    Byte  last;             // 14	value returned by opto
+    bool  opto_test;        // 15
 
-// Initialisation functions
+    jpmhopper(int Anumber, int on, int off);
 
-protected:
-
-// Read and write functions
-public:
-	void			 reset(void);
-    Byte             opto(void);
-    void             enable(Byte enable, Byte opto, Byte Hz50 );
-    void             update(void);
-    void __fastcall  SaveToStream(Byte *&ptr);
-    void __fastcall  LoadFromStream(Byte *&ptr);
-
-// Public constructor
-
-    jpmhopper();
-
+    void  reset(void);
+    void  update(void);
+    void  enable(Byte enable, Byte test);
+    Byte  opto(Byte shift, bool inverted);
+    bool  clear(void);                      // no coin at the opto
+    void  drive(Byte on, Byte test);        // for a motor and an opto test that exclude each other
+    Byte  sense(void);
 };
 
 #endif // __jpmhopper_h__

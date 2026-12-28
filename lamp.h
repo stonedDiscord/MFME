@@ -124,6 +124,7 @@ public:
   bool write_low(int col, int data, int now);
   bool write_high(int col, int data, int now);
   bool write(int col, int data, int now, int level);
+  bool stop(int col, int now);
   bool super_bright(void);
   bool decode(int level);
 };

@@ -4,50 +4,37 @@
 //
 //	(C) C.J.Wren 2000
 //
+//	Offsets and addresses in comments refer to MFME v20.1
+//
 
 #ifndef __ppi8255_h__
 #define __ppi8255_h__
 
-class PPI8255 {
+#include "typedefs.h"
 
-// Internal registers
-private:
-   void writea(void);
-   void writeb(void);
-   void writec(void);
+class PPI8255 {				// 17 bytes hex
+
 public:
-   Byte groupA_mode;
-   Byte groupB_mode;
-   Byte io[3];
-   Byte latch[3];
-   Byte __fastcall portAread(int offset);
-   Byte __fastcall portBread(int offset);
-   Byte __fastcall portCread(int offset);
-   void __fastcall portAwrite(void);
-   void __fastcall portBwrite(void);
-   void __fastcall portCwrite(void);
-   Byte	porta, portb, portc;
-   Byte	porta_in, portb_in, portc_in;
-   Byte	porta_changed, portb_changed, portc_changed;
-   bool	porta_updated, portb_updated, portc_updated;
-
-// Initialisation functions
-
-protected:
-
-
-// Read and write functions
-public:
+   Byte groupA_mode;        // 00
+   Byte groupB_mode;        // 01
+   Byte io[3];              // 02	bits that are inputs
+   Byte io_changed[3];      // 05	added to the changes of the next write
+   Byte latch[3];           // 08
+   Byte	porta, portb, portc;            // 0b
+   Byte	porta_in, portb_in, portc_in;   // 0e
+   Byte	porta_changed, portb_changed, portc_changed;    // 11
+   bool	porta_updated, portb_updated, portc_updated;    // 14
 
 	Byte			 read(Word offset);
 	void			 write(Word offset, Byte val);
 	void			 reset(void);
 
-// Public constructor and destructor
-
 				 PPI8255();
-				~PPI8255();
 
+private:
+   void writea(void);
+   void writeb(void);
+   void writec(void);
 };
 
 #endif // __ppi8255_h__

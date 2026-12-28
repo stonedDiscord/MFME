@@ -4,18 +4,19 @@
 //
 //	(C) C.J.Wren 2000
 //
+//	Addresses in comments refer to MFME v20.1
+//
 
 #include "typedefs.h"
 #include "ppi8255.h"
+//---------------------------------------------------------------------------
 
 PPI8255::PPI8255()
 {
   reset();
 }
-
-PPI8255::~PPI8255()
-{
-}
+// 5d6b90
+//---------------------------------------------------------------------------
 
 void PPI8255::reset()
 {
@@ -23,146 +24,123 @@ void PPI8255::reset()
   groupB_mode = 0;
   for ( int i = 0; i < 3; i++ ) {
     io[i] = 0xff;
+    io_changed[i] = 0xff;
     latch[i] = 0;
   }
   porta = portb = portc = 0;
 }
+// 5d6bbc
+//---------------------------------------------------------------------------
 
 Byte PPI8255::read(Word offset)
 {
-   Byte result=0;
-
-   if (offset>3)
-   {
-      return 0xff;
-   }
-   switch (offset)
-   {
-      case 0: /* Port A read */
-         if ( !io[0] )
-           result = latch[0];
-         else
-           result = porta_in;
-         break;
-      case 1: /* Port B read */
-         if ( !io[1] )
-           result = latch[1];
-         else
-           result = portb_in;
-         break;
-      case 2: /* Port C read */
-         result = portc_in;
-         result = ( latch[2] & ~io[2] ) | ( result & io[2]);
-         break;
-      case 3: /* Control Word */
-         result=0xff;
-         break;
-   }
-   return result;
+  switch ( offset & 3 ) {
+    case 0: /* Port A read */
+      return io[0] ? porta_in : latch[0];
+    case 1: /* Port B read */
+      return io[1] ? portb_in : latch[1];
+    case 2: /* Port C read */
+      return ( latch[2] & ~io[2] ) | ( portc_in & io[2] );
+  }
+  return 0xff; /* Control Word */
 }
+// 5d6be8
+//---------------------------------------------------------------------------
 
 void PPI8255::writea(void)
 {
 Byte temp;
 
   temp = porta;
-  porta = (latch[0] & ~io[0]) | ( 0xff & io[0]);
-  porta_changed = temp ^ porta;
+  porta = latch[0] & ~io[0];
+  porta_changed = (temp ^ porta) | io_changed[0];
+  io_changed[0] = 0;
   porta_updated = true;
 }
+// 5d6c3c
+//---------------------------------------------------------------------------
+
 void PPI8255::writeb(void)
 {
 Byte temp;
 
   temp = portb;
-  portb = (latch[1] & ~io[1]) | ( 0xff & io[1]);
-  portb_changed = temp ^ portb;
+  portb = latch[1] & ~io[1];
+  portb_changed = (temp ^ portb) | io_changed[1];
+  io_changed[1] = 0;
   portb_updated = true;
 }
+// 5d6c5c
+//---------------------------------------------------------------------------
+
 void PPI8255::writec(void)
 {
 Byte temp;
 
   temp = portc;
-  portc = (latch[2] & ~io[2]) | ( 0xff & io[2]);
-  portc_changed = temp ^ portc;
+  portc = latch[2] & ~io[2];
+  portc_changed = (temp ^ portc) | io_changed[2];
+  io_changed[2] = 0;
   portc_updated = true;
 }
+// 5d6c7c
+//---------------------------------------------------------------------------
 
 void PPI8255::write(Word offset, Byte data)
 {
-   if (offset>3)
-   {
-      return;
-   }
-   porta_changed = portb_changed = portc_changed = 0;
-   porta_updated = portb_updated = portc_updated = false;
-   switch( offset )
-   {
-      case 0: /* Port A write */
-         latch[0]=data;
-         writea();
-         break;
-      case 1: /* Port B write */
-         latch[1]=data;
-         writeb();
-         break;
-      case 2: /* Port C write */
-         latch[2]=data;
-         writec();
-         break;
-      case 3: /* Control Word */
-         if (data & 0x80)
-         {
-           groupA_mode=(data>>5) & 3;
-           groupB_mode=(data>>2) & 1;
-           if ( groupA_mode || groupB_mode )
-           {
-             return;
-           }
-           if ( data & 0x10 )
-             io[0] = 0xff;
-           else
-             io[0] = 0x00;
+Byte temp;
+int bit;
 
-			/* Port B direction */
-           if ( data & 0x02 )
-             io[1] = 0xff;
-           else
-             io[1] = 0x00;
+  porta_changed = portb_changed = portc_changed = 0;
+  porta_updated = portb_updated = portc_updated = false;
+  switch ( offset & 3 ) {
+    case 0: /* Port A write */
+      latch[0] = data;
+      writea();
+      break;
+    case 1: /* Port B write */
+      latch[1] = data;
+      writeb();
+      break;
+    case 2: /* Port C write */
+      latch[2] = data;
+      writec();
+      break;
+    case 3: /* Control Word */
+      if ( data & 0x80 ) {
+        groupA_mode = (data >> 5) & 3;
+        groupB_mode = (data >> 2) & 1;
+        if ( groupA_mode || groupB_mode )
+          return;
 
-			/* Port C upper direction */
-           if ( data & 0x08 )
-             io[2] |= 0xf0;
-           else
-             io[2] &= 0x0f;
+        temp = io[0];
+        io[0] = data & 0x10 ? 0xff : 0x00;
+        io_changed[0] = temp ^ io[0];
 
-			/* Port C lower direction */
-		   if ( data & 0x01 )
-             io[2] |= 0x0f;
-           else
-             io[2] &= 0xf0;
-           writea();
-           writeb();
-           writec();
+        /* Port B direction */
+        temp = io[1];
+        io[1] = data & 0x02 ? 0xff : 0x00;
+        io_changed[1] = temp ^ io[1];
 
-           latch[0]=latch[1]=latch[2]=0;
-           writea();
-           writeb();
-           writec();
-         } else
-         {
-            /* bit set/reset */
-            int bit;
+        /* Port C upper and lower direction */
+        temp = io[2];
+        io[2] = (data & 0x08 ? 0xf0 : 0x00) | (data & 0x01 ? 0x0f : 0x00);
+        io_changed[2] = temp ^ io[2];
 
-            bit=(data>>1)&0x07;
-            if (data&1)
-               latch[2] |= (1<<bit);    /* set bit */
-            else
-               latch[2] &= ~(1<<bit);  /* reset bit */
-            writec();
-         }
-   }
-
+        writea();
+        writeb();
+        writec();
+      } else {
+        /* bit set/reset */
+        bit = (data >> 1) & 7;
+        if ( data & 1 )
+          latch[2] |= 1 << bit;
+        else
+          latch[2] &= ~(1 << bit);
+        writec();
+      }
+      break;
+  }
 }
-
+// 5d6c9c
+//---------------------------------------------------------------------------
