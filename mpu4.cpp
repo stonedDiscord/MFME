@@ -1098,19 +1098,22 @@ void MPU4::write_pia3(Word addr, Byte value)
           write_strobe(1, pia3.ora);
         break;
       case 1:
-      case 5:
         if ( decoder.enabled )
-          write_extender1(pia3.ora);
+          write_extender1(pia3.ora, decoder.reserved8, false);
         break;
       case 2:
-        write_extender2(pia3.ora);
+        write_extender2(pia3.ora, decoder.column, decoder.enabled);
         break;
       case 3:
-        if ( write_extender3(pia3.ora) )
+        if ( write_extender3(pia3.ora, decoder.enabled) )
           write_strobe(last_extender >> 7, ~pia2.ora);
         break;
       case 4:
-        write_extender3(pia3.ora);
+        write_extender3(pia3.ora, decoder.enabled);
+        break;
+      case 5:
+        if ( decoder.enabled )
+          write_extender1(pia3.ora, decoder.reserved8, true);
         break;
     }
   if ( pia3.orb_changed )
@@ -1436,7 +1439,7 @@ void MPU4::write_meterport(void)
 // 5c66e8
 //---------------------------------------------------------------------------
 
-void MPU4::write_extender1(Byte data)
+void MPU4::write_extender1(Byte data, Byte, bool)
 {
   if ( lamp.strobe8[2].write(data & 7, (data >> 3) ^ 0x1f, debugr::cycles, decoder.enabled) )
     system->do_lamp();
@@ -1444,7 +1447,7 @@ void MPU4::write_extender1(Byte data)
 // 5c69f0
 //---------------------------------------------------------------------------
 
-void MPU4::write_extender2(Byte data)
+void MPU4::write_extender2(Byte data, Byte column, bool enabled)
 {
   extender_sense = false;
   if ( (data & 0x80) != last_extender ) {
@@ -1458,7 +1461,7 @@ void MPU4::write_extender2(Byte data)
 // 5c6a40
 //---------------------------------------------------------------------------
 
-bool MPU4::write_extender3(Byte data)
+bool MPU4::write_extender3(Byte data, bool enabled)
 {
   bool strobed = false;
 

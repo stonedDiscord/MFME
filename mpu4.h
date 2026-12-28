@@ -209,9 +209,9 @@ protected:
   void change_volume(void);
   void sample_status(void);
   void write_meterport(void);
-  void write_extender1(Byte data);
-  void write_extender2(Byte data);
-  bool write_extender3(Byte data);
+  void write_extender1(Byte data, Byte unused1, bool unused2);
+  void write_extender2(Byte data, Byte column, bool enabled);
+  bool write_extender3(Byte data, bool enabled);
   void column_changed(void);
   void update_prize(void);
   void update_trackball(void);
