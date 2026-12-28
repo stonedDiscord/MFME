@@ -167,6 +167,11 @@ extern int RNGType;		// b9318c	random number generator of the Scorpion 4, 0 = no
 extern Byte DESDevices;		// b93b94	encrypted devices: 2 = validator, 4 and 8 = hoppers
 extern int ProconnType;		// b933cc	0 = PC92, 1 = PC90, 2 = PC Plus
 extern int ProconnDisplay;		// b93c64	0 = VFD, 1 = LCD
+extern int ECoinLED;			// b93c1c	1 = both banks of digits are selected by port 8
+extern int ECoinMotor1;		// b93c20	output line of the hopper, ff = none
+extern int ECoinOpto1;		// b93c24	input line
+extern int ECoinMotor2;		// b93c28
+extern int ECoinOpto2;		// b93c2c
 extern int MotorReel;		// b933ec	1 = the MPS2 has a reel 5 turned by a motor
 extern int S4LEDType;		// b933bc	1 = LED board, 2 = Reflex, 3 = upside down
 extern int S4SerialPort;		// b93d00	0 = datapak, 1 = LJpot

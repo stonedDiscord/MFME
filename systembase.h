@@ -34,6 +34,8 @@ enum Arch_Types {				// numbers not listed are not known yet
   ACE_SPACE = 0x0e,
   PROJECT_PROCONN = 0x0f,
   BARCREST_MPU5 = 0x12,
+  ELECTROCOIN = 0x21,
+  ELECTROCOIN_SOUND = 0x22,
   MAYGAY_MATRIX = 0x2d
 };
 
