@@ -107,7 +107,14 @@ extern bool ReelSounds;		// b93ca0
 extern bool ReelBounce;		// b93ca4
 extern bool HopperSounds;		// b93ca2
 extern int SampleBanks;		// b933c4
-extern Byte SampleMap[2][256];		// b71b94	phrase numbers of the banks
+extern Byte SampleMap[8][256];		// b71b94	phrase numbers of the banks
+extern int UPDType;		// b933dc	2 = two ROMs follow each other
+extern int OKIClock;		// b93d10	clock of the MSM6376
+extern int StereoMode;		// b933b4	0 = both channels, 1 = left, 2 = right
+extern int MasterVolume;		// b93cbc	in percent
+extern int EffectVolume;		// b93c98	0 .. ff
+extern int TriacEffects[16][2];		// b93d38	effect + 1 for on and off, 0 = none
+extern int MeterEffects[16][2];		// b93db8
 extern int MPU4Type;		// b933b0	1 = with the video board
 extern int Paging_Type;		// b933c0
 extern int PCKeyLoc;		// b933d4

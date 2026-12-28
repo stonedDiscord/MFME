@@ -103,37 +103,6 @@ public:
 extern Sample *Sound;
 //---------------------------------------------------------------------------
 
-// Sound effects and output streams, new in v20.1
-
-typedef void __fastcall (__closure *TEffectDone)(int tag);
-
-class TEffects
-{
-public:
-    // V20TODO about 1938 bytes hex of data
-    int  unk00[2];
-    Byte bank_mask;				// 08	1 when there is a second bank of phrases
-    int  GetSampleRate(void);
-    void MeterEffect(Word on, Word off);
-    void TriacEffect(Word on, Word off);
-    void StartEffect(int effect, int nbr);
-    void StopEffect(int nbr);
-    void StopAll(void);
-    bool PlayEffect(char effect, int tag = 0, TEffectDone done = NULL);
-    int  SampleLength(int sample);
-    void PlaySample(int sample, int channel, bool loop, int frequency, int atten);
-    void StopSample(Byte channel);
-    bool SamplePlaying(int channel);
-    void SetSampleVolume(int volume);
-    Byte StatusMPU5(void);
-    void LoadMPU5(const Byte *ptr, int size);
-    void PlayMPU5(int address, int channel, Byte left, Byte right, Word frequency);
-    void ResumeMPU5(int channel);
-    void SetVolumeMPU5(int channel, Byte left, Byte right);
-    void StopMPU5(int channel);
-    void StopAllMPU5(void);
-    void PlayStream(int channel, short *ptr, int *read_index, unsigned int count);
-};
-extern TEffects *Effects;		// a86b58
+#include "effects.h"		// sound engine of v20.1
 #endif
 

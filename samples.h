@@ -59,5 +59,7 @@ public:		// User declarations
 };
 //---------------------------------------------------------------------------
 extern PACKAGE TSampler *Sampler;
+extern TSampler *SampleWindow;		// b73020	samples of the game
+extern TSampler *EffectWindow;		// b73024	sound effects
 //---------------------------------------------------------------------------
 #endif

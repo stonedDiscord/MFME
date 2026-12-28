@@ -11,6 +11,8 @@
 #pragma package(smart_init)
 #pragma resource "*.dfm"
 TSampler *Sampler;
+TSampler *SampleWindow;
+TSampler *EffectWindow;
 
 //---------------------------------------------------------------------------
 __fastcall TSampler::TSampler(TComponent* Owner)
