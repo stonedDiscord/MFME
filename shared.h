@@ -106,6 +106,9 @@ extern int EffectsMuteType;		// b93ca8
 extern bool ReelSounds;		// b93ca0
 extern bool ReelBounce;		// b93ca4
 extern bool HopperSounds;		// b93ca2
+extern int AceExtender;		// b933c8
+extern int SpaceDongleType;		// b93c9c
+extern const int digit_segments[0x40];	// ae0524	segments for the characters of an alpha display
 extern int SampleBanks;		// b933c4
 extern Byte SampleMap[8][256];		// b71b94	phrase numbers of the banks
 extern int UPDType;		// b933dc	2 = two ROMs follow each other

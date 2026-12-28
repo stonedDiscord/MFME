@@ -146,6 +146,8 @@ int ExtendedRAM;
 int AuxFitted;
 int DatapakPort;
 int M1ADongle;
+int AceExtender;
+int SpaceDongleType;
 int M1SampleType;
 int MatrixBusyLine = 0xff;
 int ExternalSerial;

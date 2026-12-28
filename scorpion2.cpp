@@ -38,7 +38,7 @@ static const Byte data_lines[8] = {						// ae06e6
 };
 
 // Characters that the second alpha chip shows on seven segments
-static const int digit_segments[0x40] = {				// ae0524
+extern const int digit_segments[0x40] = {				// ae0524
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
