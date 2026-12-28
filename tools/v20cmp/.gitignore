@@ -1,1 +1,3 @@
 __pycache__/
+# written by hand, not generated from Delphi units
+!compat5/*.hpp
