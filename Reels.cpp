@@ -103,13 +103,13 @@ reel_t *ptr = reel;
 
   for ( i = 0; i < NBR_REELS; i++, ptr++ ) {
     ptr->unk4a = 0;
-    ptr->unk30 = 0;
+    ptr->step_timer = 0;
     ptr->opto_invert = false;
-    ptr->unk34 = 0;
-    ptr->unk3c = 1;
-    ptr->unk38 = 0;
+    ptr->steps_left = 0;
+    ptr->accelerate = 1;
+    ptr->speed = 0;
     ptr->unk14 = 1;
-    ptr->unk49 = 0;
+    ptr->enabled = 0;
     ptr->old = 0;
     ptr->stopped = true;
     ptr->unk4e = 0;
@@ -120,7 +120,7 @@ reel_t *ptr = reel;
     ptr->bounce_ptr = NULL;
     ptr->bounce_type = 0;
     ptr->type = 0;
-    ptr->unk70 = -1;
+    ptr->parity = -1;
   }
   optos = 0;
   not_optos = 0xff;

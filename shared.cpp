@@ -150,6 +150,7 @@ int MatrixBusyLine = 0xff;
 int ExternalSerial;
 int RNGType;
 Byte DESDevices;
+int MotorReel;
 int S4LEDType;
 int S4SerialPort;
 int RotaryCtl;

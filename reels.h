@@ -45,14 +45,14 @@ struct reel_t					// 7c bytes hex
   unsigned int opto_start;		// 24
   unsigned int opto_end;		// 28
   int          phase;			// 2c
-  int          unk30;
-  int          unk34;
-  int          unk38;
-  Byte         unk3c;
+  int          step_timer;		// 30	until the next step, used by the MPS2
+  int          steps_left;		// 34
+  int          speed;			// 38	index into the ramp
+  Byte         accelerate;		// 3c
   int          direction;		// 40
   int          offset;			// 44
   bool         opto_invert;		// 48
-  Byte         unk49;
+  Byte         enabled;			// 49
   Byte         unk4a;
   bool         stopped;			// 4b
   bool         locked;			// 4c
@@ -66,7 +66,7 @@ struct reel_t					// 7c bytes hex
   int          bounce_pos;		// 64
   int          unk68;
   int          bounce_timer;	// 6c
-  int          unk70;
+  int          parity;			// 70	of the positions that are shown, -1 = all
   const reel_bounce *bounce_ptr;	// 74
   int          type;			// 78
 };
@@ -124,13 +124,13 @@ public:
   bool advance(reel_t *ptr);
   void show_position(Byte nbr, int pos);
   bool run_mask(int start, int direction);
+  void post(reel_t *ptr);
 
 protected:
   bool coils(Byte x, reel_t *ptr);
   bool state(Byte x, reel_t *ptr);
   bool state_type3(Byte x, reel_t *ptr);
   void update_opto(reel_t *ptr, Byte bit);
-  void post(reel_t *ptr);
 };
 //---------------------------------------------------------------------------
 #endif
