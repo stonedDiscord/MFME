@@ -22,7 +22,8 @@
 enum Arch_Types {				// numbers not listed are not known yet
   UNKNOWN,
   BARCREST_MPU3 = 1,
-  BARCREST_MPU4 = 2
+  BARCREST_MPU4 = 2,
+  BARCREST_MPU5 = 0x12
 };
 
 // Sent to the main window, which calls TSystem::Dispatch
@@ -96,6 +97,10 @@ extern void DriveMeterHopper(int nbr, bool state);
 extern void DriveSECHopper(int nbr, bool state);
 extern TStream *OpenROM(AnsiString filename);
 extern void LoadFile(AnsiString filename, TMemoryStream *stream);
+//---------------------------------------------------------------------------
+
+extern int LoadPairs(TStrings *list, Byte *ptr, unsigned int size, bool swap,
+                     int offset, int first, int count);
 //---------------------------------------------------------------------------
 
 class TSystem : public TThread	// ec bytes hex
@@ -192,12 +197,12 @@ public:
   virtual void __fastcall Insert8c(int value);					// 8c
   virtual bool __fastcall Insert90(int value);					// 90
   virtual void __fastcall Set94(bool state);					// 94
-  virtual bool __fastcall Get98(void);							// 98
+  virtual bool __fastcall Get98(int value);						// 98
   virtual bool __fastcall Get9c(int value);						// 9c
   virtual bool __fastcall Geta0(TObject *item, int value);		// a0
-  virtual bool __fastcall Geta4(void);							// a4
+  virtual Byte __fastcall Geta4(void);							// a4
   virtual void __fastcall Seta8(void);							// a8
-  virtual void __fastcall Setac(int value);						// ac
+  virtual void __fastcall Setac(int, int, int);						// ac
   virtual Byte __fastcall CoinCode(Byte value);					// b0
   virtual Byte __fastcall NoteCode(Byte value);					// b4
   virtual bool __fastcall CanTerminate(void);					// b8
@@ -239,6 +244,10 @@ public:
   void UpdateLedDisplays(led *led_ptr);
   int  UpdateLayout(TCanvasPanel *panel);
   void Dispatch(Byte update);
+  void UpdateSEC(SEC *sec);
+  void UpdateStatus(Byte status);
+  void SendExternal(Byte device, Byte ch, Word format);
+  void SendExternal2(Byte device, Byte ch, Word format);
   void SaveReelPositions(void);
   void SetReels(reels *reel_ptr, int nbr, int offset, int unused);
 

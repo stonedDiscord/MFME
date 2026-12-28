@@ -1,5 +1,5 @@
 //---------------------------------------------------------------------------
-#include <classes.hpp>
+#include <vcl.h>
 #pragma hdrstop
 
 #include <stdio.h>
@@ -870,7 +870,7 @@ void __fastcall Sample::Stop(void)
     Length[count] = 0;
   } */
   sprintf(buffer, "stopping sound");
-  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+  DataWindow->AddMessage(buffer, 0xb0);
   if ( playing[0] )
     tune[playing[0]]->Stop();
   if ( playing[1] )
@@ -881,7 +881,7 @@ void __fastcall Sample::PlaySample(int nbr)
 {
   if ( tune[nbr] ) {
   sprintf(buffer, "playing sound %02x", nbr);
-  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+  DataWindow->AddMessage(buffer, 0xb0);
     tune[nbr]->SetCurrentPosition(0);
     tune[nbr]->Play(0, 0, 0);
   }
@@ -914,11 +914,11 @@ DWORD tickcount;
   fprintf(stream,"%08d Play sample %d Chan %d\r\n", tickcount, nbr, Channel);
 #endif
   sprintf(buffer, "Play sound nbr= %02x, chan= %d", nbr, Channel);
-  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+  DataWindow->AddMessage(buffer, 0xb0);
   if ( nbr == 0 ) {
     if ( playing[0] ) {
   sprintf(buffer, "stopping sound 0");
-  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+  DataWindow->AddMessage(buffer, 0xb0);
       tune[playing[0]]->Stop();
       playing[0] = 0;
       }
@@ -926,7 +926,7 @@ DWORD tickcount;
       Fruit->samplefinished(0);
     if ( playing[1] ) {
   sprintf(buffer, "stopping sound 1");
-  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+  DataWindow->AddMessage(buffer, 0xb0);
       tune[playing[1]]->Stop();
       playing[1] = 0 ;
       }
@@ -935,7 +935,7 @@ DWORD tickcount;
   } else {
     if ( playing[Channel] ) {
   sprintf(buffer, "stopping sound bychan %d", Channel);
-  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+  DataWindow->AddMessage(buffer, 0xb0);
       tune[playing[Channel]]->Stop();
       playing[Channel] = 0 ;
     }
@@ -971,7 +971,7 @@ DWORD tickcount;
       tune[nbr]->Play(0, 0, 0);
       playing[Channel] = nbr;
   sprintf(buffer, "playing chan %d", Channel);
-  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+  DataWindow->AddMessage(buffer, 0xb0);
     }
 }
 //---------------------------------------------------------------------------
@@ -1239,7 +1239,7 @@ void __fastcall Sample::PlayMPU5sample(int address, int channel)
         hr = IDirectSound_DuplicateSoundBuffer( lpds, tune[i], &buf_tune[channel]);
         if (hr != DS_OK) {
           sprintf(buffer, "Failed to duplicate buffer %ld", hr);
-          DataWindow->AddMessage((AnsiString)buffer, 0xa0);
+          DataWindow->AddMessage(buffer, 0xa0);
         }
         buf_tune[channel]->Play(0, 0, 0);
         playing[channel] = i;
@@ -1480,7 +1480,7 @@ void __fastcall Sample::ymz280b_writereg(int regnum)
 {
   ymz_curr_reg = regnum;
 //          sprintf(buffer, "Reg %x", regnum);
-//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//          DataWindow->AddMessage(buffer, 0xb0);
 }
 
 void __fastcall Sample::ymz_start(int channum)
@@ -1496,7 +1496,7 @@ void __fastcall Sample::ymz_start(int channum)
       hr = IDirectSound_DuplicateSoundBuffer( lpds, tune[loop], &buf_tune[channum]);
       if (hr != DS_OK) {
         sprintf(buffer, "Failed to duplicate buffer %ld", hr);
-        DataWindow->AddMessage((AnsiString)buffer, 0xa0);
+        DataWindow->AddMessage(buffer, 0xa0);
       }
       //buf_tune[channum] = tune[loop];
       if ( Stereo )
@@ -1506,7 +1506,7 @@ void __fastcall Sample::ymz_start(int channum)
       hr = buf_tune[channum]->SetVolume((255 - ymzvoices[channum].vol) * -2);
       if (hr != DS_OK) {
         sprintf(buffer, "Failed to set pan %ld", hr);
-        DataWindow->AddMessage((AnsiString)buffer, 0xa0);
+        DataWindow->AddMessage(buffer, 0xa0);
       }
       buf_tune[channum]->Stop();
       buf_tune[channum]->SetCurrentPosition(0);
@@ -1515,7 +1515,7 @@ void __fastcall Sample::ymz_start(int channum)
       else
         buf_tune[channum]->Play(0, 0, 0);
 //      sprintf(buffer, "start tune %d chan %d pan %d", loop, channum, ymzvoices[channum].pan);
-//      DataWindow->AddMessage((AnsiString)buffer, 0xa0);
+//      DataWindow->AddMessage(buffer, 0xa0);
       break;
     }
   }
@@ -1524,7 +1524,7 @@ void __fastcall Sample::ymz_start(int channum)
 void __fastcall Sample::ymz_stop(int channum)
 {
 //  sprintf(buffer, "stopping chan %d", channum);
-//  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//  DataWindow->AddMessage(buffer, 0xb0);
   ymzvoices[channum].playing = 0;
   if (buf_tune[channum] != NULL)
     buf_tune[channum]->Stop();
@@ -1536,7 +1536,7 @@ void __fastcall Sample::ymz280b_writedata(unsigned char data)
   int i;
 
 //  sprintf(buffer, "Data %x", data);
-//  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//  DataWindow->AddMessage(buffer, 0xb0);
 	/* lower registers follow a pattern */
   if (ymz_curr_reg < 0x80) {
     thisvoice = &ymzvoices[(ymz_curr_reg >> 2) & 7];
@@ -1553,7 +1553,7 @@ void __fastcall Sample::ymz280b_writedata(unsigned char data)
             thisvoice->playing = 1;
             ymz_start((ymz_curr_reg >> 2) & 7);
 //                    sprintf(buffer, "Kicked off sample %d", (ymz_curr_reg >> 2)&7);
-//                    DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//                    DataWindow->AddMessage(buffer, 0xb0);
 					//thisvoice->position = thisvoice->start;
 					//thisvoice->signal = thisvoice->loop_signal = 0;
 					//thisvoice->step = thisvoice->loop_step = 0x7f;
@@ -1563,7 +1563,7 @@ void __fastcall Sample::ymz280b_writedata(unsigned char data)
             thisvoice->playing = 0;
             ymz_stop((ymz_curr_reg >> 2) & 7);
 //                    sprintf(buffer, "Terminated sample %d", (ymz_curr_reg >> 2)&7);
-//                    DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//                    DataWindow->AddMessage(buffer, 0xb0);
 //					chip->status_register &= ~(1 << ((chip->current_register >> 2) & 7));
           }
           thisvoice->keyon = (data & 0x80) >> 7;
@@ -1573,7 +1573,7 @@ void __fastcall Sample::ymz280b_writedata(unsigned char data)
           if (buf_tune[(ymz_curr_reg >> 2) & 7] != NULL)
             buf_tune[(ymz_curr_reg >> 2) & 7]->SetVolume((255 - thisvoice->vol) * -2);
 //                sprintf(buffer, "sample level %d", data);
-//                DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//                DataWindow->AddMessage(buffer, 0xb0);
           break;
         case 0x03:		/* pan */
           thisvoice->pan = data & 0x0f;
@@ -1623,22 +1623,22 @@ void __fastcall Sample::ymz280b_writedata(unsigned char data)
       case 0x84:		/* rom address high */
         ymz_addr = (ymz_addr & 0x00ffff) | (data << 16);
 //        sprintf(buffer, "Reg 0x84 data %x", data);
-//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//        DataWindow->AddMessage(buffer, 0xb0);
         break;
       case 0x85:		/* rom address middle */
         ymz_addr = (ymz_addr & 0xff00ff) | (data << 8);
 //        sprintf(buffer, "Reg 0x85 data %x", data);
-//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//        DataWindow->AddMessage(buffer, 0xb0);
         break;
       case 0x86:		/* rom address low */
         ymz_addr = (ymz_addr & 0xffff00) | data;
 //        sprintf(buffer, "Reg 0x86 data %x", data);
-//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//        DataWindow->AddMessage(buffer, 0xb0);
         break;
       case 0xff:		/* IRQ enable, test, etc */
         if (ymz_keyon_enable && !(data & 0x80)) {
 //                    sprintf(buffer, "Stopped all samples");
-//                    DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//                    DataWindow->AddMessage(buffer, 0xb0);
           for (i = 0; i < 8; i++) {
             ymzvoices[i].playing = 0;
             ymz_stop(i);
@@ -1646,7 +1646,7 @@ void __fastcall Sample::ymz280b_writedata(unsigned char data)
         }
         if (!ymz_keyon_enable && (data & 0x80)) {
 //                    sprintf(buffer, "Kicked off all samples");
-//                    DataWindow->AddMessage((AnsiString)buffer, 0xa0);
+//                    DataWindow->AddMessage(buffer, 0xa0);
           for (i = 0; i < 8; i++) {
           if (ymzvoices[i].keyon && ymzvoices[i].looping) {
             ymzvoices[i].playing = 1;
@@ -1674,7 +1674,7 @@ int __fastcall Sample::ymz280b_readstatus(void)
           ymz_status |= (1 << loop);
           ymzvoices[loop].playing = 0;
 //          sprintf(buffer, "tune stopped chan %d", loop);
-//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//          DataWindow->AddMessage(buffer, 0xb0);
          }
      }
   }
@@ -1689,7 +1689,7 @@ int __fastcall Sample::ymz280b_readdata(void)
   unsigned char dat = 0;
 
 //          sprintf(buffer, "Sound read @ %x", ymz_addr);
-//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
+//          DataWindow->AddMessage(buffer, 0xb0);
   if ( sound ) {
     sound->Position = ymz_addr;
     sound->Read(&dat, 1);
@@ -1805,4 +1805,58 @@ void TEffects::SetSampleVolume(int)
   // V20TODO
 }
 // 5fac18
+//---------------------------------------------------------------------------
+
+Byte TEffects::StatusMPU5(void)
+{
+  // V20TODO
+  return 0;
+}
+// 5fb238
+//---------------------------------------------------------------------------
+
+void TEffects::LoadMPU5(const Byte *, int)
+{
+  // V20TODO finds the samples by their header SAMP
+}
+// 5fae88
+//---------------------------------------------------------------------------
+
+void TEffects::PlayMPU5(int, int, Byte, Byte, Word)
+{
+  // V20TODO
+}
+// 5fb0b8
+//---------------------------------------------------------------------------
+
+void TEffects::ResumeMPU5(int channel)
+{
+  char text[40];
+
+  sprintf(text, "Resume channel %d", channel);
+  DataWindow->AddMessage(text, 0xb0);
+}
+// 5fb184
+//---------------------------------------------------------------------------
+
+void TEffects::SetVolumeMPU5(int, Byte, Byte)
+{
+  // V20TODO
+}
+// 5fb1ac
+//---------------------------------------------------------------------------
+
+void TEffects::StopMPU5(int)
+{
+  // V20TODO
+}
+// 5fb1f4
+//---------------------------------------------------------------------------
+
+void TEffects::StopAllMPU5(void)
+{
+  for ( int i = 0; i < 3; i++ )
+    StopMPU5(i);
+}
+// 5fb220
 //---------------------------------------------------------------------------

@@ -11,8 +11,15 @@
 
 #include <string.h>
 
+#ifdef __BORLANDC__
+// the same types as in the VCL, a second definition would be ambiguous
+#include <System.hpp>
+using System::Byte;
+using System::Word;
+#else
 typedef unsigned char	Byte;
 typedef unsigned short  Word;
+#endif
 typedef char            int8;
 typedef unsigned char   uint8;
 typedef short           int16;

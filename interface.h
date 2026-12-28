@@ -14,6 +14,8 @@
 #include <Vcl.Buttons.hpp>
 #include <System.Net.HttpClientComponent.hpp>
 
+#include "Seven.hpp"
+#include "zLed.hpp"
 #include "Lamps.h"
 #include "Lamp2.h"
 #include "CanvasPanel.h"
@@ -812,6 +814,7 @@ __published:	// IDE-managed Components
     void __fastcall LEDMuxRGBLED1Click(TObject *Sender);
     void __fastcall ClearPublished1Click(TObject *Sender);
     // V20TODO the rest of 31076 bytes of private/public data at 0xc04
+public:
     LampLink *ReelLinks[10];			// c70
     LampLink *LampLinks[0x270];			// c98
     LampLink *LedLinks[0x200];			// 1658

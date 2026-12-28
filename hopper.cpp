@@ -169,3 +169,13 @@ Byte hopper::optoread(Byte x, Byte invert)
 }
 // 4d5770
 //---------------------------------------------------------------------------
+Byte hopper::optoread2(Byte x, Byte invert)
+{
+  Byte ret = opto2 & x;
+
+  if ( invert )
+    ret ^= x;
+  return ret;
+}
+// 4d577c
+//---------------------------------------------------------------------------

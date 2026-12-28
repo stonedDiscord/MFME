@@ -45,6 +45,7 @@ public:
     void    optodrive(Byte x);
     Byte    optoread(Byte x);
     Byte    optoread(Byte x, Byte invert);
+    Byte    optoread2(Byte x, Byte invert);
 
 // Public constructor and destructor
 

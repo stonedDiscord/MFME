@@ -10,6 +10,8 @@
 #include <vcl.h>
 #pragma hdrstop
 
+#include <stdio.h>
+
 #include "reels.h"
 #include "systembase.h"
 #include "shared.h"

@@ -18,6 +18,7 @@ __published:	// IDE-managed Components
     TLabel *Label1;
     TImage32 *Bar1;
     void __fastcall FormDestroy(TObject *Sender);
+public:
     int Max;				// 3e0
     int Position;			// 3e4
     // V20TODO 4 bytes at 0x3e8

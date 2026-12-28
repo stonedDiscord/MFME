@@ -30,6 +30,7 @@ __published:	// IDE-managed Components
     void __fastcall ClearButtonClick(TObject *Sender);
     void __fastcall BoxClick(TObject *Sender);
     void __fastcall FormShow(TObject *Sender);
+public:
     unsigned int Filter;		// 40c	one bit for each check box
     // V20TODO 8 bytes of private/public data at 0x410
 public:		// v10 members with no published v20.1 counterpart

@@ -87,8 +87,9 @@ extern int SECFitted;
 extern int Stereo;
 extern int cointimer;
 extern int coinTag;
-extern char SEC_Strings[31][8];
-extern int SEC_Counters[31];
+#define SEC_COUNTERS 31
+extern char SEC_Strings[31][8];		// b93418
+extern int SEC_Counters[31];		// b93510
 extern char GameName[101];
 extern char GameVersion[8];
 extern bool MonitorActive;
@@ -115,8 +116,24 @@ extern int MPU4Alpha;		// b93c60	1 = data and enable lines swapped
 extern int MODType;		// b93c8c
 extern int VolumeControl;		// b93cc4
 extern int AutoLampTest;		// b93188
+extern int SEC_ShowText;		// b9358c	counter + 1 whose text is shown
+extern int SEC_ShowCounter;		// b93590	counter + 1 whose value is shown
+extern int PICType;		// b93184	0 = only sends the keys
+extern char PICCode[5];		// b93190
 extern int TrackballStep;		// b933e0	mouse movement for one step
 extern int TrackballFast;		// b933e4
+extern const Word crc_table[256];	// a49e76	CRC-16
+struct reel5_jumpers {
+  int mask, value, mask2, value2;
+};
+extern reel5_jumpers Reel5Jumpers[2];	// b93ad8, b93aec
+extern int Reel5Version;		// b93ae8	one bit for each board
+extern int Mux5Type;		// b93180	1 = extended board with more lamps
+extern int Mux5Absent;		// b93ce0	number of a board that is not fitted, 0 = none
+extern int ExtendedRAM;		// b93d1c	MPU 5 with 128K
+extern int AuxFitted;		// b93ad4	MPU 5 with something on the AUX inputs
+extern int DatapakPort;		// b930f4	1 = on the DUART, 2 = on the processor's port
+extern int ExternalSerial;		// b93148	port B: 0 = devices, 1 and 2 = outside
 extern int CursorX;		// b93afc
 extern int CursorY;		// b93b00
 extern bool CursorUp;		// b93b89	keys that move the trackball

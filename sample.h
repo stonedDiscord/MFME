@@ -125,6 +125,13 @@ public:
     void StopSample(Byte channel);
     bool SamplePlaying(int channel);
     void SetSampleVolume(int volume);
+    Byte StatusMPU5(void);
+    void LoadMPU5(const Byte *ptr, int size);
+    void PlayMPU5(int address, int channel, Byte left, Byte right, Word frequency);
+    void ResumeMPU5(int channel);
+    void SetVolumeMPU5(int channel, Byte left, Byte right);
+    void StopMPU5(int channel);
+    void StopAllMPU5(void);
     void PlayStream(int channel, short *ptr, int *read_index, unsigned int count);
 };
 extern TEffects *Effects;		// a86b58

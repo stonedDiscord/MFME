@@ -13,6 +13,7 @@
 #include <string.h>
 #include <io.h>
 #include "systembase.h"
+#include "sec.h"
 #include "interface.h"
 #include "debug.h"
 #include "diag.h"
@@ -265,6 +266,44 @@ int TSystem::LoadROMs(TStrings *list, Byte *ptr, bool at_top, unsigned int size,
   return total;
 }
 // 6253d8
+//---------------------------------------------------------------------------
+
+// Load ROMs in pairs of even and odd bytes, size is the length of each one or 0
+// to use that of the file. A single ROM is not split. Returns the bytes read.
+
+int LoadPairs(TStrings *list, Byte *ptr, unsigned int size, bool swap,
+              int offset, int first, int count)
+{
+  TMemoryStream *stream = new TMemoryStream;
+  Byte  data;
+  Byte *dest;
+  int   i, j, length = 0;
+  int   total = 0;
+
+  if ( !count )
+    count = list->Count;
+  for ( i = 0; i < count; i++ ) {
+    LoadFile(list->Strings[first + i], stream);
+    if ( stream->Size ) {
+      length = stream->Size;
+      if ( size == 0 )
+        size = length;
+      if ( list->Count < 2 )
+        stream->Read(ptr + offset, length);
+      else {
+        dest = ptr + size * 2 * ( i / 2 ) + offset + ( ( i ^ (int)swap ) & 1 );
+        for ( j = 0; j < length; j++, dest += 2 ) {
+          stream->Read(&data, 1);
+          *dest = data;
+        }
+      }
+    }
+    total += length;
+  }
+  delete stream;
+  return total;
+}
+// 6256ac
 //---------------------------------------------------------------------------
 
 // Load the RAM saved the last time the game was played
@@ -533,6 +572,43 @@ void TSystem::UpdateReels(reels *reel_ptr)
 //---------------------------------------------------------------------------
 
 // Draw everything that has changed. Returns the number of components drawn.
+
+// Count the pulses of a SEC meter
+
+void TSystem::UpdateSEC(SEC *sec)
+{
+  // V20TODO SECForm->Update(sec->meter), 61018c
+  CountIn(TotalInSECMult[sec->meter & 0x1f] * sec->value);
+  CountOut(TotalOutSECMult[sec->meter & 0x1f] * sec->value);
+  sec->updated = false;
+}
+// 626bf8
+//---------------------------------------------------------------------------
+
+void TSystem::UpdateStatus(Byte status)
+{
+  MainForm->UpdateStatus(status);
+}
+// 625efc
+//---------------------------------------------------------------------------
+
+// Pass a character of a serial port on to a program or a device outside
+
+void TSystem::SendExternal(Byte, Byte, Word)
+{
+  sample_updates++;
+  // V20TODO MainForm function at 50ed54
+}
+// 627d60
+//---------------------------------------------------------------------------
+
+void TSystem::SendExternal2(Byte, Byte, Word)
+{
+  sample_updates++;
+  // V20TODO MainForm function at 50ee4c
+}
+// 627d84
+//---------------------------------------------------------------------------
 
 int TSystem::UpdateLayout(TCanvasPanel *panel)
 {
@@ -1084,7 +1160,7 @@ void __fastcall TSystem::Set94(bool state)
 // 62791c
 //---------------------------------------------------------------------------
 
-bool __fastcall TSystem::Get98(void)
+bool __fastcall TSystem::Get98(int)
 {
   return false;
 }
@@ -1105,9 +1181,9 @@ bool __fastcall TSystem::Geta0(TObject *, int)
 // 62792c
 //---------------------------------------------------------------------------
 
-bool __fastcall TSystem::Geta4(void)
+Byte __fastcall TSystem::Geta4(void)
 {
-  return false;
+  return 0;
 }
 // 627924
 //---------------------------------------------------------------------------
@@ -1118,7 +1194,7 @@ void __fastcall TSystem::Seta8(void)
 // 627a80
 //---------------------------------------------------------------------------
 
-void __fastcall TSystem::Setac(int)
+void __fastcall TSystem::Setac(int, int, int)
 {
 }
 // 627a84
@@ -1215,9 +1291,14 @@ void DriveMeterHopper(int nbr, bool state)
 // 627bc8
 //---------------------------------------------------------------------------
 
-void DriveSECHopper(int, bool)
+// Hoppers on the SEC counter always count coins, the entry number is not checked
+
+void DriveSECHopper(int nbr, bool state)
 {
-  // V20TODO
+  hopper_drive *ptr = &SECHoppers[nbr];
+
+  if ( ptr->drive && state )
+    AddCoins(ptr, true);
 }
 // 627c08
 //---------------------------------------------------------------------------
