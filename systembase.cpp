@@ -617,6 +617,19 @@ void TSystem::UpdateLedMatrixs(Byte type, const Byte *data, const Byte *brightne
 // 626664
 //---------------------------------------------------------------------------
 
+// Shows the picture of the Maygay M1 video board
+
+void TSystem::UpdateVideos(const Word *reg, Word *ram, bool blink)
+{
+  LampLink *link;
+
+  for ( link = MainForm->VideoLinks; link; link = link->next )
+    link->lamp->SetVideo(reg, ram, blink);
+  draws++;
+}
+// 625f90
+//---------------------------------------------------------------------------
+
 void __fastcall TSystem::UpdateDebug(void)
 {
   MainForm->DebugForm1->Debug_Display();

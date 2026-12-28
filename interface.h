@@ -115,6 +115,8 @@ struct TLayoutItem : public TGraphicControl
     virtual void SetDots(const dot_text *text, int first, int last) {}	// 74	displays with dots
     virtual void SetFrame(const Byte *data, int size) {}			// 84	dot matrix displays
     virtual void SetLevels(const Byte *data, const Byte *brightness) {}	// 88	LED matrix displays
+    // Not virtual in v20.1. V20TODO the component that uses vsdd_display
+    virtual void SetVideo(const Word *reg, Word *ram, bool blink) {}	// 4b041c	Maygay M1 video
     // Part of TSystem::SetReels in v20.1: copies steps, stops, opto type, ...
     virtual void GetReel(reel_t *ptr, int offset) {}
 };
@@ -825,6 +827,7 @@ public:
     LampLink *DigitLinks[0x40];			// 1e58
     LampLink *AlphaLinks;				// 1f58
     LampLink *LedDisplay;				// 1f5c
+    LampLink *VideoLinks;				// 1f6c	Maygay M1 video
     TDebugForm *DebugForm1;				// 2604
     TDebugForm *DebugForm2;				// 2608
     void SetInput(int nbr, bool on, int unused, bool insert);	// 4e8330

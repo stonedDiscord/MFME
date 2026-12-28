@@ -36,6 +36,8 @@ enum Arch_Types {				// numbers not listed are not known yet
   BARCREST_MPU5 = 0x12,
   ELECTROCOIN = 0x21,
   ELECTROCOIN_SOUND = 0x22,
+  MAYGAY_VIDEO = 0x29,
+  MAYGAY_VIDEO_REELS = 0x2a,
   MAYGAY_MATRIX = 0x2d
 };
 
@@ -255,6 +257,7 @@ public:
   void UpdateDotAlphas(BFMDotAlpha *alpha_ptr, int nbr);
   void UpdateMatrixs(Byte type, const Byte *data, int size);
   void UpdateLedMatrixs(Byte type, const Byte *data, const Byte *brightness);
+  void UpdateVideos(const Word *reg, Word *ram, bool blink);
   void UpdateReels(reels *reel_ptr);
   void UpdateLamps(lamps *lamp_ptr);
   void UpdateMeters(meters *meter_ptr);
