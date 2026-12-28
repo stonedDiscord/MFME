@@ -12,15 +12,28 @@ enum sys80type {
   S80_SEG,
   S80_BCD,
   S80_SEG_DIGIT,
-  S80_BCD_DIGIT
+  S80_BCD_DIGIT,
+  S80_SOUND,
+  S80_HOPPER,
+  S80_EXT_CLOCK,				// the extender is not used
+  S80_EXT_DATA,
+  S80_EXT_ADDRESS,
+  S80_EXT_RESET,
+  S80_REEL,
+  S80_DISP_CLOCK,
+  S80_DISP_DATA,
+  S80_DISP_STROBE,
+  S80_DEBUG,
+  S80_TRIAC_LAMP,
+  S80_PAGE
 };
 
-struct sys80_io {
-  enum sys80type type;
+struct sys80_io {				// 2 bytes, saved with the layout
+  char type;					// sys80type
   Byte value;
 };
 
-extern struct sys80_io sys80io[512];
+extern struct sys80_io sys80io[512];		// b936cb
 extern Byte matrix[20];
 extern Byte Character[72];
 extern bool HasSampledSound;
@@ -145,6 +158,7 @@ extern int Mux5Absent;		// b93ce0	number of a board that is not fitted, 0 = none
 extern int ExtendedRAM;		// b93d1c	MPU 5 with 128K
 extern int AuxFitted;		// b93ad4	MPU 5 with something on the AUX inputs
 extern int M1ADongle;		// b93d24	the machine has a security device
+extern int HopperOptoLine;		// b93118	input of the hopper opto, ff = none
 extern int MatrixBusyLine;		// b93138	input used by the dot matrix board, ff = default
 extern int M1SampleType;		// b930e4	1 = the samples are selected by a single write
 extern int DatapakPort;		// b930f4	1 = on the DUART, 2 = on the processor's port

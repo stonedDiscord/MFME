@@ -28,6 +28,7 @@ enum Arch_Types {				// numbers not listed are not known yet
   JPM_MPS2 = 5,
   BFM_SCORPION2 = 7,
   BFM_DOTMATRIX = 8,
+  JPM_SYS80 = 9,
   BFM_SCORPION4 = 0x10,
   ACE_SYSTEM1 = 6,
   ACE_SPACE = 0x0e,

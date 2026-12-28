@@ -150,6 +150,7 @@ int AceExtender;
 int Sys1ReelType;
 int SpaceDongleType;
 int M1SampleType;
+int HopperOptoLine = 0xff;
 int MatrixBusyLine = 0xff;
 int ExternalSerial;
 int RNGType;
