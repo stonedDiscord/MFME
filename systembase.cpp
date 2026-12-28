@@ -1076,6 +1076,7 @@ void TSystem::Decode(Byte *ptr, const Word *address_lines, unsigned int start, c
       if ( i & (1 << bit) )
         data[i] |= data_lines[bit];
   }
+  memcpy(copy, ptr, start);		// v20.1 leaves what was on the stack there
   for ( i = start; i < 0x10000; i++ ) {
     address = 0;
     for ( bit = 0; bit < 16; bit++ )
