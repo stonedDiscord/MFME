@@ -142,6 +142,7 @@ extern int ExtendedRAM;		// b93d1c	MPU 5 with 128K
 extern int AuxFitted;		// b93ad4	MPU 5 with something on the AUX inputs
 extern int M1ADongle;		// b93d24	the machine has a security device
 extern int MatrixBusyLine;		// b93138	input used by the dot matrix board, ff = default
+extern int M1SampleType;		// b930e4	1 = the samples are selected by a single write
 extern int DatapakPort;		// b930f4	1 = on the DUART, 2 = on the processor's port
 extern int ExternalSerial;		// b93148	port B: 0 = devices, 1 and 2 = outside
 extern int RNGType;		// b9318c	random number generator of the Scorpion 4, 0 = none

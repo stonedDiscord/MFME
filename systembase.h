@@ -24,11 +24,13 @@ enum Arch_Types {				// numbers not listed are not known yet
   BARCREST_MPU3 = 1,
   BARCREST_MPU4 = 2,
   JPM_IMPACT = 3,
+  MAYGAY_M1A = 4,
   JPM_MPS2 = 5,
   BFM_SCORPION2 = 7,
   BFM_DOTMATRIX = 8,
   BFM_SCORPION4 = 0x10,
-  BARCREST_MPU5 = 0x12
+  BARCREST_MPU5 = 0x12,
+  MAYGAY_MATRIX = 0x2d
 };
 
 // Sent to the main window, which calls TSystem::Dispatch

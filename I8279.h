@@ -1,47 +1,35 @@
 //---------------------------------------------------------------------------
 #ifndef I8279H
 #define I8279H
-//---------------------------------------------------------------------------
 
-#undef int8
-#undef int16
-#undef int32
-#undef uint
-#undef uint8
-#undef uint16
-#undef uint
+#include "typedefs.h"
 
-#define int8   signed char			/* ASG: changed from char to signed char */
-#define uint8  unsigned char
-#define int16  short
-#define uint16 unsigned short
-#define int32  long
-#define uint   unsigned int
+// Intel 8279 keyboard and display interface. The display RAM drives lamps.
+// Offsets and addresses in comments refer to MFME v20.1.
 
-#define _8CH_LEFT_ENTRY
+typedef Byte __fastcall (__closure *TKeysEvent)(Byte column);
 
-class I8279 {
+class I8279 {					// 30 bytes hex
 public:
-  uint8 scan;
-  uint8 display_ram[16];
-  uint8 sensor_ram[8];
-  bool lamps_changed;
-  uint8 changed;
-  void write(uint8 offset, uint8 value);
-  void tick(int cycles);
-  uint8 read(uint8 offset, bool keys);
+  Byte  sense_auto_inc;			// 00
+  Byte  display_auto_inc;		// 01
+  Byte  unk02[2];
+  Byte  mode;					// 04
+  Byte  clock;					// 05
+  Byte  sense_address;			// 06
+  Byte  display_address;		// 07
+  bool  read_sensor;			// 08
+  Byte  scan;					// 09
+  Byte  display_ram[16];		// 0a
+  Byte  sensor_ram[8];			// 1a
+  bool  lamps_changed;			// 22
+  Byte  changed;				// 23	column that has changed
+  Byte  column;					// 24	written last, 10 = all have been cleared
+  TKeysEvent OnKeys;			// 28
+
+  I8279();
+  void write(Byte offset, Byte value);
+  Byte read(Byte offset, bool keys);
   void reset(void);
-private:
-  uint8 sense_auto_inc;
-  uint8 display_auto_inc;
-  uint8 display_size;
-  bool leftentry;
-  uint8 mode;
-  uint8 clock;
-  uint8 sense_address;
-  uint8 display_address;
-  bool read_sensor;
-  bool write_display;
 };
 #endif
-
