@@ -1,51 +1,33 @@
-//
-//
+//---------------------------------------------------------------------------
 //	reel5.h
 //
 //	(C) C.J.Wren 2002
 //
+//	MPU5 board for five reels and their lamps
+//	Offsets and addresses in comments refer to MFME v20.1.
+//---------------------------------------------------------------------------
+#ifndef reel5H
+#define reel5H
 
-#ifndef __reel5__
-#define __reel5__
-
-class reel5 {
-// Internal registers
+#include "barbus.h"
+//---------------------------------------------------------------------------
+class Reel5 : public Barbusreel		// 130 bytes hex
+{
 public:
+  int level[8][4];				// 70	lamp brightness for each state
+  int period[8];				// f0
+  int on_time[3];				// 110
+  int unk11c[5];
 
-  struct reel {
-    int delay;
-    int pos;
-    Byte buffer[50];
-    uint16 position;
-    uint8 last_command;
-    uint8 ramp;
-    uint8 old_ramp;
-    bool set_delay;
-    bool opto;
-    bool changed;
-    uint8 opto_seen;
-    uint8 lamp;
-  } reels[5];
-  uint8 last_opto;
-  uint8 opto;
-  uint8 lamp_changed;
-  int __fastcall Message(uint8 *ptr, int length);
-  reel5::reset(void);
+  Reel5(Byte Aunit, TSystem *Asystem, lamps *Alamp);
+
+  virtual void Message(Byte command, Byte *data, int nbr, int size);
+  virtual void Reset(void);
+  virtual void HardReset(void);
 
 protected:
-    uint16 total;
-    void cksum(uint8 *buff, int length);
-    void roll(uint8 value);
-
-// Read and write functions
-public:
-  void __fastcall Update(void);
-
-// Public constructor and destructor
-
-				 reel5();
-				~reel5();
-
+  void set_level(Byte nbr);
+  void set_lamps(Byte *data);
 };
-
-#endif // __reel5_h__
+//---------------------------------------------------------------------------
+#endif

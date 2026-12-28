@@ -1,403 +1,391 @@
-//
-//
+//---------------------------------------------------------------------------
 //	reel5.cpp
 //
 //	(C) C.J.Wren 2002
 //
+//	Addresses in comments refer to MFME v20.1.
+//---------------------------------------------------------------------------
+#include <vcl.h>
+#pragma hdrstop
 
-//#include <stdio.h>
-#include "typedefs.h"
+#include <stdio.h>
+#include <string.h>
 #include "reel5.h"
-//#include "diag.h"
+#include "lamp.h"
+#include "systembase.h"
+#include "diag.h"
+#include "shared.h"
 
-static const int ramps[8] = {
-//  9, 1, 3, 2, 6, 4, 12, 8
-    9, 8, 12, 4, 6, 2, 3, 1
-};
+//---------------------------------------------------------------------------
+#pragma package(smart_init)
 
-reel5::reel5()
+#define REEL_LAMPS	0x1e0		// first lamp, 24 for each board
+//---------------------------------------------------------------------------
+
+Reel5::Reel5(Byte Aunit, TSystem *Asystem, lamps *Alamp)
 {
-  reset();
+  unit = Aunit;
+  system = Asystem;
+  lamp = Alamp;
+  address = 1;
+  count = 5;
+  for ( int i = 0; i < count; i++ )
+    reel[i] = new barbus_reel;
+  Reset();
 }
+// 5ec66c
+//---------------------------------------------------------------------------
 
-reel5::~reel5()
+void Reel5::Reset(void)
 {
-}
+  int i;
 
-reel5::reset(void)
-{
-int i;
-
-  opto = last_opto = 0;
-  lamp_changed = false;
-  for ( i = 0; i < 5; i++ ) {
-    reels[i].pos = 255;
-    reels[i].position = 0;
-    reels[i].delay = 0;
-    reels[i].ramp = 0;
-    reels[i].old_ramp= 0;
-    reels[i].changed = false;
-    reels[i].opto_seen = 0;
-    reels[i].lamp = 0;
+  Barbusreel::Reset();
+  for ( i = 0; i < 3; i++ )
+    on_time[i] = 0x1f;
+  for ( i = 0; i < 8; i++ ) {
+    period[i] = 0xfa;
+    level[i][0] = 0;
+    level[i][1] = 0;
+    level[i][2] = 0;
+    level[i][3] = 0xff;
   }
 }
+// 5ec744
+//---------------------------------------------------------------------------
 
-void __fastcall reel5::Update(void)
+void Reel5::HardReset(void)
 {
-struct reel *ptr = reels;
-int i;
-unsigned char ch;
-uint8 diff;
-bool finished;
-int repeat;
+  Reset();
+  int base = unit * 24 + REEL_LAMPS;
+  for ( int i = base; i < base + 24; i += 8 )
+    lamp->clear(i, 8);
+  system->do_lamp();
+}
+// 5ec79c
+//---------------------------------------------------------------------------
 
-  for ( i = 0; i < 5; i++, ptr++ ) {
-    ptr->changed = false;
-    if ( ptr->opto && (ptr->position & 7 ) == 0 ) {
-      ptr->position = 0;
-      ptr->opto_seen = 0;
-    }
-    last_opto |= ~opto;
+void Reel5::Message(Byte command, Byte *data, int nbr, int size)
+{
+  barbus_reel *ptr;
+  int  i, j, pos, start, amount, steps, value;
+  int  total;
+  Byte ch;
+  Byte *entry;
 
-    if ( ptr->pos != 255 ) {
-      ptr->delay--;
-      if ( ptr->delay < 0 ) {
-        finished = false;
-        do {
-          ch = ptr->buffer[ptr->pos++];
-          if ( ch & 0x80 ) { // Command !
-            switch ( ch & 0x7 ) {
-              case 6: // Repeat
-                repeat = ptr->buffer[ptr->pos+1] + 256 * ptr->buffer[ptr->pos];
-                if ( repeat ) {
-                  repeat--;
-                  ptr->buffer[ptr->pos] = repeat >> 8;
-                  ptr->buffer[ptr->pos+1] = repeat & 0xff;
-                  ch = ( ch >> 3 ) & 0xf;
-                  ptr->pos--;
-                  ptr->pos -= ch;
-                } else
-                  ptr->pos += 2;
-                break;
-              case 5: // Set Ramp
-                ptr->last_command = ch;
-                ch = ptr->buffer[ptr->pos++];
-                ptr->ramp = ramps[ch & 7];
-                break;
-              case 7: // Finished
-                ptr->pos = 0xff;
-                ptr->last_command = ch;
-                finished = true;
-                break;
-              default: // step -2, -1, 0, 1, 2
-                ptr->set_delay = true;
-                ptr->last_command = ch;
-                diff = ( ptr->last_command & 7 ) - 2;
-                ptr->position += diff;
-                if ( diff > 0x80 )   // ie -ve step
-                  ptr->opto_seen--;
-                if ( ptr->position > 0xff )
-                  ptr->opto_seen++;
-                ptr->position &= 0xff;
-                ptr->ramp = ramps[ptr->position & 7];
-                if ( ptr->ramp != ptr->old_ramp ) {
-                  ptr->changed = true;
-                  ptr->old_ramp = ptr->ramp;
-                }
-                break;
-            }
-          } else {
-            if ( !ptr->set_delay ) {
-                diff = ( ptr->last_command & 7 ) - 2;
-                ptr->position += diff;
-                if ( diff > 0x80 )   // ie -ve step
-                  ptr->opto_seen--;
-                if ( ptr->position > 0xff )
-                  ptr->opto_seen++;
-                ptr->position &= 0xff;
-                ptr->ramp = ramps[ptr->position & 7];
-                if ( ptr->ramp != ptr->old_ramp ) {
-                  ptr->changed = true;
-                  ptr->old_ramp = ptr->ramp;
-                }
-            }
-            ptr->set_delay = false;
-            if ( ch & 0x40 )
-              ptr->delay = ptr->buffer[ptr->pos++] + 256 * ( ch & 0x3f );
-            else
-              ptr->delay = ch;
-            finished = true;
+  length = 0;
+  switch ( command >> 4 ) {
+
+    case 5:			// Add to a running program
+      amount = size - 1;
+      ptr = reel[data[0]];
+      start = ptr->pos;
+      pos = start;
+      while ( pos < REEL_PROGRAM ) {
+        ch = ptr->program[pos];
+        if ( ch & 0x80 ) {
+          if ( ( ch & 7 ) == 7 )
+            break;
+          if ( ( ch & 7 ) == 6 ) {
+            pos -= ( ch >> 3 ) & 0x0f;		// keep the loop
+            if ( pos < start )
+              start = pos;
+            break;
           }
-
-        } while ( !finished );
+          if ( ( ch & 7 ) == 5 )
+            pos++;
+        } else if ( ch & 0x40 )
+          pos++;
+        pos++;
       }
-    }
-  }
-}
-
-void reel5::cksum(uint8 *buff, int length)
-{
-int loop;
-
-  total = 0;
-  buff++;
-  roll(0x9b);
-  roll(0xd9);
-  for ( loop = 0; loop < length - 3; loop++ )
-    roll(*buff++);
-  *buff++ = total & 0xff;
-  roll(total & 0xff);
-  *buff = total & 0xff;
-}
-
-void reel5::roll(uint8 value)
-{
-int count;
-
-    for ( count = 0; count < 8; count++ ) {
-      if ( ( total ^ value) & 0x1 )
-        total = (total >> 1) ^ 0xa001;
-      else
-        total = total >> 1;
-      value = value >> 1;
-    }
-}
-
-int __fastcall reel5::Message(uint8 *ptr, int length)
-{
-int reply;
-int offset;
-struct reel *rptr;
-int steps, repeat, pos;
-int total_steps = 0;
-uint8 ch;
-
-  switch ( ptr[2] & 0xf0 ) {
-    case 0x00:  // Ignored
-      reset();
-      ptr[2] = 0xf1;
-      ptr[3] = 0xf0;
-      reply = 6;
-      cksum(ptr, reply);
+      reply[0] = 1;
+      reply[1] = start;
+      if ( start < amount )
+        amount = start;
+      ptr->pos -= amount;
+      memmove(&ptr->program[start - amount], &ptr->program[start], REEL_PROGRAM - start);
+      memcpy(&ptr->program[REEL_PROGRAM - amount], &data[1], amount);
+      Reply(2);
       break;
-    case 0x10:  // ?
+
+    case 6:
+      sprintf(buffer, "Reel5 %d Strobe %d", nbr, data[0] & 3);
+      DataWindow->AddMessage(buffer, 0x10);
+      strobe = data[0] & 3;
+      reply[0] = 0;
+      Reply(1);
       break;
-    case 0x20: // Invalid
-    case 0x30: // Invalid
-    case 0x40: // Invalid
-      ptr[2] = 0xf1;
-      ptr[3] = 0xf1;
-      reply = 6;
-      cksum(ptr, reply);
+
+    case 7:			// Optos
+      reply[0] = 2;
+      reply[1] = opto >> 3;
+      reply[2] = last_opto >> 3;
+      Reply(3);
       break;
-    case 0x50:
-      break;
-    case 0x60:
-      break;
-    case 0x70: // Opto command
-      ptr[2] = 0x02;
-      ptr[3] = opto >> 3;
-      ptr[4] = last_opto >> 3;
-      reply = 7;
-      cksum(ptr, reply);
-      break;
-    case 0x80: // Adjust repeat count command
-      offset = 3;
-      if ( (ptr[2] & 0xf ) == 0xf )
-        offset = 4;
-      rptr = &reels[ptr[offset++]];
-      pos = rptr->pos;
-//      sprintf( buffer, "%d - %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X",
-//                       pos, rptr->buffer[0], rptr->buffer[1], rptr->buffer[2],
-//                            rptr->buffer[3], rptr->buffer[4], rptr->buffer[5],
-//                            rptr->buffer[6], rptr->buffer[7], rptr->buffer[8],
-//                            rptr->buffer[9]);
-//      DataWindow->Data->Lines->Add(AnsiString(buffer));
+
+    case 8:			// Shorten the repeat count of a running program
+      ptr = reel[data[0]];
+      pos = ptr->pos;
+      total = 0;
       if ( pos != 0xff ) {
-        ch = rptr->buffer[pos];
-        while ( (ch & 0x7) != 0x6 && (ch & 0x7) != 0x7 ) {
-          if ( (ch & 0x80) == 0 ) {
-            if ( ch & 0x40 )
+        ch = ptr->program[pos];
+        while ( pos < REEL_PROGRAM ) {
+          if ( ch & 0x80 ) {
+            if ( ( ch & 7 ) >= 6 )
+              break;
+            if ( ( ch & 7 ) == 5 )
               pos++;
+          } else if ( ch & 0x40 )
             pos++;
-          } else {
-            if ( (ch & 0x7) == 0x5 )
-              pos++;
-            pos++;
-          }
-          ch = rptr->buffer[pos];
+          pos++;
+          ch = ptr->program[pos];
         }
-        if ( (ch & 0x7) != 0x7 ) {
-          pos++; // Step over repeat command
-          steps = ptr[offset+1] + 256 * ptr[offset];
-          steps *= 2;
-          repeat = rptr->buffer[pos+1] + 256 * rptr->buffer[pos];
-          while ( steps < repeat ) {
-            repeat = repeat - steps;
-            total_steps += steps;
-            rptr->buffer[pos+1] = repeat & 0xff;
-            rptr->buffer[pos] = repeat >> 8;
+        if ( pos < REEL_PROGRAM && ( ch & 7 ) != 7 ) {
+          entry = &ptr->program[pos + 1];
+          steps = data[1] * 256 + data[2];
+          value = entry[0] * 256 + entry[1];
+          while ( value > steps * 2 ) {
+            value -= steps;
+            total += steps;
+            entry[1] = value;
+            entry[0] = value >> 8;
           }
-          offset += 2;
-          while ( offset < length ) {
-            repeat = rptr->buffer[pos+1] + 256 * rptr->buffer[pos];
-            steps = ptr[offset+1] + 256 * ptr[offset];
-            if ( steps < repeat ) {
-              repeat -= steps;
-              rptr->buffer[pos+1] = repeat & 0xff;
-              rptr->buffer[pos] = repeat >> 8;
-              total_steps += steps;
+          for ( i = 3; i < size; i += 2 ) {
+            value = entry[0] * 256 + entry[1];
+            steps = data[i] * 256 + data[i + 1];
+            if ( value > steps ) {
+              value -= steps;
+              entry[1] = value;
+              entry[0] = value >> 8;
+              total += steps;
               break;
             }
-            offset += 2;
           }
         }
       }
-//      sprintf( buffer, "%d - %02X %02X %02X %02X %02X %02X %02X %02X %02X %02X",
-//                       pos, rptr->buffer[0], rptr->buffer[1], rptr->buffer[2],
-//                            rptr->buffer[3], rptr->buffer[4], rptr->buffer[5],
-//                            rptr->buffer[6], rptr->buffer[7], rptr->buffer[8],
-//                            rptr->buffer[9]);
-//      DataWindow->Data->Lines->Add(AnsiString(buffer));
-      ptr[2] = 2;
-      ptr[3] = total_steps >> 8;
-      ptr[4] = total_steps & 0xff;
-      reply = 7;
-      cksum(ptr, reply);
+      reply[0] = 2;
+      reply[1] = total >> 8;
+      reply[2] = total;
+      Reply(3);
       break;
-    case 0x90: // Reel Command
-      offset = 3;
-      if ( (ptr[2] & 0xf ) == 0xf )
-        offset = 4;
-      rptr = &reels[ptr[offset]];
-      memcpy( rptr->buffer, &ptr[offset+1], length - offset - 2);
-      rptr->pos = 0;
-      rptr->set_delay = true;
-      last_opto &= ~(8 << ptr[3]);
-      ptr[2] = 0;
-      reply = 5;
-      cksum(ptr, reply);
-      break;
-    case 0xa0: // Reel position
-      rptr = &reels[ptr[3]];
-      ptr[3] = rptr->pos;
-      ptr[2] = 0x2;
-      offset = 4;
-      if ( rptr->position < 0x7f ) {
-        if ( rptr->opto_seen ) {
-          ptr[4] = rptr->opto_seen;
-          offset++;
-        }
-      } else if ( rptr->opto_seen != 255 ) {
-          ptr[4] = rptr->opto_seen;
-          offset++;
+
+    case 9:			// Start a program, it is stored at the end of the buffer
+      ptr = reel[data[0]];
+      if ( ptr->pos == 0xff ) {
+        amount = size - 1;
+        memcpy(&ptr->program[REEL_PROGRAM - amount], &data[1], amount);
+        ptr->pos = REEL_PROGRAM - amount;
+        ptr->repeat_step = false;
+        last_opto &= ~( 8 << data[0] );
+        reply[0] = 0;
+        Reply(1);
+      } else {
+        reply[0] = 0xf1;
+        reply[1] = 0xf4;
+        Reply(2);
       }
-      ptr[offset] = rptr->position;
-      ptr[2] = offset - 2;
-      reply = offset + 3;
-      cksum(ptr, reply);
       break;
-    case 0xb0:
-      offset = 3;
-      rptr = &reels[0];
-      for ( int i = 2; i >= 0; i-- ) {
-        Byte mask = 0x08;
-        rptr = &reels[0];
-        for ( int j = 0; j < 5; j++ ) {
-          if ( ptr[offset] & mask )
-            rptr->lamp |= (1 << i);
-          else
-            rptr->lamp &= ~(1 << i);
-          mask <<= 1;
-          rptr++;
-        }
-        offset += 2;
+
+    case 0xa:		// Position
+      ptr = reel[data[0]];
+      reply[1] = ptr->pos;
+      i = 2;
+      if ( ptr->position < 0x7f ) {
+        if ( ptr->opto_seen )
+          reply[i++] = ptr->opto_seen;
+      } else if ( ptr->opto_seen != 0xff )
+        reply[i++] = ptr->opto_seen;
+      reply[i++] = ptr->position;
+      reply[0] = i - 1;
+      Reply(i);
+      break;
+
+    case 0xb:
+      set_lamps(data);
+      reply[0] = 0;
+      Reply(1);
+      break;
+
+    case 0xc:
+      lamp_test = data[0] + 1;
+      reply[0] = 0;
+      Reply(1);
+      break;
+
+    case 0xd:		// Lamp current
+      lamp_used = false;
+      for ( i = 0; i < 5; i++ )
+        for ( j = 0; j < 3; j++ )
+          if ( reel[i]->lamp_used[j] ) {
+            lamp_used = true;
+            reel[i]->lamp_used[j] = false;
+          }
+      reply[0] = 1;
+      if ( AutoLampTest == 0 && lamp_test == 0 )
+        reply[1] = lamp_used ? 0x20 : 0;
+      else
+        reply[1] = 0;
+      lamp_test = 0;
+      Reply(2);
+      break;
+
+    case 0xe:		// Lamp on times and periods
+      switch ( size ) {
+        case 1:
+        case 2:
+          for ( i = 0; i < 3; i++ )
+            if ( on_time[i] != data[0] ) {
+              on_time[i] = data[0];
+              set_level(i);
+            }
+          if ( size == 2 )
+            for ( i = 0; i < 8; i++ )
+              if ( period[i] != data[1] ) {
+                period[i] = data[1];
+                set_level(i);
+              }
+          break;
+        case 3:
+        case 11:
+          for ( i = 0; i < 3; i++ )
+            if ( on_time[i] != data[i] ) {
+              on_time[i] = data[i];
+              set_level(i);
+            }
+          if ( size == 11 )
+            for ( i = 0; i < 8; i++ )
+              if ( period[i] != data[3 + i] ) {
+                period[i] = data[3 + i];
+                set_level(i);
+              }
+          break;
       }
-      lamp_changed = true;
-      ptr[2] = 0;
-      reply = 5;
-      cksum(ptr, reply);
+      reply[0] = 0;
+      Reply(1);
       break;
-    case 0xc0:
-      ptr[2] = 0;
-      reply = 5;
-      cksum(ptr, reply);
-      break;
-    case 0xd0:
-      ptr[2] = 1;
-      ptr[3] = 0x00;   // A0 for ISense
-      reply = 6;
-      cksum(ptr, reply);
-      break;
-    case 0xe0:
-      ptr[2] = 0;
-      reply = 5;
-      cksum(ptr, reply);
-      break;
-    case 0xf0: // Specials
-      switch ( ptr[3] ) {
-        case 0x12: // Version Number
-          reply = 8;
-          ptr[2] = 0x03;
-          ptr[3] = 0x01;
-          ptr[4] = 0x00;
-          ptr[5] = 0x03;
-          cksum(ptr, reply);
+
+    case 0xf:
+      switch ( data[0] ) {
+        case 0x12:	// Version
+          reply[0] = 3;
+          reply[1] = 1;
+          reply[2] = ( nbr ? Reel5Version >> 1 : Reel5Version ) & 1;
+          reply[3] = 3;
+          Reply(4);
           break;
-        case 0x13:
+        case 0xfa:	// Jumpers
+          reply[0] = 4;
+          if ( nbr == 0 || nbr == 1 ) {
+            reply[1] = Reel5Jumpers[nbr].value;
+            reply[2] = Reel5Jumpers[nbr].value2;
+            reply[3] = ~Reel5Jumpers[nbr].mask & 0xfa;
+            reply[4] = ~Reel5Jumpers[nbr].mask2 & 0xf8;
+          }
+          sprintf(buffer, "Reel5 %d Jumpers %02x %02x", nbr, reply[1], reply[3]);
+          DataWindow->AddMessage(buffer, 0x10);
+          Reply(5);
           break;
-        case 0x14: // return regs 4 & 5
+        case 0xfb:	// Set position
+          ptr = reel[data[1]];
+          if ( ptr->pos == 0xff ) {
+            ptr->opto_seen = data[2];
+            ptr->position = data[3];
+            reply[0] = 0;
+            Reply(1);
+          } else {
+            reply[0] = 0xf1;
+            reply[1] = 0xf4;
+            Reply(2);
+          }
           break;
-        case 0x15: // Set USER flags
-          ptr[2] = 0;
-          reply = 5;
-          cksum(ptr, reply);
-          break;
-        case 0x16: // Read a byte
-          break;
-        case 0x17: // write a byte
-          break;
-        case 0x18: // Ignore
-          ptr[2] = 0;
-          reply = 5;
-          cksum(ptr, reply);
-          break;
-        case 0xfa:
-          ptr[2] = 0x04;
-          ptr[3] = 0x00;
-          ptr[4] = 0xe0;
-          ptr[5] = 0xd8;
-          ptr[6] = 0xe0;
-          reply = 9;
-          cksum(ptr, reply);
-          break;
-        case 0xfb:
-          ptr[2] = 0;
-          reply = 5;
-          cksum(ptr, reply);
-          break;
-        case 0xfc:
-          ptr[2] = 0;
-          reply = 5;
-          cksum(ptr, reply);
+        case 0xfc:	// Set up a reel
+          ptr = reel[data[1]];
+          sprintf(buffer, "Reel5 Reel %d Opt %02x Steps %d", data[1], data[4], data[2] * 256 + data[3]);
+          DataWindow->AddMessage(buffer, 0x10);
+          if ( data[4] & 1 ) {
+            ptr->opto_enabled = true;
+            opto_enabled |= 8 << data[1];
+          } else {
+            ptr->opto_enabled = false;
+            opto_enabled &= ~( 8 << data[1] );
+          }
+          ptr->opto_middle = ( data[4] & 2 ) != 0;
+          reply[0] = 0;
+          Reply(1);
           break;
         case 0xfd:
-          ptr[2] = 0x2;
-          ptr[3] = 0x0;
-          ptr[4] = 0x12;
-          reply = 7;
-          cksum(ptr, reply);
+          reply[0] = 2;
+          reply[1] = 0;
+          reply[2] = 0x12;
+          Reply(3);
           break;
         case 0xfe:
-          ptr[2] = 0;
-          reply = 5;
-          cksum(ptr, reply);
-          break;
-        case 0xff:
+          reply[0] = 0;
+          Reply(1);
           break;
         default:
+          sprintf(buffer, "Reel5 Unrecognised command %02x", data[1]);
+          DataWindow->AddMessage(buffer, 0x10);
           break;
       }
+      break;
   }
-  return reply;
 }
+// 5ec7e8
+//---------------------------------------------------------------------------
+
+// The three lamps of a reel have different on times
+
+void Reel5::set_level(Byte nbr)
+{
+  if ( nbr < 3 ) {
+    int     value = on_time[nbr] * 0xff / period[nbr];
+    lamp_t *ptr;
+
+    level[nbr][1] = value;
+    level[nbr][2] = 0xff - value;
+    ptr = &lamp->lamp[REEL_LAMPS + unit * 24 + nbr * 8];
+    for ( int i = 0; i < 5; i++, ptr++ )
+      if ( reel[i]->lamp_state[nbr] == 1 || reel[i]->lamp_state[nbr] == 2 ) {
+        ptr->brightness = reel[i]->level[nbr] = level[nbr][reel[i]->lamp_state[nbr]];
+        if ( lamp->show(ptr) )
+          lamps_changed++;
+      }
+  }
+}
+// 5ed10c
+//---------------------------------------------------------------------------
+
+// Two bytes for each row of lamps, bit 3 is the first reel
+
+void Reel5::set_lamps(Byte *data)
+{
+  lamp_t *row = &lamp->lamp[REEL_LAMPS + unit * 24];
+
+  for ( int i = 0; i < 3; i++ ) {
+    lamp_t *ptr = row;
+    Byte    mask = 8;
+    for ( int j = 0; j < 5; j++ ) {
+      int state = ( data[0] & mask ) != 0;
+      if ( data[1] & mask )
+        state |= 2;
+      if ( state != reel[j]->lamp_state[i] ) {
+        ptr->lit = state;
+        reel[j]->lamp_state[i] = state;
+        reel[j]->lamp_used[i] = state != 0;
+        ptr->on = state != 0;
+        reel[j]->lamps = ( reel[j]->lamps & ~( 1 << i ) ) | ( ( state != 0 ) << i );
+        reel[j]->level[i] = level[i][state];
+        ptr->brightness = level[i][state];
+        if ( lamp->show(ptr) )
+          lamps_changed++;
+      }
+      mask <<= 1;
+      ptr++;
+    }
+    data += 2;
+    row += 8;
+  }
+}
+// 5ed1dc
+//---------------------------------------------------------------------------
