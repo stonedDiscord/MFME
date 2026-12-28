@@ -73,39 +73,23 @@ private:
   void M_WR_XIX(byte a);
   void M_WR_XIY(byte a);
   void InitTables (void);
-  void Interrupt (int j);
+  void Interrupt (void);
 public:
   z80cpu();
-  ~z80cpu();
-  virtual byte Z80_In (word Port) = 0;              // Input byte from Port
-  virtual void Z80_Out (word Port,byte Value) = 0;  // Output byte to Port
-  virtual unsigned Z80_RDMEM(word A) = 0;          // Read byte from given Mem Location
-  virtual void Z80_WRMEM(word A,byte V) = 0;       // Write byte to Memory
-  virtual unsigned Z80_RDSTACK(word A) = 0;          // Read byte from given Mem Location
-  virtual void Z80_WRSTACK(word A,byte V) = 0;       // Write byte to Memory
-  virtual void Z80_Patch (Z80_Regs *Regs) = 0;   /* Called when ED FE occurs. Can be used */
-                                     /* to emulate disk access etc.           */
-  virtual void Z80_Reti (void) = 0;              /* Called when RETI occurs               */
-  virtual void Z80_Retn (void) = 0;              /* Called when RETN occurs               */
-  virtual bool Z80_InstHook(int PC) = 0;      /* Called prior each instruction */
-  unsigned Z80_GetPC (void);         /* Get program counter                   */
-  void Z80_GetRegs (Z80_Regs *Regs); /* Get registers                         */
-  void Z80_SetRegs (Z80_Regs *Regs); /* Set registers                         */
+  virtual byte __fastcall Z80_In (word Port) = 0;              // 00 Input byte from Port
+  virtual void __fastcall Z80_Out (word Port,byte Value) = 0;  // 04 Output byte to Port
+  virtual byte __fastcall Z80_RDMEM(word A) = 0;               // 08 Read byte from given Mem Location
+  virtual void __fastcall Z80_WRMEM(word A,byte V) = 0;        // 0c Write byte to Memory
+  virtual void __fastcall Z80_Patch (Z80_Regs *Regs);          // 10 Called when ED FE occurs
+  virtual void __fastcall Z80_Reti (void);                     // 14 Called when RETI occurs
+  virtual void __fastcall Z80_Retn (void);                     // 18 Called when RETN occurs
+  virtual int __fastcall Z80_Interrupt(void) = 0;              // 1c Called after every instruction.
+                                     /* It should return Z80_IGNORE_INT,      */
+                                     /* Z80_NMI_INT or a byte identifying the */
+                                     /* device (most often 0xFF)              */
   void Z80_Reset (void);             /* Reset registers to the initial values */
-  int  Z80_Step (void);              /* Execute Single Instruction              */
-  int  Z80_Execute (void);           /* Execute IPeriod T-States              */
-  word Z80 (void);                   /* Execute until Z80_Running==0          */
-  void Z80_SetWaitStates (int n);    /* Set number of memory wait states.     */
-                                     /* This only affects opcode fetching, so */
-                                     /* wait state adjustment is still        */
-                                     /* necessary in Z80_RDMEM, Z80_RDOP_ARG, */
-                                     /* Z80_RDSTACK and Z80_WRSTACK           */
-  virtual int Z80_Interrupt(void) = 0;           /* This is called after IPeriod T-States */
-                                     /* have been executed. It should return  */
-                                     /* Z80_IGNORE_INT, Z80_NMI_INT or a byte */
-                                     /* identifying the device (most often    */
-                                     /* 0xFF)                                 */
-  static int Z80_Dasm (unsigned char *buffer,char *dest,unsigned PC);
+  int  Z80_Step (void);              /* Execute Single Instruction            */
+  static int __cdecl Z80_Dasm (unsigned char *buffer,char *dest,unsigned PC,char **labels);
 
   void adc_a_xhl(void);
   void adc_a_xix(void);
@@ -917,15 +901,14 @@ public:
   void ed(void);
   void fd(void);
 
-  Z80_Regs  R;          // Registers
-  int Z80_Running;      // When 0, emulation terminates
-  int Z80_IPeriod;      // Number of T-states per interrupt
-  int Z80_ICount;       // T-state count
-  int Z80_IRQ;          // Current IRQ status. Checked after EI occurs
-  int InitTables_virgin;
-  byte PTable[512];
-  byte ZSTable[512];
-  byte ZSPTable[512];
+  Z80_Regs  R;          // 04	Registers
+  bool Z80_AfterEI;     // 50	interrupts wait for the instruction after EI
+  int Z80_Cycles;       // 54	T-states of the current instruction
+  int Z80_IRQ;          // 58
+  int InitTables_virgin;	// 5c
+  byte PTable[512];     // 60
+  byte ZSTable[512];    // 260
+  byte ZSPTable[512];   // 460
 };
 
 typedef void (z80cpu::*z80opcode)(void);

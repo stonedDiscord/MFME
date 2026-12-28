@@ -147,6 +147,7 @@ int AuxFitted;
 int DatapakPort;
 int M1ADongle;
 int AceExtender;
+int Sys1ReelType;
 int SpaceDongleType;
 int M1SampleType;
 int MatrixBusyLine = 0xff;

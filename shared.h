@@ -107,6 +107,7 @@ extern bool ReelSounds;		// b93ca0
 extern bool ReelBounce;		// b93ca4
 extern bool HopperSounds;		// b93ca2
 extern int AceExtender;		// b933c8
+extern int Sys1ReelType;		// b933b8	1 = the reels and lamps are latched, 2 = eight reels
 extern int SpaceDongleType;		// b93c9c
 extern const int digit_segments[0x40];	// ae0524	segments for the characters of an alpha display
 extern int SampleBanks;		// b933c4
