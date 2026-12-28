@@ -150,6 +150,8 @@ int AceExtender;
 int Sys1ReelType;
 int SpaceDongleType;
 int M1SampleType;
+int ProconnType;
+int ProconnDisplay;
 int HopperOptoLine = 0xff;
 int MatrixBusyLine = 0xff;
 int ExternalSerial;

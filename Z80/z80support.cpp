@@ -1,562 +1,529 @@
-/***************************************************************************
-
-  Z80 FMLY.C   Z80 FAMILY CHIP EMURATOR for MAME Ver.0.1 alpha
-
-  Support chip :  Z80PIO , Z80CTC
-
-  Copyright(C) 1997 Tatsuyuki Satoh.
-
-  This version are tested starforce driver.
-
-  8/21/97 -- Heavily modified by Aaron Giles to be much more accurate for the MCR games
-  8/27/97 -- Rewritten a second time by Aaron Giles, with the datasheets in hand
-
-pending:
-	Z80CTC , Counter mode & Timer with Trigrt start :not support Triger level
-
-***************************************************************************/
+//---------------------------------------------------------------------------
+//	z80support.cpp
+//
+//	Z80 family chips: CTC, PIO and SIO
+//	CTC and PIO are based on the MAME code of Tatsuyuki Satoh and Aaron Giles.
+//	Addresses in comments refer to MFME v20.1.
+//---------------------------------------------------------------------------
+#include <vcl.h>
+#pragma hdrstop
 
 #include <stdio.h>
+#include <string.h>
 #include "z80support.h"
 #include "z80.h"
+#include "Diag.h"
+#include "shared.h"
 
-typedef struct
+extern char buffer[];
+
+// Control word of the CTC
+#define CTC_INTERRUPT 0x80
+#define CTC_PRESCALER 0x20
+#define CTC_TRIGGER   0x08
+#define CTC_CONSTANT  0x04
+#define CTC_RESET     0x02
+#define CTC_CONTROL   0x01
+//---------------------------------------------------------------------------
+
+// State of the first channel that is not idle if it waits for the processor
+int Z80CTC::interrupt_check(void)
 {
-	int vector;                 /* interrupt vector */
-	int clock;                  /* system clock */
-	double invclock16;          /* 16/system clock */
-	double invclock256;         /* 256/system clock */
-	void (*intr)(int which);    /* interrupt callback */
-//	mem_write_handler zc[4];    /* zero crossing callbacks */
-	int notimer;                /* no timer masks */
-	int mask[4];                /* masked channel flags */
-	int mode[4];                /* current mode */
-	int tconst[4];              /* time constant */
-	int down[4];                /* down counter (clock mode only) */
-	int extclk[4];              /* current signal from the external clock */
-	void *timer[4];             /* array of active timers */
+  int state = 0;
 
-	int int_state[4];           /* interrupt status (for daisy chain) */
-} z80ctc;
-
-
-/* these are the bits of the incoming commands to the CTC */
-#define INTERRUPT			0x80
-#define PRESCALER			0x20
-#define CONSTANT			0x04
-#define RESET				  0x02
-#define CONTROL			  0x01
-
-/* interrupt request callback with daisy-chain circuit */
-int __fastcall Z80CTC::interrupt_check()
-{
-	int state = 0;
-	int ch;
-
-	for( ch = 0; ch <= 3; ch++ )
-	{
-    /* if IEO disable , same and lower IRQ is masking */
-    /* ASG: changed this line because this state could have an interrupt pending as well! */
-    /*		if( int_state[ch] & Z80_INT_IEO ) state  = Z80_INT_IEO;*/
-		if( int_state[ch] ) {
-		  if( int_state[ch] & Z80_INT_REQ ) {
-        state = int_state[ch];
-      }
+  for ( int i = 0; i < 4; i++ ) {
+    if ( ch[i].int_state ) {
+      if ( (ch[i].int_state & 3) == Z80_INT_REQ )
+        state = ch[i].int_state;
       break;
     }
-	}
-
+  }
   return state;
 }
+// 64afc8
+//---------------------------------------------------------------------------
 
-
-void __fastcall Z80CTC::reset ()
+void Z80CTC::reset(void)
 {
-	/* set up defaults */
-	for (int i = 0; i < 4; i++)
-	{
-		mode[i] = RESET;
-		tconst[i] = 0x100;
-		int_state[i] = 0;
-    prescaler[i] = 0;
-	}
+  for ( int i = 0; i < 4; i++ ) {
+    ch[i].mode = CTC_RESET;
+    ch[i].tconst = 0;
+    ch[i].int_state = 0;
+    ch[i].prescaler = 0;
+    ch[i].shift = 4;
+    ch[i].mask = 0x0f;
+    ch[i].down = 0;
+  }
 }
+// 64aff0
+//---------------------------------------------------------------------------
 
-void __fastcall Z80CTC::w (int offset, int data)
+void Z80CTC::write(int offset, int data)
 {
-	int mde, ch;
+  int nbr = offset & 3;
+  channel *ptr = &ch[nbr];
 
-	/* keep channel within range, and get the current mode */
-	ch = offset & 3;
-	mde = mode[ch];
-
-	/* if we're waiting for a time constant, this is it */
-	if (mde & CONSTANT)	{
-		/* set the time constant (0 -> 0x100) */
-		tconst[ch] = data ? data : 0x100;
-
-		/* clear the internal mode -- we're no longer waiting */
-		mode[ch] &= ~CONSTANT;
-
-		/* also clear the reset, since the constant gets it going again */
-		mode[ch] &= ~RESET;
-
-		/* set the down counter cause we're clocking externally */
-		down[ch] = tconst[ch];
-
-		/* all done here */
-		return;
-	}
-
-	/* if we're writing the interrupt vector, handle it specially */
-#if 0	/* Tatsuyuki Satoh changes */
-	/* The 'Z80family handbook' wrote,                            */
-	/* interrupt vector is able to set for even channel (0 or 2)  */
-	if (!(data & CONTROL) && (ch&1) == 0)
-#else
-	if (!(data & CONTROL) && ch == 0)
-#endif
-	{
-		vector = data & 0xf8;
-		return;
-	}
-
-	/* this must be a control word */
-	if (data & CONTROL)	{
-		/* set the new mode */
-		mode[ch] = data;
-
-		/* if we're being reset, clear out any pending timers for this channel */
-		if (data & RESET) {
-			if (int_state[ch] != 0) {
-				/* clear interrupt service , request */
-				int_state[ch] = 0;
-//				interrupt_check();
-			}
-		}
-
-		/* all done here */
-		return;
-	}
+  if ( ptr->mode & CTC_CONSTANT ) {
+    ptr->tconst = data ? data : 0x100;
+    ptr->mode &= ~CTC_CONSTANT;
+    if ( ptr->mode & CTC_RESET ) {
+      ptr->down = ptr->tconst;
+      ptr->mode &= ~CTC_RESET;
+    }
+    return;
+  }
+  if ( !(data & CTC_CONTROL) ) {
+    if ( nbr == 0 )
+      vector = data & 0xf8;
+    return;
+  }
+  ptr->mode = data;
+  ptr->shift = (data & CTC_PRESCALER) ? 8 : 4;
+  ptr->mask = (1 << ptr->shift) - 1;
+  if ( data & CTC_RESET ) {
+    ptr->int_state = 0;
+    ptr->prescaler = 0;
+  }
 }
+// 64b028
+//---------------------------------------------------------------------------
 
-int __fastcall Z80CTC::r (int ch)
+int Z80CTC::read(int offset)
 {
-	/* keep channel within range */
-	ch &= 3;
-
-  return down[ch];
+  return ch[offset & 3].down;
 }
+// 64b0c0
+//---------------------------------------------------------------------------
 
-int __fastcall Z80CTC::interrupt()
-{
-	int ch;
-
-	for (ch = 0 ; ch < 4 ; ch++) {
-		if (int_state[ch]) {
-      // Current timer is either pending or being processed
-			if( int_state[ch] & Z80_INT_REQ)
-				int_state[ch] = Z80_INT_IEO;
-			break;
-		}
-	}
-	if( ch > 3 )
-		ch = 0;
-
-	return vector + ch * 2;
-}
-
-// when RETI occurs, this function is called to clear down the current and permit the next pending interrupt
-void __fastcall Z80CTC::reti()
-{
-	int ch;
-
-	for( ch = 0 ; ch < 4 ; ch++ ) {
-		if( int_state[ch] & Z80_INT_IEO ) {
-			// Highest served interrupt found
-			int_state[ch] &= ~Z80_INT_IEO; // clear the "being serviced flag"
-			break; // only clear one flag
-		}
-	}
-}
-
-void __fastcall Z80CTC::tick(unsigned int cycles)
+int Z80CTC::interrupt(int)
 {
   int i;
-  int scaler;
 
-  for (i = 0; i < 4; i++) {
-    if (!tconst[i])
-      continue;
-    prescaler[i] += cycles;
-    scaler = (mode[i] & PRESCALER) ? 256 : 16;
-    down[i] -= (prescaler[i] / scaler);
-    prescaler[i] %= scaler;
-    if (down[i] <= 0) {
-	    /* down counter has reached zero - see if we should interrupt */
-	    if (mode[i] & INTERRUPT) {
-//		    if( !(int_state[i] & Z80_INT_REQ) )	{
-			    int_state[i] |= Z80_INT_REQ;
-//		    }
-	    }
+  for ( i = 0; i < 4; i++ ) {
+    if ( ch[i].int_state ) {
+      if ( ch[i].int_state & Z80_INT_REQ )
+        ch[i].int_state = Z80_INT_IEO;
+      break;
+    }
+  }
+  if ( i > 3 )
+    i = 0;
+  return vector + i * 2;
+}
+// 64b0cc
+//---------------------------------------------------------------------------
 
-	    /* reset the down counter */
-	    down[i] += tconst[i];
+void Z80CTC::reti(void)
+{
+  for ( int i = 0; i < 4; i++ ) {
+    if ( ch[i].int_state & Z80_INT_IEO ) {
+      ch[i].int_state &= ~Z80_INT_IEO;
+      break;
     }
   }
 }
-/*---------------------- Z80 PIO ---------------------------------*/
+// 64b100
+//---------------------------------------------------------------------------
 
-/* starforce emurate Z80PIO subset */
-/* ch.A mode 1 input handshake mode from sound command */
-/* ch.b not use */
-
-
-#define PIO_MODE0 0x00		/* output mode */
-#define PIO_MODE1 0x01		/* input  mode */
-#define PIO_MODE2 0x02		/* i/o    mode */
-#define PIO_MODE3 0x03		/* bit    mode */
-/* pio controll port operation (bit 0-3) */
-#define PIO_OP_MODE 0x0f	/* mode select        */
-#define PIO_OP_INTC 0x07	/* interrupt controll */
-#define PIO_OP_INTE 0x03	/* interrupt enable   */
-#define PIO_OP_INTE 0x03	/* interrupt enable   */
-/* pio interrupt controll nit */
-#define PIO_INT_ENABLE 0x80  /* ENABLE : 0=disable , 1=enable */
-#define PIO_INT_AND    0x40  /* LOGIC  : 0=OR      , 1=AND    */
-#define PIO_INT_HIGH   0x20  /* LEVEL  : 0=low     , 1=high   */
-#define PIO_INT_MASK   0x10  /* MASK   : 0=off     , 1=on     */
-
-void __fastcall Z80PIO::set_rdy( int ch, int state)
+void Z80CTC::tick(unsigned int cycles)
 {
-//	/* set state */
-//	rdy[ch] = state;
-//
-//	/* call callback with state */
-//	if (rdyr[ch]!=0)
-//		rdyr[ch](rdy[ch]);
+  channel *ptr = ch;
+  unsigned int counts;
+
+  for ( int i = 0; i < 4; i++, ptr++ ) {
+    if ( ptr->mode & CTC_RESET )
+      continue;
+    ptr->prescaler += cycles;
+    counts = ptr->prescaler >> ptr->shift;
+    if ( counts ) {
+      ptr->down -= counts;
+      ptr->prescaler &= ptr->mask;
+      if ( ptr->down <= 0 ) {
+        if ( (ptr->mode & CTC_INTERRUPT) && !(ptr->int_state & Z80_INT_IEO) )
+          ptr->int_state |= Z80_INT_REQ;
+        ptr->down += ptr->tconst;
+      }
+    }
+  }
 }
+// 64b11c
+//---------------------------------------------------------------------------
 
-void __fastcall Z80PIO::interrupt_check()
+#define PIO_MODE0 0x00			// output
+#define PIO_MODE1 0x01			// input
+#define PIO_MODE2 0x02			// both
+#define PIO_MODE3 0x03			// bits
+#define PIO_MODE3_DIR 0x13		// waiting for the direction
+// Control words (bits 0-3)
+#define PIO_OP_MODE 0x0f
+#define PIO_OP_INTC 0x07
+#define PIO_OP_INTE 0x03
+// Interrupt control word
+#define PIO_INT_ENABLE 0x80
+#define PIO_INT_AND    0x40
+#define PIO_INT_HIGH   0x20
+#define PIO_INT_MASK   0x10		// waiting for the mask
+
+int Z80PIO::interrupt_check(void)
 {
-//	int state;
-//
-//	if( int_state[1] & Z80_INT_IEO ) state  = Z80_INT_IEO;
-//	else                                  state  = int_state[1];
-//	if( int_state[0] & Z80_INT_IEO ) state  = Z80_INT_IEO;
-//	else                                  state |= int_state[0];
-//	/* change daisy chain status */
-//	if (intr) (*intr)(state);
+  int state = int_state[1];
+
+  if ( state & Z80_INT_IEO )
+    state = Z80_INT_IEO;
+  if ( int_state[0] & Z80_INT_IEO )
+    state = Z80_INT_IEO;
+  else
+    state |= int_state[0];
+  return state;
 }
+// 64b174
+//---------------------------------------------------------------------------
 
-void __fastcall Z80PIO::check_irq( int ch )
+void Z80PIO::check_irq(int ch)
 {
-	int irq = 0;
-	int data;
-	int old_state;
+  bool irq = false;
+  int data, old_state;
 
-	if( enable[ch] & PIO_INT_ENABLE )
-	{
-		if( mode[ch] == PIO_MODE3 )
-		{
-			data  =  in[ch] & dir[ch]; /* input data only */
-			data &= ~mask[ch];              /* mask follow     */
-			if( !(enable[ch]&PIO_INT_HIGH) )/* active level    */
-				data ^= mask[ch];             /* active low  */
-			if( enable[ch]&PIO_INT_AND )    /* logic      */
-			     { if( data == mask[ch] ) irq = 1; }
-			else { if( data == 0             ) irq = 1; }
-			/* if portB , portA mode 2 check */
-			if( ch && (mode[0]==PIO_MODE2) )
-			{
-				if( rdy[ch] == 0 ) irq = 1;
-			}
-		}
-		else if( rdy[ch] == 0 ) irq = 1;
-	}
-	old_state = int_state[ch];
-	if( irq ) int_state[ch] |=  Z80_INT_REQ;
-	else      int_state[ch] &= ~Z80_INT_REQ;
-
-	if( old_state != int_state[ch] )
-		interrupt_check();
+  if ( enable[ch] & PIO_INT_ENABLE ) {
+    if ( mode[ch] == PIO_MODE3 ) {
+      data = in[ch] & dir[ch] & ~mask[ch];
+      if ( !(enable[ch] & PIO_INT_HIGH) )
+        data ^= mask[ch];
+      if ( enable[ch] & PIO_INT_AND ) {
+        if ( data == mask[ch] )
+          irq = true;
+      }
+      else if ( data == 0 )
+        irq = true;
+      if ( ch && mode[0] == PIO_MODE2 && rdy[ch] == 0 )
+        irq = true;
+    }
+    else if ( rdy[ch] == 0 )
+      irq = true;
+  }
+  old_state = int_state[ch];
+  if ( irq )
+    int_state[ch] |= Z80_INT_REQ;
+  else
+    int_state[ch] &= ~Z80_INT_REQ;
+  if ( old_state != int_state[ch] )
+    interrupt_check();
 }
+// 64b198
+//---------------------------------------------------------------------------
 
-void __fastcall Z80PIO::reset ()
+void Z80PIO::reset(void)
 {
-	int i;
-
-	for( i = 0 ; i <= 1 ; i++){
-		mask[i]   = 0xff;	/* mask all on */
-		enable[i] = 0x00;	/* disable     */
-		mode[i]   = 0x01;	/* mode input  */
-		dir[i]    = 0x01;	/* dir  input  */
-		set_rdy(i,0);	/* RDY = low   */
-		out[i]    = 0x00;	/* outdata = 0 */
-		int_state[i] = 0;
-		strobe[i] = 0;
-	}
-	interrupt_check( );
+  for ( int i = 0; i < 2; i++ ) {
+    mask[i] = 0xff;
+    enable[i] = 0;
+    mode[i] = PIO_MODE1;
+    dir[i] = 1;
+    changed[i] = 0;
+    out[i] = 0;
+    int_state[i] = 0;
+    strobe[i] = 0;
+  }
+  interrupt_check();
 }
+// 64b234
+//---------------------------------------------------------------------------
 
-/* pio data register write */
-void __fastcall Z80PIO::d_w(int ch , int data )
+void Z80PIO::write(int offset, int data)
 {
-	if( ch ) ch = 1;
-
-	out[ch] = data;	/* latch out data */
-	switch( mode[ch] ){
-	case PIO_MODE0:			/* mode 0 output */
-	case PIO_MODE2:			/* mode 2 i/o */
-		set_rdy( ch,1); /* ready = H */
-		check_irq(ch );
-		return;
-	case PIO_MODE1:			/* mode 1 intput */
-	case PIO_MODE3:			/* mode 0 bit */
-		return;
-	default:
-		;//logerror("PIO-%c data write,bad mode\n",'A'+ch );
-	}
+  written[0] = written[1] = false;
+  changed[0] = changed[1] = 0;
+  if ( offset & 2 )
+    c_w(offset & 1, data);
+  else
+    d_w(offset & 1, data);
 }
+// 64b28c
+//---------------------------------------------------------------------------
 
-/* pio controll register write */
-void __fastcall Z80PIO::c_w(int ch , int data )
+void Z80PIO::d_w(int ch, int data)
 {
-	if( ch ) ch = 1;
+  ch = ch ? 1 : 0;
+  changed[ch] = out[ch] ^ data;
+  written[ch] = true;
+  out[ch] = data;
+  if ( mode[ch] == PIO_MODE0 || mode[ch] == PIO_MODE2 )
+    check_irq(ch);
+}
+// 64b2bc
+//---------------------------------------------------------------------------
 
-	/* load direction phase ? */
-	if( mode[ch] == 0x13 ){
-		dir[ch] = data;
-		mode[ch] = 0x03;
-		return;
-	}
-	/* load mask folows phase ? */
-	if( enable[ch] & PIO_INT_MASK ){	/* load mask follows */
-		mask[ch] = data;
-		enable[ch] &= ~PIO_INT_MASK;
-//		logerror("PIO-%c interrupt mask %02x\n",'A'+ch,data );
-		return;
-	}
-	switch( data & 0x0f ){
-	case PIO_OP_MODE:	/* mode select 0=out,1=in,2=i/o,3=bit */
-		mode[ch] = (data >> 6 );
-		if( mode[ch] == 0x03 ) mode[ch] = 0x13;
-//		logerror("PIO-%c Mode %x\n",'A'+ch,mode[ch] );
-		break;
-	case PIO_OP_INTC:		/* interrupt control */
-		enable[ch] = data & 0xf0;
-		mask[ch]   = 0x00;
-		/* when interrupt enable , set vector request flag */
-//		logerror("PIO-%c Controll %02x\n",'A'+ch,data );
-		break;
-	case PIO_OP_INTE:		/* interrupt enable control */
-		enable[ch] &= ~PIO_INT_ENABLE;
-		enable[ch] |= (data & PIO_INT_ENABLE);
-//		logerror("PIO-%c enable %02x\n",'A'+ch,data&0x80 );
-		break;
-	default:
-        if( !(data&1) )
-        {
-            vector[ch] = data;
-//				logerror("PIO-%c vector %02x\n",'A'+ch,data);
+void Z80PIO::c_w(int ch, int data)
+{
+  ch = ch ? 1 : 0;
+  if ( mode[ch] == PIO_MODE3_DIR ) {
+    dir[ch] = data;
+    mode[ch] = PIO_MODE3;
+    return;
+  }
+  if ( enable[ch] & PIO_INT_MASK ) {
+    mask[ch] = data;
+    enable[ch] &= ~PIO_INT_MASK;
+    return;
+  }
+  switch ( data & 0x0f ) {
+    case PIO_OP_MODE :
+      mode[ch] = data >> 6;
+      if ( mode[ch] == PIO_MODE3 )
+        mode[ch] = PIO_MODE3_DIR;
+      break;
+    case PIO_OP_INTC :
+      enable[ch] = data & 0xf0;
+      mask[ch] = 0;
+      break;
+    case PIO_OP_INTE :
+      enable[ch] &= ~PIO_INT_ENABLE;
+      enable[ch] |= data & PIO_INT_ENABLE;
+      sprintf(buffer, "PIO int enable %02x chan %d", data & PIO_INT_ENABLE, ch);
+      DataWindow->AddMessage(buffer, 0xb0);
+      break;
+    default :
+      if ( !(data & 1) )
+        vector[ch] = data;
+  }
+  check_irq(ch);
+}
+// 64b310
+//---------------------------------------------------------------------------
+
+int Z80PIO::read(int offset)
+{
+  if ( offset & 2 )
+    return 0;
+  return d_r(offset & 1);
+}
+// 64b3dc
+//---------------------------------------------------------------------------
+
+int Z80PIO::d_r(int ch)
+{
+  ch = ch ? 1 : 0;
+  switch ( mode[ch] ) {
+    case PIO_MODE0 :
+      return out[ch];
+    case PIO_MODE1 :
+    case PIO_MODE2 :
+      check_irq(ch);
+      return in[ch];
+    case PIO_MODE3 :
+      return (in[ch] & dir[ch]) | (out[ch] & ~dir[ch]);
+  }
+  return 0;
+}
+// 64b3f8
+//---------------------------------------------------------------------------
+
+#define SIO_RX_READY  0x01		// bits of the status
+#define SIO_TX_EMPTY  0x04
+#define SIO_LINES     0x28
+
+void Z80SIO::reset(void)
+{
+  reset(0);
+  reset(1);
+}
+// 64b47c
+//---------------------------------------------------------------------------
+
+void Z80SIO::reset(int nbr)
+{
+  channel *ptr = &ch[nbr];
+
+  memset(ptr->regs, 0, sizeof(ptr->regs));
+  memset(ptr->rx_data, 0, sizeof(ptr->rx_data));
+  ptr->tx_count = 0;
+  ptr->rx_count = 0;
+  ptr->tx_timer = 0;
+  ptr->rx_timer = 0;
+  ptr->tx_time = 0;
+  ptr->rx_time = 0;
+  ptr->status = SIO_TX_EMPTY;
+  ptr->unk09 = 0;
+  ptr->lines = 0;
+}
+// 64b498
+//---------------------------------------------------------------------------
+
+void Z80SIO::write(int offset, Byte data)
+{
+  if ( offset & 2 )
+    write_reg(offset & 1, data);
+  else
+    write_data(offset & 1, data);
+}
+// 64b4f0
+//---------------------------------------------------------------------------
+
+void Z80SIO::write_reg(int nbr, Byte data)
+{
+  channel *ptr = &ch[nbr & 1];
+  int reg = ptr->regs[0] & 7;
+
+  if ( reg == 0 ) {
+    ptr->regs[0] = (Byte)(data & 7);
+    switch ( (data & 0x38) >> 3 ) {
+      case 2 :					// reset external interrupts
+        ptr->status = (Byte)((ptr->status & ~SIO_LINES) | ptr->lines);
+        break;
+      case 3 :
+        reset(nbr & 1);
+        break;
+    }
+    return;
+  }
+  ptr->regs[reg] = data;
+  if ( reg >= 3 && reg <= 5 )
+    set_times(ptr);
+  ptr->regs[0] = 0;
+}
+// 64b504
+//---------------------------------------------------------------------------
+
+void Z80SIO::write_data(int nbr, Byte data)
+{
+  channel *ptr = &ch[nbr & 1];
+
+  if ( ptr->tx_count < 2 ) {
+    ptr->tx_next = data;
+    if ( ptr->tx_timer == 0 ) {
+      ptr->tx_timer = ptr->tx_time;
+      ptr->tx_shift = data;
+    }
+    else
+      ptr->status &= ~SIO_TX_EMPTY;
+    ptr->tx_count++;
+  }
+  else {
+    sprintf(buffer, "SIO chan %d char lost %02x", nbr & 1, data);
+    DataWindow->AddMessage(buffer, 0xb0);
+  }
+}
+// 64b628
+//---------------------------------------------------------------------------
+
+Byte Z80SIO::read(int offset)
+{
+  if ( offset & 2 )
+    return read_reg(offset & 1);
+  return read_data(offset & 1);
+}
+// 64b690
+//---------------------------------------------------------------------------
+
+// The written registers follow the status, so a pointer above 5 returns
+// one of the queued characters
+Byte Z80SIO::read_reg(int nbr)
+{
+  channel *ptr = &ch[nbr & 1];
+  const Byte *status = &ptr->status;
+  Byte value = status[ptr->regs[0] & 7];
+
+  ptr->regs[0] = 0;
+  return value;
+}
+// 64b6a4
+//---------------------------------------------------------------------------
+
+Byte Z80SIO::read_data(int nbr)
+{
+  channel *ptr = &ch[nbr & 1];
+  Byte value = ptr->rx_data[0];
+
+  ptr->rx_data[0] = ptr->rx_data[1];
+  ptr->rx_data[1] = ptr->rx_data[2];
+  if ( ptr->rx_count ) {
+    ptr->rx_count--;
+    if ( ptr->rx_count == 0 )
+      ptr->status &= ~SIO_RX_READY;
+  }
+  return value;
+}
+// 64b6c8
+//---------------------------------------------------------------------------
+
+// Channel A
+void Z80SIO::receive(Byte data)
+{
+  if ( ch[0].rx_count < 3 ) {
+    ch[0].rx_data[ch[0].rx_count++] = data;
+    ch[0].status |= SIO_RX_READY;
+  }
+}
+// 64b700
+//---------------------------------------------------------------------------
+
+void Z80SIO::tick(int cycles)
+{
+  channel *ptr = ch;
+
+  for ( int i = 0; i < 2; i++, ptr++ ) {
+    if ( ptr->tx_timer ) {
+      ptr->tx_timer -= cycles;
+      if ( ptr->tx_timer <= 0 ) {
+        ptr->sent = true;
+        ptr->tx_data = ptr->tx_shift;
+        ptr->tx_count--;
+        if ( ptr->tx_count == 0 ) {
+          ptr->tx_timer = 0;
+          ptr->status |= SIO_TX_EMPTY;
         }
-//        else logerror("PIO-%c illegal command %02x\n",'A'+ch,data );
-	}
-	/* interrupt check */
-	check_irq(ch );
+        else {
+          ptr->tx_shift = ptr->tx_next;
+          ptr->tx_timer += ptr->tx_time;
+        }
+      }
+    }
+    if ( ptr->rx_timer ) {
+      ptr->rx_timer -= cycles;
+      if ( ptr->rx_timer <= 0 )
+        ptr->rx_timer = 0;
+    }
+  }
 }
+// 64b718
+//---------------------------------------------------------------------------
 
-/* pio controll register read */
-int __fastcall Z80PIO::c_r(int ch )
+void Z80SIO::set_clocks(int nbr, int new_clock, int tx_clock, int rx_clock)
 {
-	if( ch ) ch = 1;
-
-//	logerror("PIO-%c controll read\n",'A'+ch );
-	return 0;
+  ch[nbr & 1].tx_clock = tx_clock;
+  ch[nbr & 1].rx_clock = rx_clock;
+  clock = new_clock;
 }
+// 64b778
+//---------------------------------------------------------------------------
 
-/* pio data register read */
-int __fastcall Z80PIO::d_r(int ch )
+void Z80SIO::set_clock(int nbr, int new_clock, int baud_clock)
 {
-	if( ch ) ch = 1;
-
-	switch( mode[ch] ){
-	case PIO_MODE0:			/* mode 0 output */
-		return out[ch];
-	case PIO_MODE1:			/* mode 1 intput */
-		set_rdy(ch, 1);	/* ready = H */
-		check_irq(ch );
-		return in[ch];
-	case PIO_MODE2:			/* mode 2 i/o */
-//		if( ch ) logerror("PIO-B mode 2 \n");
-		set_rdy(1, 1); /* brdy = H */
-		check_irq(ch );
-		return in[ch];
-	case PIO_MODE3:			/* mode 3 bit */
-		return (in[ch]&dir[ch])|(out[ch]&~dir[ch]);
-	}
-//	logerror("PIO-%c data read,bad mode\n",'A'+ch );
-	return 0;
+  set_clocks(nbr, new_clock, baud_clock, baud_clock);
 }
+// 64b7a4
+//---------------------------------------------------------------------------
 
-int __fastcall Z80PIO::interrupt()
+// Cycles for one character from the clock mode, parity and stop bits
+void Z80SIO::set_times(channel *ptr)
 {
-	int ch = 0;
+  int mode = ptr->regs[4];
+  int stop = (mode & 0x0c) >> 2;
+  int divider = (mode >> 6) ? 8 << (mode >> 6) : 1;
+  int rx_bits = (ptr->regs[3] >> 6) + (mode & 1) + stop + 6;
+  int tx_bits = ((ptr->regs[5] & 0x60) >> 5) + (mode & 1) + stop + 6;
 
-	/* port A */
-	if( int_state[0] == Z80_INT_REQ )
-	{
-		int_state[0] |= Z80_INT_IEO;
-	} if( int_state[0] == 0 )
-	{
-		/* port B */
-		ch = 1;
-		if( int_state[1] == Z80_INT_REQ )
-		{
-			int_state[1] |= Z80_INT_IEO;
-		}
-		else
-		{
-//			logerror("PIO entry INT : non IRQ\n");
-			ch = 0;
-		}
-	}
-	interrupt_check( );
-	return vector[ch];
+  ptr->rx_time = clock * rx_bits / (ptr->rx_clock / divider);
+  ptr->tx_time = clock * tx_bits / (ptr->tx_clock / divider);
 }
+// 64b7b8
+//---------------------------------------------------------------------------
 
-void __fastcall Z80PIO::reti()
+// Bits 0 and 1 are DCD and CTS of channel A, 2 and 3 the ones of channel B
+void Z80SIO::set_lines(Byte lines)
 {
-
-	if( int_state[0] & Z80_INT_IEO )
-	{
-		int_state[0] &= ~Z80_INT_IEO;
-	} else if( int_state[1] & Z80_INT_IEO )
-	{
-		int_state[1] &= ~Z80_INT_IEO;
-	}
-	/* set next interrupt stattus */
-	interrupt_check( );
+  ch[0].lines = (Byte)((ch[0].lines & ~SIO_LINES) | ((lines & 1) << 3) | ((lines & 2) << 4));
+  ch[1].lines = (Byte)((ch[1].lines & ~SIO_LINES) | ((lines & 4) << 1) | ((lines & 8) << 2));
 }
-
-/* z80pio port write */
-void __fastcall Z80PIO::p_w(int ch , int data )
-{
-	if( ch ) ch = 1;
-
-	in[ch]  = data;
-	switch( mode[ch] ){
-	case PIO_MODE0:
-//		logerror("PIO-%c OUTPUT mode and data write\n",'A'+ch );
-		break;
-	case PIO_MODE2:	/* only port A */
-		ch = 1;		/* handshake and IRQ is use portB */
-	case PIO_MODE1:
-		set_rdy( ch, 0);
-		check_irq( ch );
-		break;
-	case PIO_MODE3:
-		/* irq check */
-		check_irq( ch );
-		break;
-	}
-}
-
-/* z80pio port read */
-int __fastcall Z80PIO::p_r(int ch )
-{
-	if( ch ) ch = 1;
-
-	switch( mode[ch] ){
-	case PIO_MODE2:		/* port A only */
-	case PIO_MODE0:
-		set_rdy(ch, 0);
-		check_irq(ch );
-		break;
-	case PIO_MODE1:
-//		logerror("PIO-%c INPUT mode and data read\n",'A'+ch );
-		break;
-	case PIO_MODE3:
-		/*     input bits                , output bits                */
-		return (in[ch]&dir[ch])|(out[ch]&~dir[ch]);
-	}
-	return out[ch];
-}
-
-/* for mame interface */
-
-//void __fastcall Z80PIO::0_reset (void) { reset (0); }
-
-void __fastcall Z80PIO::w(int offset, int data)
-{
-	if(offset&1) c_w((offset/2)&1,data);
-	else         d_w((offset/2)&1,data);
-}
-
-int __fastcall Z80PIO::r(int offset )
-{
-	return (offset&1) ? c_r((offset/2)&1) : d_r((offset/2)&1);
-}
-
-void __fastcall Z80PIO::update_strobe(int ch, int state)
-{
-	if (ch) ch=1;
-
-	switch (mode[ch])
-	{
-		/* output mode */
-		case PIO_MODE0:
-		{
-			/* ensure valid */
-			state = state & 0x01;
-
-			/* strobe changed state? */
-			if ((strobe[ch]^state)!=0)
-			{
-				/* yes */
-				if (state!=0)
-				{
-					/* positive edge */
-//					logerror("PIO-%c positive strobe\n",'A'+ch );
-					/* ready is now inactive */
-					set_rdy( ch, 0);
-
-					/* int enabled? */
-					if (enable[ch] & PIO_INT_ENABLE)
-					{
-						/* trigger an int request */
-						int_state[ch] |= Z80_INT_REQ;
-					}
-				}
-			}
-
-			/* store strobe state */
-			strobe[ch] = state;
-
-			/* check interrupt */
-			interrupt_check( );
-		}
-		break;
-
-		default:
-			break;
-	}
-}
-
-/* set /astb input */
-/* /astb is active low */
-/* output mode: a positive edge is used by peripheral to acknowledge
-the receipt of data */
-/* input mode: strobe is used by peripheral to load data from the peripheral
-into port a input register, data loaded into pio when signal is active */
-void __fastcall Z80PIO::astb_w(int which, int state)
-{
-	update_strobe(0, state);
-}
-
-/* set bstb input */
-void __fastcall Z80PIO::bstb_w(int which, int state)
-{
-	update_strobe(1, state);
-}
-
+// 64b840
+//---------------------------------------------------------------------------

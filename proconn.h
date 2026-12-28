@@ -1,98 +1,139 @@
 //---------------------------------------------------------------------------
+//	proconn.h
+//
+//	Project's PC90, PC92 and PC Plus boards
+//	Offsets and addresses in comments refer to MFME v20.1.
+//---------------------------------------------------------------------------
 #ifndef ProconnH
 #define ProconnH
-//---------------------------------------------------------------------------
-#include <vcl\Classes.hpp>
-//---------------------------------------------------------------------------
 
-#include "systembase.h"
 #include "z80.h"
+#include "z80support.h"
+#include "debugr.h"
+#include "systembase.h"
 #include "alpha.h"
 #include "led.h"
-#include "jpmreels.h"
 #include "reels.h"
 #include "meter.h"
 #include "lamp.h"
 #include "triac.h"
 #include "ay8910.h"
-//#include "rs232.h"
-#include "z80support.h"
+#include "hopper.h"
+#include "datapak.h"
+//---------------------------------------------------------------------------
 
-class TProconn;
-
-class Proconn : public z80cpu {
-public:
-  byte      Z80_In (word Port);               // Input byte from Port
-  void      Z80_Out (word Port,byte Value);   // Output byte to Port
-  unsigned  Z80_RDMEM(word A);                // Read byte from given Mem Location
-  void      Z80_WRMEM(word A,byte V);         // Write byte to Memory
-  unsigned  Z80_RDSTACK(word A);              // Read byte from given Mem Location
-  void      Z80_WRSTACK(word A,byte V);       // Write byte to Memory
-  void      Z80_Patch (Z80_Regs *Regs);       // Called when ED FE occurs. Can be used
-                                              // to emulate disk access etc.
-  void      Z80_Reti (void);                  // Called when RETI occurs
-  void      Z80_Retn (void);                  // Called when RETN occurs
-  int       Z80_Interrupt(void);
-  bool      Z80_InstHook(int PC);             // Called prior each instruction
-
-  int       execute(void);
-  void      setparent(TProconn *Aparent);
-  int       dasm(int pc, char *buffer);
-
-  led             seg7;
-  jpmreels	      jreel;
-  meters          meter;
-  lamps		        lamp;
-  triacs	        triac;
-  ay8910          gi;
-  Z80PIO          pio1;
-  Z80PIO          pio2;
-  Z80PIO          pio3;
-  Z80PIO          pio4;
-  Z80PIO          pio5;
-  Z80CTC          ctc;
-  int             refresh;
-  int             strobe;
-  unsigned long   cycles;
-  Byte            memory[0x10000];
-  TProconn        *parent;
-  alpha           display;
-   int     vfdreset;
-  reels        reel;
-};
-
-class TProconn : public TSystem
+// Text display with two lines of 40 characters on a serial line
+class proconn_lcd				// 5c bytes hex
 {
 public:
-  Proconn board;
-protected:
-  void __fastcall Run();
-public:
-       __fastcall TProconn(String AGame, String AGamePath, TStringList *AROM_list);
-  void __fastcall hard_reset(void);
-  void __fastcall saveram();
-  void __fastcall load_intelhex();
-  void __fastcall UpdateReel(void);
-  void __fastcall UpdateLamp(void);
-  void __fastcall UpdateDisplay(void);
-  void __fastcall UpdateMeter(void);
-  void __fastcall UpdateTriac(void);
-  void __fastcall UpdateTrace(void);
-  void __fastcall UpdateLedDisplay(void);
-  void __fastcall UpdateIOMeters(void);
-  void __fastcall UpdateIOTriacs(void);
-  void __fastcall UpdateIOSinks(void);
-  void __fastcall UpdateIOSelects(void);
-  void __fastcall UpdateIOReels(void);
-  int  __fastcall getpc(void);
-  int  __fastcall getmemory(int address);
-  void __fastcall setmemory(int address, Byte value);
-  int  __fastcall dasm(int pc, char *buffer);
-  void __fastcall ClearRAM(void);
-  void __fastcall SaveToStream(Byte *&ptr);
-  void __fastcall LoadFromStream(Byte *&ptr);
-};
+  int   position;				// 00
+  bool  escape;					// 04	a command follows
+  Byte  command;				// 05
+  Byte  arguments;				// 06	still to come
+  Byte  text[80];				// 07
+  Byte  unk57;
+  Byte  unk58;
 
-extern TProconn *PROCONN;
+  proconn_lcd();
+  void reset(void);
+  bool write(Byte data);
+};
+//---------------------------------------------------------------------------
+
+class Proconn : public z80cpu, public debugr	// 7e2d10 bytes hex
+{
+public:
+  int           unk7813e4;		// 7813e4	not used
+  led           seg7;			// 7813e8
+  alpha         display;		// 799c00
+  proconn_lcd   lcd;			// 7ab5f0
+  reels         reel;			// 7ab64c
+  meters        meter;			// 7af9d4
+  lamps         lamp;			// 7af9f0
+  triacs        triac;			// 7d1e8c
+  ay8910        gi;				// 7d1edc	the ports drive meters, hoppers and reel 5
+  Z80PIO        pio1;			// 7d1ff8	switches, reels 1 and 2
+  Z80PIO        pio2;			// 7d2060	display, reels 3 and 4
+  Z80PIO        pio3;			// 7d20c8	strobe, optos
+  Z80PIO        pio4;			// 7d2130	triacs, seven segments
+  Z80PIO        pio5;			// 7d2198	lamps
+  Z80CTC        ctc;			// 7d2200
+  Z80SIO        sio;			// 7d2284	datapak and LCD
+  hopper        hopper1;		// 7d2304
+  hopper        hopper2;		// 7d2344
+  datapak       pak;			// 7d2384
+  int           meter_count1;	// 7d24d0
+  int           meter_count2;	// 7d24d4
+  int           meter_count3;	// 7d24d8
+  int           strobe;			// 7d24dc
+  bool          speech_busy;	// 7d24e0
+  int           speech_port;	// 7d24e4
+  Byte          phrase;			// 7d24e8
+  Byte          phrase_latch;	// 7d24e9
+  Byte          old_reels[4];	// 7d24ea
+  int           reel_delay;		// 7d24f0
+  int           hopper_timer;	// 7d24f4
+  int           speech_time;	// 7d24f8
+  int           speech_delay;	// 7d24fc
+  int           note_state;		// 7d2500	note being taken in
+  int           note_timer;		// 7d2504
+  bool          note_enable;	// 7d2508
+  bool          note_pressed;	// 7d2509
+  int           note_time;		// 7d250c	depends on the value of the note
+  Byte          memory[0x10000];	// 7d2510
+  Byte          ram[0x800];		// 7e2510
+
+  Proconn();
+  virtual byte __fastcall Z80_In(word Port);				// 00
+  virtual void __fastcall Z80_Out(word Port, byte Value);	// 04
+  virtual byte __fastcall Z80_RDMEM(word A);				// 08
+  virtual void __fastcall Z80_WRMEM(word A, byte V);		// 0c
+  virtual void __fastcall Z80_Reti(void);					// 14
+  virtual int  __fastcall Z80_Interrupt(void);				// 1c
+  virtual int  execute(void);								// 20
+  virtual int  getmemory(unsigned int address, int space, int page);	// 24
+  virtual int  getpc(void);									// 28
+  virtual void setmemory(int address, Byte value, int space);	// 2c
+  virtual int  memory_size(Byte space);						// 30
+  virtual int  disasm(int pc, char *buff, char **labels, int page);	// 34
+  virtual void hard_reset(Byte mode);						// 38
+  virtual void ClearRAM(void);								// 3c
+  virtual void trace_text(const trace_t *ptr, char *text);	// 40
+
+protected:
+  void show_note(Word lamps, Byte nbr);
+  void update_note(int time);
+  void update_reels(void);
+  void read_switches(void);
+  void write_speech(Byte value);
+  void write_ports(void);
+};
+//---------------------------------------------------------------------------
+
+class TProconn : public TSystem	// 7e2dfc bytes hex
+{
+public:
+  Proconn board;				// e8
+
+  __fastcall TProconn(TCanvasPanel *ACanvas, String AGame, String AGamePath, TStringList *AROM_list);
+  virtual void __fastcall SetState(char state);
+  virtual char __fastcall GetState(void);
+  virtual int  __fastcall load_roms(void);
+  virtual void __fastcall load_ram(void);
+  virtual void __fastcall saveram(int snapshot);
+  virtual int  __fastcall GetReelPosition(int nbr);
+  virtual void __fastcall UpdateDisplay(void);
+  virtual void __fastcall UpdateMatrix(void);
+  virtual void __fastcall UpdateReel(void);
+  virtual void __fastcall UpdateLamp(void);
+  virtual void __fastcall UpdateMeter(void);
+  virtual void __fastcall UpdateTriac(void);
+  virtual void __fastcall UpdateLedDisplay(void);
+  virtual void __fastcall hard_reset(void);
+  virtual void __fastcall ClearRAM(void);
+  virtual bool __fastcall AutoLamp(int nbr, int &reel, int &symbol);
+  virtual void __fastcall InitReels(bool state);
+  virtual bool __fastcall Geta0(TObject *item, int value);
+};
 //---------------------------------------------------------------------------
 #endif

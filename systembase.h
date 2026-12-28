@@ -32,6 +32,7 @@ enum Arch_Types {				// numbers not listed are not known yet
   BFM_SCORPION4 = 0x10,
   ACE_SYSTEM1 = 6,
   ACE_SPACE = 0x0e,
+  PROJECT_PROCONN = 0x0f,
   BARCREST_MPU5 = 0x12,
   MAYGAY_MATRIX = 0x2d
 };

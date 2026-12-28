@@ -263,6 +263,12 @@ def sync():
     for d in ('gr32', 'ECL', 'Zieglersoft', 'DT32SRC', 'cjw', 'CRC'):
         for r, _, fs in os.walk(os.path.join(REPO, d)):
             ls += [os.path.relpath(os.path.join(r, f), REPO) for f in fs if f.lower().endswith('.hpp')]
+    known = set(ls)
+    for d in ('', 'mc68000', 'Z80', 'TMS', 'COMPONENTS'):  # sources removed from the repository
+        q = os.path.join(SRC, d)
+        for f in os.listdir(q) if os.path.isdir(q) else []:
+            if f.lower().endswith(('.cpp', '.h')) and os.path.join(d, f) not in known:
+                os.remove(os.path.join(q, f))
     for f in ls:
         if not re.search(r'\.(cpp|c|h|hpp|inc|dfm|res)$', f, re.I) or f.startswith('tools/'):
             continue

@@ -677,20 +677,19 @@ int addr;
     case PROJECT_PROCONN:
      {
         Proconn *ptr2 = &((TProconn *)process)->board;
-        Z80CTC_Cnt1->Text = IntToHex(ptr2->ctc.down[0], 4);
-        Z80CTC_Cnt2->Text = IntToHex(ptr2->ctc.down[1], 4);
-        Z80CTC_Cnt3->Text = IntToHex(ptr2->ctc.down[2], 4);
-        Z80CTC_Cnt4->Text = IntToHex(ptr2->ctc.down[3], 4);
-        Z80CTC_Const1->Text = IntToHex(ptr2->ctc.tconst[0], 4);
-        Z80CTC_Const2->Text = IntToHex(ptr2->ctc.tconst[1], 4);
-        Z80CTC_Const3->Text = IntToHex(ptr2->ctc.tconst[2], 4);
-        Z80CTC_Const4->Text = IntToHex(ptr2->ctc.tconst[3], 4);
-        Z80CTC_IState1->Text = IntToHex(ptr2->ctc.int_state[0], 4);
-        Z80CTC_IState2->Text = IntToHex(ptr2->ctc.int_state[1], 4);
-        Z80CTC_IState3->Text = IntToHex(ptr2->ctc.int_state[2], 4);
-        Z80CTC_IState4->Text = IntToHex(ptr2->ctc.int_state[3], 4);
+        Z80CTC_Cnt1->Text = IntToHex(ptr2->ctc.ch[0].down, 4);
+        Z80CTC_Cnt2->Text = IntToHex(ptr2->ctc.ch[1].down, 4);
+        Z80CTC_Cnt3->Text = IntToHex(ptr2->ctc.ch[2].down, 4);
+        Z80CTC_Cnt4->Text = IntToHex(ptr2->ctc.ch[3].down, 4);
+        Z80CTC_Const1->Text = IntToHex(ptr2->ctc.ch[0].tconst, 4);
+        Z80CTC_Const2->Text = IntToHex(ptr2->ctc.ch[1].tconst, 4);
+        Z80CTC_Const3->Text = IntToHex(ptr2->ctc.ch[2].tconst, 4);
+        Z80CTC_Const4->Text = IntToHex(ptr2->ctc.ch[3].tconst, 4);
+        Z80CTC_IState1->Text = IntToHex(ptr2->ctc.ch[0].int_state, 4);
+        Z80CTC_IState2->Text = IntToHex(ptr2->ctc.ch[1].int_state, 4);
+        Z80CTC_IState3->Text = IntToHex(ptr2->ctc.ch[2].int_state, 4);
+        Z80CTC_IState4->Text = IntToHex(ptr2->ctc.ch[3].int_state, 4);
         Z80CTC_IVector->Text = IntToHex(ptr2->ctc.vector, 2);
-        Z80CTC_NoTimer->Text = IntToHex(ptr2->ctc.notimer, 2);
      }
     case ACE_SYSTEM1:
     case ECOIN_SOUND:

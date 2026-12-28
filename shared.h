@@ -165,6 +165,8 @@ extern int DatapakPort;		// b930f4	1 = on the DUART, 2 = on the processor's port
 extern int ExternalSerial;		// b93148	port B: 0 = devices, 1 and 2 = outside
 extern int RNGType;		// b9318c	random number generator of the Scorpion 4, 0 = none
 extern Byte DESDevices;		// b93b94	encrypted devices: 2 = validator, 4 and 8 = hoppers
+extern int ProconnType;		// b933cc	0 = PC92, 1 = PC90, 2 = PC Plus
+extern int ProconnDisplay;		// b93c64	0 = VFD, 1 = LCD
 extern int MotorReel;		// b933ec	1 = the MPS2 has a reel 5 turned by a motor
 extern int S4LEDType;		// b933bc	1 = LED board, 2 = Reflex, 3 = upside down
 extern int S4SerialPort;		// b93d00	0 = datapak, 1 = LJpot
