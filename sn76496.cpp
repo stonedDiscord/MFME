@@ -1,297 +1,183 @@
-/***************************************************************************
-
-  sn76496.c
-
-  Routines to emulate the Texas Instruments SN76489 / SN76496 programmable
-  tone /noise generator. Also known as (or at least compatible with) TMS9919.
-
-  Noise emulation is not accurate due to lack of documentation. The noise
-  generator uses a shift register with a XOR-feedback network, but the exact
-  layout is unknown. It can be set for either period or white noise; again,
-  the details are unknown.
-
-***************************************************************************/
-#include <math.h>
-#include "typedefs.h"
+//---------------------------------------------------------------------------
+//	sn76496.cpp
+//
+//	Texas Instruments SN76489 / SN76496 sound chip
+//	Addresses in comments refer to MFME v20.1.
+//---------------------------------------------------------------------------
 #include "sn76496.h"
 
+#define SN_MAX_OUTPUT	0xfff
+#define SN_PRESCALER	16
+#define SN_COUNT		0x2000		// 1.0 in the units of period and count
+#define SN_FB_WHITE		4			// bit of the noise register
+//---------------------------------------------------------------------------
 
 sn76496::sn76496()
 {
-	por();
+  reset();
+  set_gain(0);
 }
+// 6163c8, 6163f4
+//---------------------------------------------------------------------------
 
-sn76496::~sn76496()
+void sn76496::write(int data, int now)
 {
-}
+  int r, c;
 
-void sn76496::por()
+  if ( data & 0x80 ) {
+    r = (data & 0x70) >> 4;
+    last_reg = r;
+    reg[r] = (reg[r] & 0x3f0) | (data & 0x0f);
+  } else
+    r = last_reg;
+  c = r >> 1;
+  switch ( r ) {
+    case 0:		// tone: frequency
+    case 2:
+    case 4:
+      if ( !(data & 0x80) )
+        reg[r] = (reg[r] & 0x0f) | ((data & 0x3f) << 4);
+      period[c] = reg[r];
+      old_period[c] = period[c];
+      period[c] *= step;
+      break;
+    case 1:		// volume
+    case 3:
+    case 5:
+    case 7:
+      if ( !(data & 0x80) )
+        reg[r] = (reg[r] & 0x3f0) | (data & 0x0f);
+      vol[c] = vol_table[data & 0x0f];
+      break;
+    case 6:		// noise: frequency, mode
+      if ( !(data & 0x80) )
+        reg[6] = (reg[6] & 0x3f0) | (data & 0x0f);
+      follow = (reg[6] & 3) == 3;
+      period[3] = (2 << (reg[6] & 3)) * step;
+      rng = feedback;
+      output[3] = (feedback & 1) ? -1 : 1;
+      break;
+  }
+  time = now;
+}
+// 61640c
+//---------------------------------------------------------------------------
+
+// Part of 616564
+
+void sn76496::shift_noise(void)
 {
-  SampleRate = 64000;
-  volume=0xff;
-  baseclock=1250000;
-  SN76496_init(baseclock,volume & 0xff,SampleRate);
-  SN76496_set_gain((volume >> 8) & 0xff);
-}
+  bool white = (rng & tap2) && (reg[6] & SN_FB_WHITE);
 
-void sn76496::SN76496Write(int data)
+  if ( white == ((rng & tap1) != 0) )
+    rng >>= 1;
+  else
+    rng = (rng >> 1) | feedback;
+  output[3] = (rng & 1) ? -1 : 1;
+}
+//---------------------------------------------------------------------------
+
+bool sn76496::tick(void)
 {
-	/* update the output buffer before changing the registers */
-//	stream_update(Channel,0);
+  int i;
 
-	if (data & 0x80)
-	{
-		int r = (data & 0x70) >> 4;
-		int c = r/2;
-
-		LastRegister = r;
-		Register[r] = (Register[r] & 0x3f0) | (data & 0x0f);
-		switch (r)
-		{
-			case 0:	/* tone 0 : frequency */
-			case 2:	/* tone 1 : frequency */
-			case 4:	/* tone 2 : frequency */
-				Period[c] = UpdateStep * Register[r];
-				if (Period[c] == 0) Period[c] = UpdateStep;
-				if (r == 4)
-				{
-					/* update noise shift frequency */
-					if ((Register[6] & 0x03) == 0x03)
-						Period[3] = 2 * Period[2];
-				}
-				break;
-			case 1:	/* tone 0 : volume */
-			case 3:	/* tone 1 : volume */
-			case 5:	/* tone 2 : volume */
-			case 7:	/* noise  : volume */
-				Volume[c] = VolTable[data & 0x0f];
-				break;
-			case 6:	/* noise  : frequency, mode */
-				{
-					int n = Register[6];
-					NoiseFB = (n & 4) ? SN_FB_WNOISE : SN_FB_PNOISE;
-					n &= 3;
-					/* N/512,N/1024,N/2048,Tone #3 output */
-					Period[3] = (n == 3) ? 2 * Period[2] : (UpdateStep << (5+n));
-
-					/* reset noise shifter */
-					RNG = SN_NG_PRESET;
-					Output[3] = RNG & 1;
-				}
-				break;
-		}
-	}
-	else
-	{
-		int r = LastRegister;
-		int c = r/2;
-
-		switch (r)
-		{
-			case 0:	/* tone 0 : frequency */
-			case 2:	/* tone 1 : frequency */
-			case 4:	/* tone 2 : frequency */
-				Register[r] = (Register[r] & 0x0f) | ((data & 0x3f) << 4);
-				Period[c] = UpdateStep * Register[r];
-				if (Period[c] == 0) Period[c] = UpdateStep;
-				if (r == 4)
-				{
-					/* update noise shift frequency */
-					if ((Register[6] & 0x03) == 0x03)
-						Period[3] = 2 * Period[2];
-				}
-				break;
-		}
-	}
+  if ( ++prescaler >= SN_PRESCALER ) {
+    prescaler = 0;
+    for ( i = 0; i < 3; i++ ) {
+      if ( count[i] <= 0 ) {
+        count[i] = period[i];
+        output[i] = 1;
+      } else {
+        count[i] -= SN_COUNT;
+        if ( count[i] <= 0 ) {
+          count[i] += period[i];
+          output[i] = -output[i];
+          if ( i == 2 && output[2] < 0 && follow )
+            shift_noise();
+        }
+      }
+    }
+    if ( ++noise_scaler >= SN_PRESCALER ) {
+      noise_scaler = 0;
+      if ( period[3] <= 0 ) {
+        count[3] = 0;
+        if ( !follow )
+          output[3] = 1;
+      } else {
+        count[3] += SN_COUNT;
+        if ( count[3] >= period[3] ) {
+          count[3] -= period[3];
+          if ( !follow )
+            shift_noise();
+        }
+      }
+    }
+  }
+  value = 0;
+  for ( i = 0; i < 4; i++ )
+    if ( output[i] > 0 )
+      value += (short)vol[i];
+    else
+      value -= (short)vol[i];
+  if ( value == last )
+    return false;
+  last = value;
+  return true;
 }
+// 616564
+//---------------------------------------------------------------------------
 
-void sn76496::SN76496Update(short *buffer,int length, unsigned int cycles)
+void sn76496::set_clock(int cpu_clock, int chip_clock)
 {
-	int i;
-
-	/* If the volume is 0, increase the counter */
-	for (i = 0;i < 4;i++)
-	{
-		if (Volume[i] == 0)
-		{
-			/* note that I do count += length, NOT count = length + 1. You might think */
-			/* it's the same since the volume is 0, but doing the latter could cause */
-			/* interferencies when the program is rapidly modulating the volume. */
-			if (Count[i] <= length*SN_STEP) Count[i] += length*SN_STEP;
-		}
-	}
-
-	while (length > 0)
-	{
-		int vol[4];
-		unsigned int out;
-		int left;
-
-
-		/* vol[] keeps track of how long each square wave stays */
-		/* in the 1 position during the sample period. */
-		vol[0] = vol[1] = vol[2] = vol[3] = 0;
-
-		for (i = 0;i < 3;i++)
-		{
-			if (Output[i]) vol[i] += Count[i];
-			Count[i] -= SN_STEP;
-			/* Period[i] is the half period of the square wave. Here, in each */
-			/* loop I add Period[i] twice, so that at the end of the loop the */
-			/* square wave is in the same status (0 or 1) it was at the start. */
-			/* vol[i] is also incremented by Period[i], since the wave has been 1 */
-			/* exactly half of the time, regardless of the initial position. */
-			/* If we exit the loop in the middle, Output[i] has to be inverted */
-			/* and vol[i] incremented only if the exit status of the square */
-			/* wave is 1. */
-			while (Count[i] <= 0)
-			{
-				Count[i] += Period[i];
-				if (Count[i] > 0)
-				{
-					Output[i] ^= 1;
-					if (Output[i]) vol[i] += Period[i];
-					break;
-				}
-				Count[i] += Period[i];
-				vol[i] += Period[i];
-			}
-			if (Output[i]) vol[i] -= Count[i];
-		}
-
-		left = SN_STEP;
-		do
-		{
-			int nextevent;
-
-
-			if (Count[3] < left) nextevent = Count[3];
-			else nextevent = left;
-
-			if (Output[3]) vol[3] += Count[3];
-			Count[3] -= nextevent;
-			if (Count[3] <= 0)
-			{
-				if (RNG & 1) RNG ^= NoiseFB;
-				RNG >>= 1;
-				Output[3] = RNG & 1;
-				Count[3] += Period[3];
-				if (Output[3]) vol[3] += Period[3];
-			}
-			if (Output[3]) vol[3] -= Count[3];
-
-			left -= nextevent;
-		} while (left > 0);
-
-		out = vol[0] * Volume[0] + vol[1] * Volume[1] +
-				vol[2] * Volume[2] + vol[3] * Volume[3];
-
-		if (out > SN_MAX_OUTPUT * SN_STEP) out = SN_MAX_OUTPUT * SN_STEP;
-
-		*(buffer++) = out / SN_STEP;
-
-		length--;
-	}
+  step = (int)(cpu_clock * 8192.0 / chip_clock);
 }
+// 61675c
+//---------------------------------------------------------------------------
 
-void sn76496::SN76496_set_clock(int clock)
+void sn76496::set_gain(int gain)
 {
-	/* the base clock for the tone generators is the chip clock divided by 16; */
-	/* for the noise generator, it is clock / 256. */
-	/* Here we calculate the number of steps which happen during one sample */
-	/* at the given sample rate. No. of events = sample rate / (clock/16). */
-	/* STEP is a multiplier used to turn the fraction into a fixed point */
-	/* number. */
-	UpdateStep = ((double)SN_STEP * SampleRate * 16) / clock;
-}
+  double out = SN_MAX_OUTPUT;
+  int i;
 
-void sn76496::SN76496_set_gain(int gain)
+  gain &= 0xff;
+  while ( gain-- > 0 )
+    out *= 1.023292992;			// 0.2 dB
+  for ( i = 0; i < 15; i++ ) {
+    if ( out > SN_MAX_OUTPUT )
+      vol_table[i] = SN_MAX_OUTPUT;
+    else
+      vol_table[i] = (int)out;
+    out /= 1.258925412;			// 2 dB
+  }
+  vol_table[15] = 0;
+}
+// 616790
+//---------------------------------------------------------------------------
+
+void sn76496::reset(void)
 {
-	int i;
-	double out;
+  int i;
 
-	gain &= 0xff;
-
-	/* increase max output basing on gain (0.2 dB per step) */
-	out = SN_MAX_OUTPUT / 3;
-	while (gain-- > 0)
-		out *= 1.023292992;	/* = (10 ^ (0.2/20)) */
-
-	/* build volume table (2dB per step) */
-	for (i = 0;i < 15;i++)
-	{
-		/* limit volume to avoid clipping */
-		if (out > SN_MAX_OUTPUT / 3) VolTable[i] = SN_MAX_OUTPUT / 3;
-		else VolTable[i] = out;
-
-		out /= 1.258925412;	/* = 10 ^ (2/20) = 2dB */
-	}
-	VolTable[15] = 0;
+  for ( i = 0; i < 4; i++ ) {
+    vol[i] = 0;
+    output[i] = 1;
+    period[i] = 0;
+    old_period[i] = 0;
+    count[i] = 0;
+  }
+  last_reg = 0;
+  for ( i = 0; i < 8; i += 2 ) {
+    reg[i] = 0;
+    reg[i + 1] = 0x0f;			// silent
+  }
+  feedback = 0x4000;
+  tap1 = 1;
+  tap2 = 2;
+  rng = feedback;
+  output[3] = feedback & 1;
+  prescaler = 0;
+  noise_scaler = 0;
+  follow = false;
 }
-
-int sn76496::SN76496_init(int clock,int volume,int sample_rate)
-{
-	int i;
-
-	if (Channel == -1)
-		return 1;
-
-	SampleRate = sample_rate;
-	SN76496_set_clock(clock);
-
-	for (i = 0;i < 4;i++) Volume[i] = 0;
-
-	LastRegister = 0;
-	for (i = 0;i < 8;i+=2)
-	{
-		Register[i] = 0;
-		Register[i + 1] = 0x0f;	/* volume = 0 */
-	}
-
-	for (i = 0;i < 4;i++)
-	{
-		Output[i] = 0;
-		Period[i] = Count[i] = UpdateStep;
-	}
-	RNG = SN_NG_PRESET;
-	Output[3] = RNG & 1;
-
-	return 0;
-}
-
-void __fastcall sn76496::SaveToStream(Byte *&ptr)
-{
-  savestate(ptr,baseclock);
-  savestate(ptr,volume);
-  savestate(ptr,Channel);
-  savestate(ptr,SampleRate);
-  savestate(ptr,UpdateStep);
-  savestate(ptr,VolTable);
-  savestate(ptr,Register);
-  savestate(ptr,LastRegister);
-  savestate(ptr,Volume);
-  savestate(ptr,RNG);
-  savestate(ptr,NoiseFB);
-  savestate(ptr,Period);
-  savestate(ptr,Count);
-  savestate(ptr,Output);
-}
-
-void __fastcall sn76496::LoadFromStream(Byte *&ptr)
-{
-  readstate(ptr,baseclock);
-  readstate(ptr,volume);
-  readstate(ptr,Channel);
-  readstate(ptr,SampleRate);
-  readstate(ptr,UpdateStep);
-  readstate(ptr,VolTable);
-  readstate(ptr,Register);
-  readstate(ptr,LastRegister);
-  readstate(ptr,Volume);
-  readstate(ptr,RNG);
-  readstate(ptr,NoiseFB);
-  readstate(ptr,Period);
-  readstate(ptr,Count);
-  readstate(ptr,Output);
-}
-
+// 616824
+//---------------------------------------------------------------------------

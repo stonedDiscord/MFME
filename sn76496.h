@@ -1,71 +1,45 @@
+//---------------------------------------------------------------------------
+//	sn76496.h
+//
+//	Texas Instruments SN76489 / SN76496 sound chip
+//	Offsets and addresses in comments refer to MFME v20.1.
+//---------------------------------------------------------------------------
 #ifndef SN76496_H
 #define SN76496_H
 
-#define SN_MAX_OUTPUT 0x7fff
+#include "typedefs.h"
 
-#define SN_STEP 0x10000
-
-
-/* Formulas for noise generator */
-/* bit0 = output */
-
-/* noise feedback for white noise mode (verified on real SN76489 by John Kortink) */
-#define SN_FB_WNOISE 0x14002	/* (16bits) bit16 = bit0(out) ^ bit2 ^ bit15 */
-
-/* noise feedback for periodic noise mode */
-#define SN_FB_PNOISE 0x10000 /* 16bit rorate */
-//#define SN_FB_PNOISE 0x08000   /* JH 981127 - fixes Do Run Run */
-
-/*
-0x08000 is definitely wrong. The Master System conversion of Marble Madness
-uses periodic noise as a baseline. With a 15-bit rotate, the bassline is
-out of tune.
-The 16-bit rotate has been confirmed against a real PAL Sega Master System 2.
-Hope that helps the System E stuff, more news on the PSG as and when!
-*/
-
-/* noise generator start preset (for periodic noise) */
-#define SN_NG_PRESET 0x0f35
-
-class sn76496 {
-
-// Internal registers
-
-protected:
-  int baseclock;
-  int volume;
-	int Channel;
-	int SampleRate;
-	unsigned int UpdateStep;
-	int VolTable[16];	/* volume table         */
-	int Register[8];	/* registers */
-	int LastRegister;	/* last register written */
-	int Volume[4];		/* volume of voice 0-2 and noise */
-	unsigned int RNG;		/* noise generator      */
-	int NoiseFB;		/* noise feedback mask */
-	int Period[4];
-	int Count[4];
-	int Output[4];
-
-// Initialisation functions
-protected:
-	void			 por(void);
-
-// Read and write functions
+class sn76496 {				// f0 bytes hex
 public:
-    void SN76496Write(int data);
-    void SN76496Update(short *buffer,int length, unsigned int cycles);
-    int SN76496_init(int clock,int volume,int sample_rate);
-    void SN76496_set_clock(int clock);
-    void SN76496_set_gain(int gain);
-//    FILE    *fp;
-    void __fastcall SaveToStream(Byte *&ptr);
-    void __fastcall LoadFromStream(Byte *&ptr);
+  int          step;		// 00	cycles of the processor for one count, 13 bit fraction
+  int          vol_table[16];	// 04
+  int          last_reg;	// 44	last register written
+  int          vol[4];		// 48	of the three tones and the noise
+  unsigned int rng;			// 58	shift register of the noise
+  unsigned int feedback;	// 5c
+  unsigned int tap1;		// 60
+  unsigned int tap2;		// 64
+  int          period[4];	// 68
+  int          count[4];	// 78
+  int          output[4];	// 88	1 or -1
+  short        last;		// 98	last value reported by tick
+  int          old_period[4];	// 9c
+  int          unkac[4];
+  unsigned int prescaler;	// bc
+  unsigned int noise_scaler;	// c0
+  int          time;		// c4	of the last write
+  bool         follow;		// c8	the noise uses the third tone
+  int          reg[8];		// cc
+  short        value;		// ec	output
 
-// Public constructor and destructor
-
-    sn76496();
-		~sn76496();
+  sn76496();
+  void write(int data, int now);
+  bool tick(void);			// one cycle, true when the output has changed
+  void set_clock(int cpu_clock, int chip_clock);
+  void set_gain(int gain);
+  void reset(void);
+protected:
+  void shift_noise(void);
 };
-
+//---------------------------------------------------------------------------
 #endif

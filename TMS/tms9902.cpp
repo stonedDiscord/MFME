@@ -1,418 +1,311 @@
 //---------------------------------------------------------------------------
-
-#define NO_DUART_DEBUG
+//	tms9902.cpp
+//
+//	Texas Instruments TMS9902 serial port
+//	Addresses in comments refer to MFME v20.1.
+//---------------------------------------------------------------------------
+#include <vcl.h>
+#pragma hdrstop
 
 #include <stdio.h>
 #include <string.h>
 #include "tms9902.h"
-#ifdef DUART_DEBUG
-#include "diag.h"
-#endif
-//---------------------------------------------------------------------------
+#include "Diag.h"
 
-// Equivalent to Baud Rate of Channel
+// Interrupts: mask and pending
 
-//#define TX_SPEED 600
-//#define RX_SPEED 600
-
-// Interupt - masks & pending
-
-#define RX_INT 1
-#define TX_INT 2
-#define TIM_INT 4
-#define DSR_CTS_INT 8
+#define RX_INT					1
+#define TX_INT					2
+#define TIM_INT					4
+#define DSR_CTS_INT				8
 
 // Events
-#define PARITY_ERROR 0x1
-#define OVERRUN_ERROR 0x2
-#define FRAMING_ERROR 0x4
-#define FIRST_DATA_BIT 0x8
-#define START_BIT 0x10
-#define RECEIVE_BUFFER_LOADED 0x20
-#define TRANSMIT_BUFFER_EMPTY 0x40
-#define TRANSMIT_SHIFT_REG_EMPTY 0x80
-#define TIMER_OVERRUN 0x100
-#define TIMER_TIMEOUT 0x200
-#define DSR_CTS_CHANGED 0x400
+
+#define PARITY_ERROR			0x1
+#define OVERRUN_ERROR			0x2
+#define FRAMING_ERROR			0x4
+#define FIRST_DATA_BIT			0x8
+#define START_BIT				0x10
+#define RECEIVE_BUFFER_LOADED	0x20
+#define TRANSMIT_BUFFER_EMPTY	0x40
+#define TRANSMIT_SHIFT_REG_EMPTY	0x80
+#define TIMER_OVERRUN			0x100
+#define TIMER_TIMEOUT			0x200
+#define DSR_CTS_CHANGED			0x400
+
+// Bits of value that select the register to be loaded
+
+#define LOAD_TX_RATE			0x0800
+#define LOAD_RX_RATE			0x1000
+#define LOAD_INTERVAL			0x2000
+#define LOAD_CONTROL			0x4000
+
+static char buffer[256];						// b5a5b0
+//---------------------------------------------------------------------------
+
+TMS9902::TMS9902()
+{
+  OnTransmit = NULL;
+  OnReplySent = NULL;
+}
+// 628604
+//---------------------------------------------------------------------------
+
+// Parts of 628648
+
+int TMS9902::baud(Word rate, bool slow)
+{
+  return clock / divider / (slow ? rate << 4 : rate + rate);
+}
+//---------------------------------------------------------------------------
+
+int TMS9902::char_time(int rate)
+{
+  return clock / rate * (((control & 0x20) ? 1 : 0) + (control & 3) + 6);
+}
+//---------------------------------------------------------------------------
 
 void TMS9902::write(int offset, int x)
 {
-  if ( offset <= 10 )
-    if ( x )
-      value |= (1<<offset);
-    else
-      value &= ~(1<<offset);
+  if ( x )
+    value |= 1 << (offset & 0x1f);
+  else
+    value &= ~(1 << (offset & 0x1f));
 
   switch ( offset ) {
     case 7:
-      if ( control & 8 ) {
-        parameter = value;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "Parameter (%d) set to %04X", nbr, value);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
-        if ( parameter & 8 ) {
-          clk = 2 * (64 * 4 * 4);// * 10;
-          divider = 4;
-        } else {
-          clk = 2 * (64 * 3 * 4);// * 10;
-          divider = 3;
-        }
-        control &= ~8;
-      } else if ( control & 4 ) {
+      if ( value & LOAD_CONTROL ) {
+        control = value;
+        value &= ~LOAD_CONTROL;
+        divider = (control & 8) ? 4 : 3;
+        timer_period = (test_mode ? 2 : 64) * divider;
+      } else if ( value & LOAD_INTERVAL ) {
         timer_interval = value;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "Timer (%d) set to %02X", nbr, value);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
-        timer = value;
-        control &= ~4;
-      } else if ( !control ) {
-#ifdef DUART_DEBUG
-         {
-          char buffer[50];
-          sprintf( buffer, "TX Char (%d) %02X", nbr, value);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
+        value &= ~LOAD_INTERVAL;
+        timer = timer_interval;
+      } else if ( !(value & (LOAD_RX_RATE | LOAD_TX_RATE)) ) {
         tx_char = value;
         pending &= ~TX_INT;
         event &= ~TRANSMIT_BUFFER_EMPTY;
-        if ( !RTS && (tx_delay <= 0) )
+        if ( rts_on && tx_delay <= 0 )
           tx_delay = tx_speed;
       }
       break;
     case 10:
-      if ( (control & 0xe) == 2) {
-        rx_rate = value;
-        rx_speed = divider * 4 * 2 * rx_rate * 8;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "RX Rate (%d) set to %04X rx speed %d", nbr, value, rx_speed);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
-        control &= ~2;
+      if ( value & LOAD_RX_RATE ) {
+        rx_control = value & 0x7ff;
+        value &= ~LOAD_RX_RATE;
+        rx_rate = rx_control & 0x3ff;
+        if ( rx_rate ) {
+          rx_baud = baud(rx_rate, (rx_control & 0x400) != 0);
+          rx_speed = char_time(rx_baud);
+        }
       }
-      if ( (control & 0xd) == 1) {
-        tx_rate = value;
-        tx_speed = divider * 4 * 2 * tx_rate * 8;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "TX Rate (%d) set to %04X tx_speed %d", nbr, value, tx_speed);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
-//        control &= ~1;
+      if ( value & LOAD_TX_RATE ) {
+        tx_control = value & 0x7ff;
+        value &= ~LOAD_TX_RATE;
+        tx_rate = tx_control & 0x3ff;
+        if ( tx_rate ) {
+          tx_baud = baud(tx_rate, (tx_control & 0x400) != 0);
+          tx_speed = char_time(tx_baud);
+        }
       }
       break;
-    case 11:
-    case 12:
-    case 13:
-    case 14:
-      if ( x )
-        control |= 1<<(offset-11);
-      else
-        control &= ~(1<<(offset-11));
-      break;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "Control (%d) %02X",nbr,control);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
     case 15:
       test_mode = x;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "Enable (%d) Test %02X",nbr,x);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
+      timer_period = (test_mode ? 2 : 64) * divider;
       break;
     case 16:
-      RTS = !x;
-      if ( nbr == 1 )
-        CTS = RTS;
-      if ( !RTS && !(event & TRANSMIT_BUFFER_EMPTY) && (tx_delay <= 0) )
+      rts_on = x;
+      if ( rts_on )
+        rts = 1;
+      else {
+        if ( (event & (TRANSMIT_SHIFT_REG_EMPTY | TRANSMIT_BUFFER_EMPTY)) ==
+             (TRANSMIT_SHIFT_REG_EMPTY | TRANSMIT_BUFFER_EMPTY) )
+          rts = 0;
+        mask &= ~TX_INT;
+        pending &= ~TX_INT;
+      }
+      if ( loop_rts )
+        cts = rts;
+      if ( rts && !(event & TRANSMIT_BUFFER_EMPTY) && tx_delay <= 0 )
         tx_delay = tx_speed;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "Set RTS (%d) %02X",nbr,RTS);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
       break;
     case 17:
       tx_break = x;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "TX Break (%d) %02X",nbr,x);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
       break;
     case 18:
+      pending &= ~RX_INT;
       if ( x )
         mask |= RX_INT;
       else
         mask &= ~RX_INT;
-      pending &= ~RX_INT;
-      event &= ~(RECEIVE_BUFFER_LOADED);
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "RX Int (%d) %02X",nbr,x);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
+      event &= ~RECEIVE_BUFFER_LOADED;
       break;
     case 19:
-      if ( x )
-        mask |= TX_INT;
-      else
-        mask &= ~TX_INT;
       pending &= ~TX_INT;
-      if ( (mask & TX_INT ) && (event & TRANSMIT_BUFFER_EMPTY) )
-        pending |= TX_INT; 
-//          {
-//          char buffer[50];
-//          sprintf( buffer, "TX Int (%d) %02X",nbr,x);
-//          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-//          }
+      if ( x ) {
+        mask |= TX_INT;
+        if ( event & TRANSMIT_BUFFER_EMPTY )
+          pending |= TX_INT;
+      } else
+        mask &= ~TX_INT;
       break;
     case 20:
+      pending &= ~TIM_INT;
       if ( x )
         mask |= TIM_INT;
       else
         mask &= ~TIM_INT;
-      pending &= ~TIM_INT;
       event &= ~(TIMER_TIMEOUT | TIMER_OVERRUN);
       break;
     case 21:
+      pending &= ~DSR_CTS_INT;
       if ( x )
         mask |= DSR_CTS_INT;
       else
         mask &= ~DSR_CTS_INT;
-      pending &= ~DSR_CTS_INT;
       event &= ~DSR_CTS_CHANGED;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "DSR CTS Int (%d) %02X",nbr, x);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
       break;
     case 31:
-      reset(nbr);
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "Reset (%d)",nbr);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
-      break;
-    default:
+      reset(nbr, clock);
       break;
   }
 }
+// 628648
+//---------------------------------------------------------------------------
 
-int TMS9902::read(int offset)
+bool TMS9902::read(int offset)
 {
-int ret = 0;
+  int ret = 0;
 
   if ( offset < 8 )
-    ret = receive_buffer & (1 << offset);
+    ret = receive_buffer & (1 << (offset & 0x1f));
   else
-  switch ( offset ) {
-    case 9:
-      ret = event & (PARITY_ERROR|OVERRUN_ERROR|FRAMING_ERROR);
-      break;
-    case 10:
-      ret = event & PARITY_ERROR;
-      break;
-    case 11:
-      ret = event & OVERRUN_ERROR;
-      break;
-    case 12:
-      ret = event & FRAMING_ERROR;
-      break;
-    case 13:
-      ret = event & FIRST_DATA_BIT;
-      break;
-    case 14:
-      ret = event & START_BIT;
-      break;
-    case 15:
-      ret = RxD;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "*********** Reading RxD (%d)",nbr);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
-      break;
-    case 16:
-      ret = pending & RX_INT;
-      break;
-    case 17:
-      ret = pending & TX_INT;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "*********** Reading TRANSMIT INT PENDING (%d)",nbr);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
-      break;
-    case 18: // Not Used
-      break;
-    case 19:
-      ret = pending & TIM_INT;
-      break;
-    case 20:
-      ret = pending & DSR_CTS_INT;
-      break;
-    case 21:
-      ret = event & RECEIVE_BUFFER_LOADED;
-      break;
-    case 22:
-      ret = event & TRANSMIT_BUFFER_EMPTY;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "*********** Reading TRANSMIT_BUFFER_EMPTY (%d)",nbr);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
-      break;
-    case 23:
-      ret = event & TRANSMIT_SHIFT_REG_EMPTY;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "*********** Reading TRANSMIT_SHIFT_REG_EMPTY (%d)",nbr);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
-      break;
-    case 24:
-      ret = event & TIMER_OVERRUN;
-      break;
-    case 25:
-      ret = event & TIMER_TIMEOUT;
-      break;
-    case 26:
-      ret = !RTS;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "*********** Reading RTS (%d) %02X",nbr, ret);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
-      break;
-    case 27:
-      ret = !DSR;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "*********** Reading DSR %02X",ret);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
-      break;
-    case 28:
-      ret = !CTS;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "*********** Reading CTS %02X",ret);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
-      break;
-    case 29:
-      ret = event & DSR_CTS_CHANGED;
-#ifdef DUART_DEBUG
-          {
-          char buffer[50];
-          sprintf( buffer, "*********** Reading DSR CTS Changed %02X",ret);
-          DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-          }
-#endif
-      break;
-    case 30:
-      ret = control | tx_break;
-      break;
-    case 31:
-      ret = pending;
-      break;
-  }
-  return ret ? 1 : 0;
+    switch ( offset ) {
+      case 9:
+        ret = event & (PARITY_ERROR | OVERRUN_ERROR | FRAMING_ERROR);
+        break;
+      case 10:
+        ret = event & PARITY_ERROR;
+        break;
+      case 11:
+        ret = event & OVERRUN_ERROR;
+        break;
+      case 12:
+        ret = event & FRAMING_ERROR;
+        break;
+      case 13:
+        ret = event & FIRST_DATA_BIT;
+        break;
+      case 14:
+        ret = event & START_BIT;
+        break;
+      case 15:
+        ret = rxd;
+        break;
+      case 16:
+        ret = pending & mask & RX_INT;
+        break;
+      case 17:
+        ret = pending & mask & TX_INT;
+        break;
+      case 19:
+        ret = pending & mask & TIM_INT;
+        break;
+      case 20:
+        ret = pending & mask & DSR_CTS_INT;
+        break;
+      case 21:
+        ret = event & RECEIVE_BUFFER_LOADED;
+        break;
+      case 22:
+        ret = event & TRANSMIT_BUFFER_EMPTY;
+        break;
+      case 23:
+        ret = event & TRANSMIT_SHIFT_REG_EMPTY;
+        break;
+      case 24:
+        ret = event & TIMER_OVERRUN;
+        break;
+      case 25:
+        ret = event & TIMER_TIMEOUT;
+        break;
+      case 26:
+        ret = rts;
+        break;
+      case 27:
+        ret = !dsr;
+        break;
+      case 28:
+        ret = cts;
+        sprintf(buffer, "*********** Reading CTS %02X", ret);
+        DataWindow->AddMessage(buffer, 0xb0);
+        break;
+      case 29:
+        ret = event & DSR_CTS_CHANGED;
+        break;
+      case 30:
+        ret = (value & (LOAD_CONTROL | LOAD_INTERVAL | LOAD_RX_RATE | LOAD_TX_RATE)) | tx_break;
+        break;
+      case 31:
+        ret = pending;
+        break;
+    }
+  return ret != 0;
 }
+// 6289d8
+//---------------------------------------------------------------------------
 
-void TMS9902::rx_char(uint8 chr)
+void TMS9902::receive(Byte data)
 {
   event &= ~(PARITY_ERROR | FRAMING_ERROR | FIRST_DATA_BIT | START_BIT | OVERRUN_ERROR);
   if ( event & RECEIVE_BUFFER_LOADED )
     event |= OVERRUN_ERROR;
-  receive_buffer = chr;
+  receive_buffer = data;
   event |= RECEIVE_BUFFER_LOADED;
   if ( mask & RX_INT )
     pending |= RX_INT;
 }
+// 628bb0
+//---------------------------------------------------------------------------
 
-void TMS9902::reset(int Anbr)
+void TMS9902::reset(int Anbr, int Aclock)
 {
   nbr = Anbr;
-  control = 0xf;
-  value = 0;
+  clock = Aclock;
+  value = LOAD_CONTROL | LOAD_INTERVAL | LOAD_RX_RATE | LOAD_TX_RATE;
   pending = 0;
   mask = 0;
+  test_mode = 0;
+  divider = 3;
   event = TRANSMIT_BUFFER_EMPTY;
   timer_interval = 0;
   timer = 0;
   prescaler = 0;
-  clk = 64 * 3 * 4 * 10;
-  RTS = 1;
+  timer_period = 0;
+  rts = 0;
+  rts_on = 0;
+  cts = 1;
   tx_delay = 0;
   tx_break = 0;
   receive_buffer = 0;
   rx_buffer[0] = 0x76;
   rx_count = 0;
-  tx_count = 0;
-  RxMessage = false;
-  for ( int i = 0; i < 4; i++ )
-    position[i] = 3;
+  loop_rts = false;
 }
+// 628bd0
+//---------------------------------------------------------------------------
 
 void TMS9902::tick(int cycles)
 {
-  if ( timer && ( (control & 4) == 0) ) {
+  if ( timer && timer_period ) {		// v20.1 hangs when no control word was written
     prescaler += cycles;
-    if ( prescaler >= clk ) {
-      timer--;
-      prescaler -= clk;
-      if ( !timer ) {
+    while ( prescaler >= timer_period ) {
+      prescaler -= timer_period;
+      if ( !--timer ) {
         if ( event & TIMER_TIMEOUT )
           event |= TIMER_OVERRUN;
-//        else
         event |= TIMER_TIMEOUT;
         if ( mask & TIM_INT )
           pending |= TIM_INT;
@@ -420,82 +313,56 @@ void TMS9902::tick(int cycles)
       }
     }
   }
-  if ( tx_delay > 0) {
+  if ( tx_delay > 0 ) {
     if ( tx_delay == tx_speed ) {
-      tx_register = tx_char;
-      event |= TRANSMIT_BUFFER_EMPTY;
-      event &= ~TRANSMIT_SHIFT_REG_EMPTY;
-      if ( mask & TX_INT )
-        pending |= TX_INT;
-    }
-    tx_delay-=cycles;
-    if ( tx_delay <= 0 ) {
-      if ( tx_count && nbr == 1 ) {
-        *tx_ptr++ = tx_register;
-        tx_count--;
-        if ( !tx_count ) {
-          *tx_ptr = 0;
-          RxMessage = true;
-#ifdef DUART_DEBUG
-          print_message();
-#endif
+      if ( cts ) {
+        tx_register = tx_char;
+        event |= TRANSMIT_BUFFER_EMPTY;
+        event &= ~TRANSMIT_SHIFT_REG_EMPTY;
+        if ( mask & TX_INT )
+          pending |= TX_INT;
+        tx_delay--;
+      }
+    } else {
+      tx_delay -= cycles;
+      if ( tx_delay <= 0 ) {
+        if ( OnTransmit )
+          OnTransmit(tx_register);
+        else {
+          sprintf(buffer, "TMS9902 Tx(%d) %02x", nbr, tx_register);
+          DataWindow->AddMessage(buffer, 0xb0);
         }
+        if ( event & TRANSMIT_BUFFER_EMPTY ) {
+          event |= TRANSMIT_SHIFT_REG_EMPTY;
+          if ( !rts_on ) {
+            rts = 0;
+            if ( loop_rts )
+              cts = 0;
+          }
+        } else if ( rts )
+          tx_delay = tx_speed;
       }
-      if ( (tx_register & 0xf0) == 0x40 && nbr == 1 ) {
-        tx_count = ( tx_register & 0xf ) << 1;
-        tx_count++;
-        tx_buffer[0] = tx_register;
-        tx_ptr = &tx_buffer[1];
-      } else if ( (tx_register == 0x67 || tx_register == 0x68 || tx_register == 0x69) && nbr == 1 ) {
-        tx_buffer[0] = tx_register;
-        tx_buffer[1] = 0;
-        RxMessage = true;
-      }
-      if ( event & TRANSMIT_BUFFER_EMPTY ) {
-        event |= TRANSMIT_SHIFT_REG_EMPTY;
-        rx_char(tx_register);
-      } else if ( !RTS )
-        tx_delay = tx_speed;
     }
   }
   if ( rx_delay > 0 )
-    rx_delay-=cycles;
-  if ( rx_delay <= 0 && rx_count ) {
+    rx_delay -= cycles;
+  if ( rx_count && rx_delay <= 0 ) {
     rx_count--;
-#ifdef DUART_DEBUG
-    {
-      char buffer[50];
-      sprintf( buffer, "RX Char (%d) %02X",nbr,*rx_ptr);
-      DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-    }
-#endif
-    rx_char(*rx_ptr++);
+    receive(*rx_ptr++);
     rx_delay = rx_speed;
+    if ( !rx_count && OnReplySent )
+      OnReplySent();
   }
 }
+// 628c34
+//---------------------------------------------------------------------------
 
-void TMS9902::print_message(void)
+void TMS9902::TxReply(const void *data, Byte length)
 {
-char buffer[100];
-char buff2[10];
-int i;
-int length = (tx_buffer[0] & 0xf) << 1;
-
-  sprintf(buffer, "MSG Length %d : ", length);
-  for ( i = 0; i <= length; i++ ) {
-    sprintf( buff2, "%02X ", tx_buffer[i+1]);
-    strcat( buffer, buff2);
-  }
-#ifdef DUART_DEBUG
-  DataWindow->AddMessage(AnsiString(buffer), 0xb0);
-#endif
-}
-
-void TMS9902::TxReply(char *ptr)
-{
-  strcpy( rx_buffer, ptr );
+  memcpy(rx_buffer, data, length);
   rx_ptr = rx_buffer;
-  rx_count = strlen(rx_buffer);
+  rx_count = length;
   rx_delay = rx_speed;
 }
-
+// 628d90
+//---------------------------------------------------------------------------
