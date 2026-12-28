@@ -23,6 +23,8 @@ enum Arch_Types {				// numbers not listed are not known yet
   UNKNOWN,
   BARCREST_MPU3 = 1,
   BARCREST_MPU4 = 2,
+  BFM_SCORPION2 = 7,
+  BFM_DOTMATRIX = 8,
   BARCREST_MPU5 = 0x12
 };
 
@@ -59,6 +61,7 @@ class meters;
 class reels;
 class SEC;
 class alpha;
+class BFMalpha;
 class TDebugForm;
 class TCanvasPanel;
 struct LampLink;
@@ -124,7 +127,7 @@ public:
   Byte          board_type;		// 64	Arch_Types
   Byte          has_debugger;	// 65	1, or 2 for the MPU 4
   debugr       *process1;		// 68
-  bool          unk6c;
+  Byte          has_debugger2;	// 6c	type of the second processor's
   debugr       *process2;		// 70
   int           sound_updates;	// 74
   int           video_updates;	// 78
@@ -236,6 +239,8 @@ public:
   void do_samples(void);
 
   void UpdateDisplays(alpha *alpha_ptr, int nbr, int only);
+  void UpdateDisplays(BFMalpha *alpha_ptr, int nbr);
+  void UpdateMatrixs(Byte type, const Byte *data, int size);
   void UpdateReels(reels *reel_ptr);
   void UpdateLamps(lamps *lamp_ptr);
   void UpdateMeters(meters *meter_ptr);

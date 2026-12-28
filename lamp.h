@@ -180,6 +180,7 @@ public:
   bool pulsed(Byte mask, Byte column);
   bool write_triple(Byte data, int column);
   bool show(lamp_t *lamp);
+  void set_show_brightness(int nbr, bool state);
 };
 //---------------------------------------------------------------------------
 #endif

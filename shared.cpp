@@ -125,6 +125,8 @@ int Mux5Absent;
 int ExtendedRAM;
 int AuxFitted;
 int DatapakPort;
+int M1ADongle;
+int MatrixBusyLine = 0xff;
 int ExternalSerial;
 int CursorX;
 int CursorY;

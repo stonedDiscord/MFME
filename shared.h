@@ -139,6 +139,8 @@ extern int Mux5Type;		// b93180	1 = extended board with more lamps
 extern int Mux5Absent;		// b93ce0	number of a board that is not fitted, 0 = none
 extern int ExtendedRAM;		// b93d1c	MPU 5 with 128K
 extern int AuxFitted;		// b93ad4	MPU 5 with something on the AUX inputs
+extern int M1ADongle;		// b93d24	the machine has a security device
+extern int MatrixBusyLine;		// b93138	input used by the dot matrix board, ff = default
 extern int DatapakPort;		// b930f4	1 = on the DUART, 2 = on the processor's port
 extern int ExternalSerial;		// b93148	port B: 0 = devices, 1 and 2 = outside
 extern int CursorX;		// b93afc

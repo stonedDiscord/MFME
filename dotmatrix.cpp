@@ -1,397 +1,270 @@
- //---------------------------------------------------------------------------
-#include <classes.hpp>
+//---------------------------------------------------------------------------
+//	dotmatrix.cpp
+//
+//	BFM dot matrix board
+//	Addresses in comments refer to MFME v20.1.
+//---------------------------------------------------------------------------
+#include <vcl.h>
 #pragma hdrstop
 
-#include <sys/stat.h>
 #include <stdio.h>
-#include <io.h>
-#include "systembase.h"
-#include "debug.h"
-#include "diag.h"
-#include "iomonitor.h"
+#include <string.h>
 #include "dotmatrix.h"
+#include "systembase.h"
+#include "diag.h"
 #include "shared.h"
 
 extern char buffer[];
-
-//---------------------------------------------------------------------------
-//   Important: Methods and properties of objects in VCL can only be
-//   used in a method called using Synchronize, for example:
-//
-//      Synchronize(UpdateCaption);
-//
-//   where UpdateCaption could look like:
-//
-//      void __fastcall TDOTMATRIX::UpdateCaption()
-//      {
-//        Form1->Caption = "Updated in a thread";
-//      }
 //---------------------------------------------------------------------------
 
-__fastcall TDOTMATRIX::TDOTMATRIX(String AGame, String AGamePath, TStringList *AROM_list)
-	: TSystem(AGame, AGamePath, AROM_list)
+DOTMATRIX::DOTMATRIX(Byte machine_type)
 {
-//    Priority = tpLowest;
-    board_type = BFM_DOTMATRIX;
-    MatrixDebug->SetProcess(this,2);
-    board.setparent(this);
-    Suspended = false;
+  clock = 2000000;
+  machine = machine_type;
 }
+// 45afe4
 //---------------------------------------------------------------------------
-void __fastcall TDOTMATRIX::Run()
+
+void DOTMATRIX::hard_reset(Byte)
 {
-int cycles;
-
-  board.refresh = 0;
-  hard_reset();
-
-  while ( !Terminated ) {
-    cycles += board.execute();
-    if ( cycles > Speed2 ) {
-      Sleep(1);
-      cycles = 0;
-    }
-  }
+  reset();
+  irq = false;
+  nmi = false;
+  blocks = 0;
+  bcount = 0;
+  unk781043 = 0;
+  latch = 0;
+  readpos = 0;
+  writepos = 0;
+  status = 0;
+  pos = 0;
+  memset(map, 0, sizeof(map));
+  frame_in = 0;
+  frame_out = 0;
+  updated = false;
+  set_busy(false);
+  system->do_matrix();
 }
+// 45b070
 //---------------------------------------------------------------------------
 
-void DOTMATRIX::setparent(TDOTMATRIX *AParent)
-{
-  parent = AParent;
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TDOTMATRIX::load_intelhex(void)
-{
-FILE		*fp;
-int		addr, count;
-struct stat statbuf;
-String filename;
-int size;
-
-  addr = 0;
-  size = 0;
-  for ( count = 0; count < ROMList->Count; count++ ) {
-	fp = fopen(ROMList->Strings[count].c_str(), "rb");
-    if ( fp != NULL ) {
-      stat( ROMList->Strings[count].c_str(), &statbuf);
-      size += statbuf.st_size;
-      fclose(fp);
-    }
-  }
-  
-  if ( size < 0x10000 )
-    addr = 0x10000 - size;
-
-  for ( count = ROMList->Count; count ; count-- ) {
-	fp = fopen(ROMList->Strings[count-1].c_str(), "rb");
-    if ( fp != NULL ) {
-      stat( ROMList->Strings[count-1].c_str(), &statbuf);
-      size = statbuf.st_size;
-      fread( &board.memory[addr], size, 1, fp);
-      addr += size;
-      fclose(fp);
-    }
-  }
-}
-//---------------------------------------------------------------------------
-
-void __fastcall TDOTMATRIX::hard_reset(void)
-{
-  board.reset();
-  board.display.reset();
-  board.irq = false;
-  board.firq = false;
-  board.blocks = 0;
-  board.bcount = 0;
-  
-  board.cycles = 0;
-  board.chr = 0;
-  board.latch = 0;
-  for ( int i = 0; i < 9*21; i++ )
-    board.map[i] = 0;
-}
-
-//---------------------------------------------------------------------------
-void __fastcall TDOTMATRIX::sendchar(Byte chr)
-{
-  board.chr = chr;
-  board.irq = true;
-}
-
-//---------------------------------------------------------------------------
 int DOTMATRIX::execute(void)
 {
-	int cycles;
+  int time;
+  int *regs;
 
-    refresh++;
-    if ( refresh == 100000 )
-      refresh = 0;
-    switch ( parent->state ) {
-      case 0:
-        parent->Stopped = false;
-        parent->sts = ++parent->sts % TRACE_SIZE;
-        parent->trace[parent->sts].pc = pc.w.l;
-        cycles = mc6809::execute();
-        parent->Total_cycles += cycles;
-        fiftyHz += cycles;
-        parent->trace[parent->sts].a  = dd.b.h;
-        parent->trace[parent->sts].b  = dd.b.l;
-        parent->trace[parent->sts].x  = x.w.l;
-        parent->trace[parent->sts].y  = y.w.l;
-        parent->trace[parent->sts].u  = u.w.l;
-        parent->trace[parent->sts].s  = s.w.l;
-        if ( fiftyHz >= 8000 ) {
-          fiftyHz -= 8000;
-          firq = true;
-        }
-        if ( parent->state == 2 )
-          break;
-	    if ( firq ) {
-          irq_state[M6809_NMI_LINE] = M6809_ASSERT_LINE;
-		  interrupt();
-        }
-	    if ( irq ) {
-          irq_state[M6809_IRQ_LINE] = M6809_ASSERT_LINE;
-		  interrupt();
-        }
-        if ( pc.w.l == parent->bp )
-          parent->state = 4;
-        break;
-      case 1:
-        parent->sts = ++parent->sts % TRACE_SIZE;
-        parent->trace[parent->sts].pc = pc.w.l;
-	    cycles = mc6809::execute();
-        parent->Total_cycles += cycles;
-        fiftyHz += cycles;
-        parent->trace[parent->sts].a  = dd.b.h;
-        parent->trace[parent->sts].b  = dd.b.l;
-        parent->trace[parent->sts].x  = x.w.l;
-        parent->trace[parent->sts].y  = y.w.l;
-        parent->trace[parent->sts].u  = u.w.l;
-        parent->trace[parent->sts].s  = s.w.l;
-        if ( fiftyHz >= 4000 ) {
-          fiftyHz -= 4000;
-          firq = true;
-        }
-	    if ( firq ) {
-          irq_state[M6809_NMI_LINE] = M6809_ASSERT_LINE;
-		  interrupt();
-        }
-	    if ( irq ) {
-          irq_state[M6809_IRQ_LINE] = M6809_ASSERT_LINE;
-		  interrupt();
-        }
-      case 2:
-      case 3:
-      case 4:
-        parent->do_debug();
-        MatrixDebug->Halt();
-        parent->state = 10;
-        break;
-      case 5:
-        parent->hard_reset();
-        parent->state = 0;
-        break;
-      case 6:
-        MatrixDebug->RunClick(NULL);
-        break;
-      default:
-        parent->Stopped = true;
-        break;
+  trace_ptr->pc = pc.w.l;
+  time = step();
+  nmi_timer += time;
+  if ( trace_on ) {
+    regs = (int *)trace_ptr;
+    regs[2] = m09.d.b.h;
+    regs[3] = m09.d.b.l;
+    regs[4] = m09.x.w.l;
+    regs[5] = m09.y.w.l;
+    regs[6] = m09.u.w.l;
+    regs[7] = m09.s.w.l;
+    regs[8] = m09.cc;
+  }
+  if ( nmi_timer >= 1000 ) {
+    nmi_timer -= 1000;
+    nmi = true;
+  }
+  if ( nmi )
+    ENTER_INTERRUPT(M6809_NMI);
+  else if ( irq )
+    ENTER_INTERRUPT(M6809_IRQ);
+  check_execute(pc.w.l, 0);
+  return time;
+}
+// 45b108
+//---------------------------------------------------------------------------
+
+void DOTMATRIX::trace_text(const trace_t *ptr, char *text)
+{
+  const int *regs = (const int *)ptr;
+  char line[52];
+
+  if ( strlen(text) < 42 )
+    strncat(text, "                                                    ", 42 - strlen(text));
+  sprintf(line, "   %02x %02x %04x %04x %04X %04X %02X",
+          regs[2], regs[3], regs[4], regs[5], regs[6], regs[7], regs[8]);
+  strcat(text, line);
+}
+// 45b1c4
+//---------------------------------------------------------------------------
+
+Byte __fastcall DOTMATRIX::read(int addr)
+{
+  Word offset = addr;
+  Byte value = 0;
+
+  if ( offset >= 0x4000 )
+    value = memory[offset];
+  else if ( offset < 0x2000 )
+    value = ram[offset];
+  else if ( offset == 0x3000 ) {
+    if ( readpos != writepos ) {
+      value = input[readpos++];
+      if ( readpos >= MATRIX_INPUT )
+        readpos = 0;
+      if ( readpos == writepos )
+        irq = false;
+      else {
+        sprintf(buffer, "Another char read %d write %d", readpos, writepos);
+        DataWindow->AddMessage(buffer, 0xb0);
+      }
     }
-
-  return cycles;
+  } else if ( errors )
+    state = MS_EXECUTE_BP;
+  check_read(offset, value, pc.w.l);
+  return value;
 }
+// 45b228
 //---------------------------------------------------------------------------
 
-void __fastcall TDOTMATRIX::UpdateDebug(void)
+void __fastcall DOTMATRIX::write(int addr, Byte value)
 {
-  MatrixDebug->Debug_Display();
-}
-//---------------------------------------------------------------------------
+  Word offset = addr;
 
-void __fastcall TDOTMATRIX::UpdateTrace(void)
-{
-char buffer[80];
-int count;
-int addr;
-Word pos;
-char args[50];
-
-  MatrixDebug->Code->Items->Clear();
-  pos = sts + 1;
-  for ( count = 0; count < TRACE_SIZE; count++ ) {
-    addr = trace[pos].pc;
-    board.dasm( addr, buffer);
-    strncat( buffer, "                                   ", 35 - strlen(buffer));
-    sprintf( args, "   %02x %02x %04x %04x %04X %04X",
-             trace[pos].a, trace[pos].b,trace[pos].x,trace[pos].y,trace[pos].u,trace[pos].s);
-    strcat( buffer, args);
-    MatrixDebug->Code->Items->Add(buffer);
-    pos = ( pos + 1 ) % TRACE_SIZE;
-  }
-}
-//---------------------------------------------------------------------------
-
-Byte DOTMATRIX::read(Word addr)
-{
-Byte		ret = 0;
-int value;
-
-  if ( addr < 0x2000 )
-    ret = ram[addr];
-  else if ( addr >= 0x4000 )
-    ret = memory[addr];
-  else {
-	switch ( addr ) {
-      case 0x3000:
-        ret = queue[readpos++];
-        if ( readpos >= 500 )
-          readpos = 0;
-        if ( readpos == writepos ) {
-          irq_state[M6809_IRQ_LINE] = M6809_CLEAR_LINE;
-          irq = false;
-        }
-//        latch = 0;
-        break;
-      default:
-        sprintf(buffer, "read @ %04x", addr);
-        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-        break;
-	}
-  }
-  if ( (addr & parent->read_mask) == parent->read_bp ) {
-    if ( (ret & parent->read_value_mask) == parent->read_value_bp ) {
-      parent->read_addr = addr;
-      parent->read_value = ret;
-      if ( parent->readbp )
-        parent->state = 2;
-    }
-  }
-
-  return ret;
-}
-//---------------------------------------------------------------------------
-
-void DOTMATRIX::write(Word addr, Byte x)
-{
-  if ( addr < 0x2000 )
-    ram[addr] = x;
-  else if ( addr < 0x4000 ) {
-    switch ( addr ) {
+  if ( offset < 0x2000 )
+    ram[offset] = value;
+  else if ( offset < 0x4000 )
+    switch ( offset ) {
       case 0x2000:
-//        if ( ( x & 8 ) != ( status & 8 ) )
-//          Form1->UpdateStatus( ((x & 8) << 1) ^ 0x10 );
-        if ( x != status ) {
-          sprintf(buffer, "busy %02x", x);
-          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-        }
-        status = x;
+        if ( value & 1 )
+          latch = 0;
+        if ( (value ^ status) & 8 )
+          set_busy(value & 8);
+        status = value;
         break;
       case 0x2800:
-        if ( map[pos] != x )
+        if ( map[pos] != value ) {
           updated = true;
-        map[pos++] = x;
-//        segdata[bcount] = x;
-        bcount++;
-        if ( bcount == 9 ) {
+          map[pos] = value;
+        }
+        pos++;
+        if ( ++bcount >= 9 ) {
           bcount = 0;
-          blocks++;
-//          sprintf(buffer, "%02x %02x %02x %02x %02x %02x %02x %02x %02x",
-//                  segdata[0],segdata[1],segdata[2],segdata[3],segdata[4],
-//                  segdata[5],segdata[6],segdata[7],segdata[8]);
-//          DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-//          sprintf(buffer, "pos = %d blocks = %d Data %02x", pos, blocks, x);
- //         DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-          if ( blocks == 21 ) {
+          if ( ++blocks >= 21 ) {
             blocks = 0;
             pos = 0;
-            if ( updated )
-              parent->do_matrix();
-            updated = false;
+            if ( updated ) {
+              memcpy(frames[frame_in++], map, sizeof(map));
+              if ( frame_in >= MATRIX_FRAMES )
+                frame_in = 0;
+              system->do_matrix();
+              updated = false;
+            }
           }
         }
         break;
       case 0x3800:
-        irq_state[M6809_NMI_LINE] = M6809_CLEAR_LINE;
-        firq = false;
+        nmi = false;
         break;
       default:
-        sprintf(buffer, "write @ %04x Data %02x", addr, x);
-        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-	    break;
+        if ( errors )
+          state = MS_EXECUTE_BP;
+        break;
     }
-  }
-  if ( (addr & parent->write_mask) == parent->write_bp ) {
-    if ((x & parent->write_value_mask) == parent->write_value_bp ) {
-      parent->write_addr = addr;
-      parent->write_value = x;
-      if ( parent->writebp )
-        parent->state = 3;
-    }
-  }
+  check_write(offset, value, 0);
 }
-//---------------------------------------------------------------------------
-void __fastcall TDOTMATRIX::UpdateMatrix(void)
-{
-  UpdateMatrixs(board.map);
-}
-//---------------------------------------------------------------------------
-int __fastcall TDOTMATRIX::getpc(void)
-{
-  return board.pc.w.l;
-}
-//---------------------------------------------------------------------------
-int __fastcall TDOTMATRIX::getmemory(int address)
-{
-  if ( address >= 0x4000 )
-    return board.memory[address];
-  else
-    return board.ram[address];
-}
-//---------------------------------------------------------------------------
-void __fastcall TDOTMATRIX::setmemory(int address, Byte value)
-{
-  if ( address < 0x2000 )
-    board.ram[address] = value;
-}
-//---------------------------------------------------------------------------
-int __fastcall TDOTMATRIX::dasm(int pc, char *buffer)
-{
-  return board.dasm(pc,buffer);
-}
-//---------------------------------------------------------------------------
-void __fastcall TDOTMATRIX::ClearRAM(void)
-{
-  for ( int i = 0; i < 0x2000; i++ )
-    board.ram[i] = 0;
-}
-//---------------------------------------------------------------------------
-void __fastcall TDOTMATRIX::SaveToStream(Byte *&ptr)
-{
-  savestate(ptr,board.memory);
-  savestate(ptr,board.refresh);
-  savestate(ptr,board.fiftyHz);
-  board.SaveToStream(ptr);
-  board.display.SaveToStream(ptr);
-}
-//---------------------------------------------------------------------------
-void __fastcall TDOTMATRIX::LoadFromStream(Byte *&ptr)
-{
-  readstate(ptr,board.memory);
-  readstate(ptr,board.refresh);
-  readstate(ptr,board.fiftyHz);
-  board.LoadFromStream(ptr);
-  board.display.LoadFromStream(ptr);
-}
-//---------------------------------------------------------------------------
-void __fastcall TDOTMATRIX::QueueChar(Byte ch)
-{
-  board.queue[board.writepos++] = ch;
-  if ( board.writepos >= 500 )
-    board.writepos = 0;
-  board.irq = true;
-}
+// 45b318
 //---------------------------------------------------------------------------
 
+int DOTMATRIX::getpc(void)
+{
+  return pc.w.l;
+}
+// 45b48c
+//---------------------------------------------------------------------------
+
+int DOTMATRIX::memory_size(Byte space)
+{
+  switch ( space ) {
+    case 0:
+    case 1:
+      return 0x10000;
+    case 2:
+      return 0x2000;
+  }
+  return 0;
+}
+// 45b494
+//---------------------------------------------------------------------------
+
+int DOTMATRIX::getmemory(unsigned int address, int, int)
+{
+  if ( address >= 0x4000 && address < 0x10000 )
+    return memory[address];
+  if ( address < 0x2000 )
+    return ram[address];
+  return -1;
+}
+// 45b4ac
+//---------------------------------------------------------------------------
+
+void DOTMATRIX::setmemory(int address, Byte value, int)
+{
+  if ( (unsigned int)address < 0x2000 )
+    ram[address] = value;
+}
+// 45b4e4
+//---------------------------------------------------------------------------
+
+int DOTMATRIX::disasm(int pc, char *buff, char **, int)
+{
+  return dasm(pc, buff, 0);
+}
+// 45b4fc
+//---------------------------------------------------------------------------
+
+void DOTMATRIX::ClearRAM(void)
+{
+  memset(ram, 0, sizeof(ram));
+}
+// 45b50c
+//---------------------------------------------------------------------------
+
+// A character from the machine
+
+void DOTMATRIX::receive(Byte chr)
+{
+  input[writepos++] = chr;
+  if ( writepos >= MATRIX_INPUT )
+    writepos = 0;
+  irq = true;
+  latch = 1;
+}
+// 45b524
+//---------------------------------------------------------------------------
+
+// The busy line of the board is one of the machine's inputs
+
+void DOTMATRIX::set_busy(bool on)
+{
+  int nbr;
+
+  if ( MatrixBusyLine != 0xff )
+    nbr = MatrixBusyLine;
+  else
+    switch ( machine ) {
+      case BFM_SCORPION2:
+        nbr = 0x40;
+        break;
+      case 12:					// not ported yet
+        nbr = 0x0e;
+        break;
+      case 16:
+        nbr = 0x14;
+        break;
+      default:
+        return;
+    }
+  if ( on )
+    matrix[nbr >> 3] |= 1 << (nbr & 7);
+  else
+    matrix[nbr >> 3] &= ~(1 << (nbr & 7));
+}
+// 45b55c
+//---------------------------------------------------------------------------

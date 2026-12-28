@@ -1008,6 +1008,19 @@ Byte bit;
 }
 // 5202ac
 //---------------------------------------------------------------------------
+// Shows the first lamps with or without their brightness
+void lamps::set_show_brightness(int nbr, bool state)
+{
+int i;
+
+  if ( state != show_brightness ) {
+    show_brightness = state;
+    for ( i = 0; i < nbr; i++ )
+      show(&lamp[i]);
+  }
+}
+// 5202e8
+//---------------------------------------------------------------------------
 // Queues a lamp for the window if the layout shows it, and drives lamp hoppers
 bool lamps::show(lamp_t *ptr)
 {

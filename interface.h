@@ -111,6 +111,7 @@ struct TLayoutItem : public TGraphicControl
     virtual void SetState(int index, int on, int brightness) {}		// 58	lamps and leds
     virtual void SetText(const alpha_text *text) {}					// 68	displays
     virtual void SetIntensity(int level) {}							// 6c
+    virtual void SetFrame(const Byte *data, int size) {}			// 84	dot matrix displays
     // Part of TSystem::SetReels in v20.1: copies steps, stops, opto type, ...
     virtual void GetReel(reel_t *ptr, int offset) {}
 };

@@ -19,6 +19,7 @@
 #include "diag.h"
 #include "shared.h"
 #include "alpha.h"
+#include "BFMAlpha.h"
 #include "lamp.h"
 #include "led.h"
 #include "meter.h"
@@ -90,7 +91,7 @@ __fastcall TSystem::TSystem(void *AOwner, AnsiString AGame, AnsiString AGamePath
   process1 = NULL;
   process2 = NULL;
   has_debugger = false;
-  unk6c = false;
+  has_debugger2 = 0;
   mouse_input = false;
   lamp_links = MainForm->LampLinks;
   led_links = MainForm->LedLinks;
@@ -531,6 +532,51 @@ void TSystem::UpdateDisplays(alpha *alpha_ptr, int nbr, int only)
     }
 }
 // 625fd4
+//---------------------------------------------------------------------------
+
+// The same for a BFM display, whose components have types of their own
+
+void TSystem::UpdateDisplays(BFMalpha *alpha_ptr, int nbr)
+{
+  LampLink *link;
+  alpha::change *ptr;
+
+  while ( alpha_ptr->queue_out != alpha_ptr->queue_in ) {
+    ptr = &alpha_ptr->queue[alpha_ptr->queue_out];
+    for ( link = MainForm->AlphaLinks; link; link = link->next )
+      if ( link->index == nbr )
+        switch ( link->lamp->Type ) {
+          case 0x07:
+          case 0x0c:
+          case 0x16:
+          case 0x19:
+            if ( ptr->text_changed )
+              link->lamp->SetText(&ptr->text);
+            if ( ptr->intensity_changed )
+              link->lamp->SetIntensity(ptr->intensity);
+            break;
+        }
+    if ( ++alpha_ptr->queue_out >= ALPHA_QUEUE )
+      alpha_ptr->queue_out = 0;
+    draws++;
+  }
+}
+// 6260ec
+//---------------------------------------------------------------------------
+
+// Shows a picture on the dot matrix displays of one type
+
+void TSystem::UpdateMatrixs(Byte type, const Byte *data, int size)
+{
+  LampLink *link;
+
+  for ( link = MainForm->AlphaLinks; link; link = link->next )
+    if ( link->lamp->Type == type ) {
+      link->lamp->SetFrame(data, size);
+      draws++;
+    }
+}
+// 62660c
 //---------------------------------------------------------------------------
 
 void __fastcall TSystem::UpdateDebug(void)
