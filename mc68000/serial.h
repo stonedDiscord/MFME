@@ -1,94 +1,97 @@
 //---------------------------------------------------------------------------
+//  68340 serial module
+//
+//  Addresses in comments refer to MFME v20.1
+//
 #ifndef serialH
 #define serialH
 //---------------------------------------------------------------------------
-#endif
+#include "typedefs.h"
 
-#undef int8
-#undef int16
-#undef int32
-#undef uint
-#undef uint8
-#undef uint16
-#undef uint
+#define SERIAL_QUEUE 60
 
-#define int8   signed char			/* ASG: changed from char to signed char */
-#define uint8  unsigned char
-#define int16  short
-#define uint16 unsigned short
-#define int32  long
-#define uint   unsigned int
+// Bits in active
 
-// Status Register
+#define SER_TXA_SHIFT   0x01
+#define SER_TXB_SHIFT   0x02
+#define SER_TXA_LOADED  0x04
+#define SER_TXB_LOADED  0x08
+#define SER_RXA_MESSAGE 0x10    // SendMessageA, waits for RTS
+#define SER_RXB_QUEUE   0x20
+#define SER_RXA_QUEUE   0x40
 
-#define RxRDY 0x1
-#define FFULL 0x2
-#define TxRDY 0x4
-#define TxEMP 0x8
-#define OE    0x10
-#define PE    0x20
-#define FE    0x40
-#define RB    0x80
+typedef void __fastcall (__closure *TSerialTransmit)(uint8 data);
+typedef void __fastcall (__closure *TSerialOutput)(uint8 value, uint8 changed);
 
-// IER Register
-
-#define TxRDYA 0x1
-#define RxRDYA 0x2
-#define DBA    0x4
-#define TxRDYB 0x10
-#define RxRDYB 0x20
-#define DBB    0x40
-#define COS    0x80
+class mc68340;
 
 class serial_module {
 public:
 
-  uint16 mcr;
-  uint8 ilr;
-  uint8 ivr;
-  uint8 acr;
-  uint8 ipcr;
-  uint8 ier;
-  uint8 isr;
-  uint8 opcr;
-  uint8 op;
-  uint8 ip;
-  uint8 mr2a;
-  uint8 mr2b;
-  uint8 mr1a, mr1b;
-  uint8 csra, csrb;
-  uint8 sra, srb;
-  uint8 cra, crb;
-  uint8 tba, tbb;
-  uint8 rba, rbb;
-  uint8 rtsa, rtsb;
-  bool messageA, messageB;
-  void write(uint offset, uint8 value);
-  uint read8(uint offset);
-  void reset(void);
-  void tick(uint num_clks);
-  void send_char(uint8 ch);
-  uint8 bufferA[60], lenA;
-  uint8 send_buffA[60];
-  uint8 bufferB[60], lenB;
-  uint8 send_buffB[60];
-  void SendMessageA(uint8 *message, int length);
-  void SendMessageB(uint8 *message, int length);
+  uint16 mcr;               // 00
+  uint8 ilr;                // 02
+  uint8 ivr;                // 03
+  uint8 acr;                // 04
+  uint8 ipcr;               // 05
+  uint8 ier;                // 06
+  uint8 isr;                // 07
+  uint8 opcr;               // 08
+  uint8 mr2a, mr2b;         // 09
+  uint8 mr1a, mr1b;         // 0b
+  uint8 csra, csrb;         // 0d
+  uint8 sra, srb;           // 0f
+  uint8 cra, crb;           // 11
+  int tba, tbb;             // 14 holding registers, -1 = empty
+  uint8 rba, rbb;           // 1c
+  uint8 rtsa, rtsb;         // 1e
+  uint8 ctsa, ctsb;         // 20
+  bool RxA, RxB, TxA, TxB;  // 22 enabled
+  int unk28;
+  int tx_timerA;            // 2c
+  int tx_timerB;            // 30
+  uint8 tx_shiftA, tx_shiftB;   // 34
+  bool escaped;             // 36 last byte of the message was not a repeated 7f
+  bool escape;              // 37 send 7f twice
+  bool overrunA, overrunB;  // 38
+  uint8 send_countA;        // 3a write position for QueueA
+  uint8 send_posA;          // 3b
+  int send_delayA;          // 3c
+  int send_delayB;          // 40
+  int tx_timeA, rx_timeA;   // 44 clocks for each character
+  int tx_timeB, rx_timeB;   // 4c
+  uint8 send_buffA[SERIAL_QUEUE];   // 54
+  uint8 send_buffB[SERIAL_QUEUE];   // 90
+  uint8 send_countB;        // cc write position for QueueB
+  uint8 send_posB;          // cd
+  uint8 fifoA[4];           // ce
+  uint8 fifo_countA;        // d2
+  uint8 fifoB[4];           // d3
+  uint8 fifo_countB;        // d7
+  mc68340 *parent;          // d8
+  uint8 op;                 // dc
+  uint8 new_op;             // dd
+  uint8 ip;                 // de
+  uint32 active;            // e0
+  int tx_baudA, rx_baudA;   // e4
+  int tx_baudB, rx_baudB;   // ec
+  TSerialTransmit OnTransmitA;  // f4
+  TSerialTransmit OnTransmitB;  // fc
+  TSerialOutput OnOutput;   // 104 gets the level of the pins, inverted op
+
+  serial_module(mc68340 *ptr);
+  void clock_changed(void);
+  void reset(bool warm);
+  void write(uint32 offset, uint8 value);
+  uint8 read8(uint32 offset);
+  void tick(int num_clks);
+  void SendMessageA(const uint8 *message, int length, bool aescape);
+  void QueueA(const uint8 *message, int length);
+  void QueueB(const uint8 *message, int length);
+  void receiveB(uint8 ch);
 private:
-  bool RxA, RxB, TxA, TxB;
-  bool transmitA, delayA;
-  bool transmitB, delayB;
-  uint8 txa, txb;
-  uint8 buffposA, send_countA, send_posA, send_delayA;
-  uint8 buffposB, send_countB, send_posB, send_delayB;
-  uint8 fifoA[40], fifo_countA;
-  uint8 fifoB[40], fifo_countB;
-  void cksum(uint8 *buffer, int length);
-  void roll(uint8 value);
-  uint16 total;
-  int opto;
-  int roto;
-  int roto2;
-  int reelpos;
+  void receiveA(uint8 ch);
+  void set_baud(int channels);
+  void set_op(uint8 value);
 };
 
+#endif

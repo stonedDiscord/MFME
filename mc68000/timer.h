@@ -1,23 +1,12 @@
 //---------------------------------------------------------------------------
+//  68340 timer modules
+//
+//  Addresses in comments refer to MFME v20.1
+//
 #ifndef timerH
 #define timerH
 //---------------------------------------------------------------------------
-#endif
-
-#undef int8
-#undef int16
-#undef int32
-#undef uint
-#undef uint8
-#undef uint16
-#undef uint
-
-#define int8   signed char			/* ASG: changed from char to signed char */
-#define uint8  unsigned char
-#define int16  short
-#define uint16 unsigned short
-#define int32  long
-#define uint   unsigned int
+#include "typedefs.h"
 
 #define TIMER_MCR 0x0
 #define TIMER_IR 0x04
@@ -41,43 +30,49 @@
 #define SR_TG  0x2000
 #define SR_IRQ 0x8000
 #define SR_ON  0x0400
+#define SR_OUT 0x0200
 #define SR_PREL  0x00ff
-
-
 
 class timer_module {
 public:
 
   struct reg {
       uint16 dummy[23];
-      uint16 com;
-      uint16 prel2;
-      uint16 prel1;
-      uint16 cntr;
-      uint16 sr;
-      uint16 cr;
-      uint16 ir;
-      uint16 res;
-      uint16 mcr;
+      uint16 com;       // 2e
+      uint16 prel2;     // 30
+      uint16 prel1;     // 32
+      uint16 cntr;      // 34
+      uint16 sr;        // 36
+      uint16 cr;        // 38
+      uint16 ir;        // 3a
+      uint16 res;       // 3c
+      uint16 mcr;       // 3e
   };
   union timers {
     uint8 memory[0x80];
     struct reg regs[2];
   } timer;
-  uint prescale;
-  uint ticks;
-  bool enabled[2];
-  void write(uint offset, uint8 value);
-  void write(uint offset, uint16 value);
-  void write(uint offset, uint value);
-  uint read8(uint offset);
-  uint read16(uint offset);
-  uint read32(uint offset);
-  void reset(void);
-  void tick(uint clks);
+  struct {
+    uint32 shift;       // 00 clocks for each count, as a power of 2
+    uint32 mask;        // 04
+    uint32 ticks;       // 08
+    uint32 mode;        // 0c
+    bool phase;         // 10 counting preload 2 in variable duty-cycle mode
+    bool enabled;       // 11
+    bool output;        // 12
+    uint8 unk13;        // 13
+    uint8 duty;         // 14 0 - 255
+  } state[2];           // 80
+  void write(uint32 offset, uint8 value);
+  void write(uint32 offset, uint16 value);
+  void write(uint32 offset, uint32 value);
+  uint8 read8(uint32 offset);
+  uint16 read16(uint32 offset);
+  uint32 read32(uint32 offset);
+  void reset(bool warm);
+  void tick(int num_clks);
 private:
-  uint makeint16(uint base);
-  uint makeint(uint base);
-  void update(uint base);
+  void update(uint32 base);
 };
 
+#endif

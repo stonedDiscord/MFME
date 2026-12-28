@@ -1216,8 +1216,9 @@ void mc68000::m68000_adda_ai_16(void)
 void mc68000::m68000_adda_pi_16(void)
 {
 	uint *a_dst = &AX;
+	uint src = MAKE_INT_16(m68ki_read_16(EA_PI_16)); /* first, it can change *a_dst */
 
-	*a_dst = MASK_OUT_ABOVE_32(*a_dst + MAKE_INT_16(m68ki_read_16(EA_PI_16)));
+	*a_dst = MASK_OUT_ABOVE_32(*a_dst + src);
 	USE_CLKS(8+4);
 }
 
@@ -1225,8 +1226,9 @@ void mc68000::m68000_adda_pi_16(void)
 void mc68000::m68000_adda_pd_16(void)
 {
 	uint *a_dst = &AX;
+	uint src = MAKE_INT_16(m68ki_read_16(EA_PD_16)); /* first, it can change *a_dst */
 
-	*a_dst = MASK_OUT_ABOVE_32(*a_dst + MAKE_INT_16(m68ki_read_16(EA_PD_16)));
+	*a_dst = MASK_OUT_ABOVE_32(*a_dst + src);
 	USE_CLKS(8+6);
 }
 
@@ -1326,8 +1328,9 @@ void mc68000::m68000_adda_ai_32(void)
 void mc68000::m68000_adda_pi_32(void)
 {
 	uint *a_dst = &AX;
+	uint src = m68ki_read_32(EA_PI_32); /* first, it can change *a_dst */
 
-	*a_dst = MASK_OUT_ABOVE_32(*a_dst + m68ki_read_32(EA_PI_32));
+	*a_dst = MASK_OUT_ABOVE_32(*a_dst + src);
 	USE_CLKS(6+8);
 }
 
@@ -1335,8 +1338,9 @@ void mc68000::m68000_adda_pi_32(void)
 void mc68000::m68000_adda_pd_32(void)
 {
 	uint *a_dst = &AX;
+	uint src = m68ki_read_32(EA_PD_32); /* first, it can change *a_dst */
 
-	*a_dst = MASK_OUT_ABOVE_32(*a_dst + m68ki_read_32(EA_PD_32));
+	*a_dst = MASK_OUT_ABOVE_32(*a_dst + src);
 	USE_CLKS(6+10);
 }
 
@@ -7671,7 +7675,7 @@ void mc68000::m68020_cas2_16(void)
 		uint dst1 = m68ki_read_16(ea1);
 		uint res1 = MASK_OUT_ABOVE_16(dst1 - *r_src1);
 		uint *r_src2 = &CPU_D[word2 & 7];
-		uint ea2 = m68k_cpu_dar[word2 >> 15][(word2 >> 12) & 7];
+		uint ea2 = m68k_cpu_dar[(word2 >> 15) & 1][(word2 >> 12) & 7]; /* v20.1 leaves the upper half in and reads outside the array */
 		uint dst2 = m68ki_read_16(ea2);
 		uint res2;
 
@@ -7717,7 +7721,7 @@ void mc68000::m68020_cas2_32(void)
 		uint dst1 = m68ki_read_32(ea1);
 		uint res1 = MASK_OUT_ABOVE_32(dst1 - *r_src1);
 		uint *r_src2 = &CPU_D[word2 & 7];
-		uint ea2 = m68k_cpu_dar[word2 >> 15][(word2 >> 12) & 7];
+		uint ea2 = m68k_cpu_dar[(word2 >> 15) & 1][(word2 >> 12) & 7]; /* v20.1 leaves the upper half in and reads outside the array */
 		uint dst2 = m68ki_read_32(ea2);
 		uint res2;
 
@@ -10434,65 +10438,30 @@ void mc68000::m68000_cmpm_32(void)
 
 void mc68000::m68020_cpbcc(void)
 {
-	if (CPU_MODE & CPU_MODE_EC020_PLUS)
-	{
-		M68K_DO_LOG((M68K_LOG, "%s at %08x: called unimplemented instruction %04x (%s)\n",
-					 m68k_cpu_names[CPU_MODE], ADDRESS_68K(CPU_PC - 2), CPU_IR,
-					 m68k_disassemble_quick(ADDRESS_68K(CPU_PC - 2))));
-		return;
-	}
 	m68000_1111();
 }
 
 
 void mc68000::m68020_cpdbcc(void)
 {
-	if (CPU_MODE & CPU_MODE_EC020_PLUS)
-	{
-		M68K_DO_LOG((M68K_LOG, "%s at %08x: called unimplemented instruction %04x (%s)\n",
-					 m68k_cpu_names[CPU_MODE], ADDRESS_68K(CPU_PC - 2), CPU_IR,
-					 m68k_disassemble_quick(ADDRESS_68K(CPU_PC - 2))));
-		return;
-	}
 	m68000_1111();
 }
 
 
 void mc68000::m68020_cpgen(void)
 {
-	if (CPU_MODE & CPU_MODE_EC020_PLUS)
-	{
-		M68K_DO_LOG((M68K_LOG, "%s at %08x: called unimplemented instruction %04x (%s)\n",
-					 m68k_cpu_names[CPU_MODE], ADDRESS_68K(CPU_PC - 2), CPU_IR,
-					 m68k_disassemble_quick(ADDRESS_68K(CPU_PC - 2))));
-		return;
-	}
 	m68000_1111();
 }
 
 
 void mc68000::m68020_cpscc(void)
 {
-	if (CPU_MODE & CPU_MODE_EC020_PLUS)
-	{
-		M68K_DO_LOG((M68K_LOG, "%s at %08x: called unimplemented instruction %04x (%s)\n",
-					 m68k_cpu_names[CPU_MODE], ADDRESS_68K(CPU_PC - 2), CPU_IR,
-					 m68k_disassemble_quick(ADDRESS_68K(CPU_PC - 2))));
-		return;
-	}
 	m68000_1111();
 }
 
 
 void mc68000::m68020_cptrapcc(void)
 {
-	if (CPU_MODE & CPU_MODE_EC020_PLUS)
-	{
-		M68K_DO_LOG((M68K_LOG, "%s at %08x: called unimplemented instruction %04x (%s)\n",
-					 m68k_cpu_names[CPU_MODE], ADDRESS_68K(CPU_PC - 2), CPU_IR,
-					 m68k_disassemble_quick(ADDRESS_68K(CPU_PC - 2))));
-		return;
-	}
 	m68000_1111();
 }
 

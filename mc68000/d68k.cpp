@@ -95,8 +95,7 @@
 
 /* Opcode handler jump table */
 //void (*g_instruction_table[0x10000])(void);
-/* Flag if disassembler initialized */
-int  g_initialized = 0;
+
 
 char g_dasm_str[100]; /* string to hold disassembly */
 char g_helper_str[100]; /* string to hold helpful info */
@@ -119,17 +118,7 @@ uint g_5bit_data_table[32] =
 char* g_cc[16] =
 {"t", "f", "hi", "ls", "cc", "cs", "ne", "eq", "vc", "vs", "pl", "mi", "ge", "lt", "gt", "le"};
 
-char* g_cpcc[64] =
-{/* 000    001    010    011    100    101    110    111 */
-     "f",  "eq", "ogt", "oge", "olt", "ole", "ogl",  "or", /* 000 */
-    "un", "ueq", "ugt", "uge", "ult", "ule",  "ne",   "t", /* 001 */
-    "sf", "seq",  "gt",  "ge",  "lt",  "le",  "gl"  "gle", /* 010 */
-  "ngle", "ngl", "nle", "nlt", "nge", "ngt", "sne",  "st", /* 011 */
-     "?",   "?",   "?",   "?",   "?",   "?",   "?",   "?", /* 100 */
-     "?",   "?",   "?",   "?",   "?",   "?",   "?",   "?", /* 101 */
-     "?",   "?",   "?",   "?",   "?",   "?",   "?",   "?", /* 110 */
-     "?",   "?",   "?",   "?",   "?",   "?",   "?",   "?"  /* 111 */
-};
+char* g_size[4] = {".b", ".w", ".l", ".?"};
 
 /* ======================================================================== */
 /* =========================== UTILITY FUNCTIONS ========================== */
@@ -169,6 +158,7 @@ char* g_cpcc[64] =
 int mc68000::dasm(int pc, char* str_buff)
 {
 uint loop;
+uint clks;
 char *ptr = str_buff;
 
    if(!g_initialized)
@@ -176,8 +166,9 @@ char *ptr = str_buff;
       build_opcode_table();
       g_initialized = 1;
    }
-   g_cpu_pc = pc;
    g_helper_str[0] = 0;
+   clks = num_clks; /* the reads must not use up any time */
+   g_cpu_pc = pc;
    g_cpu_ir = read_imm_16();
    (this->*g_instruction_table[g_cpu_ir])();
    ptr+=sprintf(str_buff, "%08X  ", pc);
@@ -186,27 +177,10 @@ char *ptr = str_buff;
    for ( ; loop < 11; loop++ )
      ptr+=sprintf(ptr, "  ");
    sprintf(ptr, " %s%s", g_dasm_str, g_helper_str);
+   num_clks = clks;
    return g_cpu_pc - pc;
 }
-
-char *mc68000::m68k_disassemble_quick(int pc)
-{
-   char dasm_str[200];
-
-   if(!g_initialized)
-   {
-      build_opcode_table();
-      g_initialized = 1;
-   }
-   g_cpu_pc = pc;
-   g_helper_str[0] = 0;
-   g_cpu_ir = read_imm_16();
-   (this->*g_instruction_table[g_cpu_ir])();
-   sprintf(dasm_str, "%s%s", g_dasm_str, g_helper_str);
-   return dasm_str;
-}
-
-
+// 5635b0
 
 /* 100% portable signed int generators */
 int mc68000::make_int_8(int value)
@@ -284,7 +258,7 @@ char* mc68000::get_imm_str_u(uint size)
    else if(size == 1)
       sprintf(str, "#$%04x", read_imm_16() & 0xffff);
    else
-      sprintf(str, "#$%04x", read_imm_32() & 0xffffffff);
+      sprintf(str, "#$%08x", read_imm_32() & 0xffffffff);
    return str;
 }
 
@@ -821,7 +795,7 @@ void mc68000::d68000_bcc_16(void)
 void mc68000::d68020_bcc_32(void)
 {
    uint temp_pc = g_cpu_pc;
-   sprintf(g_dasm_str, "b%-2s     %x; (2+)", g_cc[(g_cpu_ir>>8)&0xf], temp_pc + read_imm_32());
+   sprintf(g_dasm_str, "b%-2s     %x", g_cc[(g_cpu_ir>>8)&0xf], temp_pc + read_imm_32());
 }
 
 void mc68000::d68000_bchg_r(void)
@@ -848,7 +822,7 @@ void mc68000::d68000_bclr_s(void)
 
 void mc68000::d68010_bkpt(void)
 {
-   sprintf(g_dasm_str, "bkpt #%d; (1+)", g_cpu_ir&7);
+   sprintf(g_dasm_str, "bkpt #%d", g_cpu_ir&7);
 }
 
 void mc68000::d68020_bfchg(void)
@@ -865,7 +839,7 @@ void mc68000::d68020_bfchg(void)
       sprintf(width, "D%d", (extension>>6)&7);
    else
       sprintf(width, "%d", g_5bit_data_table[(extension>>6)&31]);
-   sprintf(g_dasm_str, "bfchg   %s {%s:%s}; (2+)", get_ea_mode_str_8(g_cpu_ir), offset, width);
+   sprintf(g_dasm_str, "bfchg   %s {%s:%s}", get_ea_mode_str_8(g_cpu_ir), offset, width);
 }
 
 void mc68000::d68020_bfclr(void)
@@ -882,7 +856,7 @@ void mc68000::d68020_bfclr(void)
       sprintf(width, "D%d", (extension>>6)&7);
    else
       sprintf(width, "%d", g_5bit_data_table[(extension>>6)&31]);
-   sprintf(g_dasm_str, "bfclr   %s {%s:%s}; (2+)", get_ea_mode_str_8(g_cpu_ir), offset, width);
+   sprintf(g_dasm_str, "bfclr   %s {%s:%s}", get_ea_mode_str_8(g_cpu_ir), offset, width);
 }
 
 void mc68000::d68020_bfexts(void)
@@ -899,7 +873,7 @@ void mc68000::d68020_bfexts(void)
       sprintf(width, "D%d", (extension>>6)&7);
    else
       sprintf(width, "%d", g_5bit_data_table[(extension>>6)&31]);
-   sprintf(g_dasm_str, "bfexts  %s {%s:%s}, D%d; (2+)", get_ea_mode_str_8(g_cpu_ir), offset, width, (extension>>12)&7);
+   sprintf(g_dasm_str, "bfexts  %s {%s:%s}, D%d", get_ea_mode_str_8(g_cpu_ir), offset, width, (extension>>12)&7);
 }
 
 void mc68000::d68020_bfextu(void)
@@ -916,7 +890,7 @@ void mc68000::d68020_bfextu(void)
       sprintf(width, "D%d", (extension>>6)&7);
    else
       sprintf(width, "%d", g_5bit_data_table[(extension>>6)&31]);
-   sprintf(g_dasm_str, "bfextu  %s {%s:%s}, D%d; (2+)", get_ea_mode_str_8(g_cpu_ir), offset, width, (extension>>12)&7);
+   sprintf(g_dasm_str, "bfextu  %s {%s:%s}, D%d", get_ea_mode_str_8(g_cpu_ir), offset, width, (extension>>12)&7);
 }
 
 void mc68000::d68020_bfffo(void)
@@ -933,7 +907,7 @@ void mc68000::d68020_bfffo(void)
       sprintf(width, "D%d", (extension>>6)&7);
    else
       sprintf(width, "%d", g_5bit_data_table[(extension>>6)&31]);
-   sprintf(g_dasm_str, "bfffo   %s {%s:%s}, D%d; (2+)", get_ea_mode_str_8(g_cpu_ir), offset, width, (extension>>12)&7);
+   sprintf(g_dasm_str, "bfffo   %s {%s:%s}, D%d", get_ea_mode_str_8(g_cpu_ir), offset, width, (extension>>12)&7);
 }
 
 void mc68000::d68020_bfins(void)
@@ -950,7 +924,7 @@ void mc68000::d68020_bfins(void)
       sprintf(width, "D%d", (extension>>6)&7);
    else
       sprintf(width, "%d", g_5bit_data_table[(extension>>6)&31]);
-   sprintf(g_dasm_str, "bfins   %s {%s:%s}, D%d; (2+)", get_ea_mode_str_8(g_cpu_ir), offset, width, (extension>>12)&7);
+   sprintf(g_dasm_str, "bfins   %s {%s:%s}, D%d", get_ea_mode_str_8(g_cpu_ir), offset, width, (extension>>12)&7);
 }
 
 void mc68000::d68020_bfset(void)
@@ -967,7 +941,7 @@ void mc68000::d68020_bfset(void)
       sprintf(width, "D%d", (extension>>6)&7);
    else
       sprintf(width, "%d", g_5bit_data_table[(extension>>6)&31]);
-   sprintf(g_dasm_str, "bfset   %s {%s:%s}; (2+)", get_ea_mode_str_8(g_cpu_ir), offset, width);
+   sprintf(g_dasm_str, "bfset   %s {%s:%s}", get_ea_mode_str_8(g_cpu_ir), offset, width);
 }
 
 void mc68000::d68020_bftst(void)
@@ -984,7 +958,7 @@ void mc68000::d68020_bftst(void)
       sprintf(width, "D%d", (extension>>6)&7);
    else
       sprintf(width, "%d", g_5bit_data_table[(extension>>6)&31]);
-   sprintf(g_dasm_str, "bftst   %s {%s:%s}; (2+)", get_ea_mode_str_8(g_cpu_ir), offset, width);
+   sprintf(g_dasm_str, "bftst   %s {%s:%s}", get_ea_mode_str_8(g_cpu_ir), offset, width);
 }
 
 void mc68000::d68000_bra_8(void)
@@ -1002,7 +976,7 @@ void mc68000::d68000_bra_16(void)
 void mc68000::d68020_bra_32(void)
 {
    uint temp_pc = g_cpu_pc;
-   sprintf(g_dasm_str, "bra     %x; (2+)", temp_pc + read_imm_32());
+   sprintf(g_dasm_str, "bra     %x", temp_pc + read_imm_32());
 }
 
 void mc68000::d68000_bset_r(void)
@@ -1031,7 +1005,7 @@ void mc68000::d68000_bsr_16(void)
 void mc68000::d68020_bsr_32(void)
 {
    uint temp_pc = g_cpu_pc;
-   sprintf(g_dasm_str, "bsr     %x; (2+)", temp_pc + peek_imm_32());
+   sprintf(g_dasm_str, "bsr     %x", temp_pc + peek_imm_32());
 }
 
 void mc68000::d68000_btst_r(void)
@@ -1054,25 +1028,25 @@ void mc68000::d68020_callm(void)
 void mc68000::d68020_cas_8(void)
 {
    uint extension = read_imm_16();
-   sprintf(g_dasm_str, "cas.b   D%d, D%d, %s; (2+)", extension&7, (extension>>8)&7, get_ea_mode_str_8(g_cpu_ir));
+   sprintf(g_dasm_str, "cas.b   D%d, D%d, %s", extension&7, (extension>>8)&7, get_ea_mode_str_8(g_cpu_ir));
 }
 
 void mc68000::d68020_cas_16(void)
 {
    uint extension = read_imm_16();
-   sprintf(g_dasm_str, "cas.w   D%d, D%d, %s; (2+)", extension&7, (extension>>8)&7, get_ea_mode_str_16(g_cpu_ir));
+   sprintf(g_dasm_str, "cas.w   D%d, D%d, %s", extension&7, (extension>>8)&7, get_ea_mode_str_16(g_cpu_ir));
 }
 
 void mc68000::d68020_cas_32(void)
 {
    uint extension = read_imm_16();
-   sprintf(g_dasm_str, "cas.l   D%d, D%d, %s; (2+)", extension&7, (extension>>8)&7, get_ea_mode_str_32(g_cpu_ir));
+   sprintf(g_dasm_str, "cas.l   D%d, D%d, %s", extension&7, (extension>>8)&7, get_ea_mode_str_32(g_cpu_ir));
 }
 
 void mc68000::d68020_cas2_16(void)
 {
    uint extension = read_imm_32();
-   sprintf(g_dasm_str, "cas2.w  D%d:D%d:D%d:D%d, (%c%d):(%c%d); (2+)",
+   sprintf(g_dasm_str, "cas2.w  D%d:D%d:D%d:D%d, (%c%d):(%c%d)",
       (extension>>16)&7, extension&7, (extension>>22)&7, (extension>>6)&7,
       BIT_1F(extension) ? 'A' : 'D', (extension>>28)&7,
       BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
@@ -1081,7 +1055,7 @@ void mc68000::d68020_cas2_16(void)
 void mc68000::d68020_cas2_32(void)
 {
    uint extension = read_imm_32();
-   sprintf(g_dasm_str, "cas2.l  D%d:D%d:D%d:D%d, (%c%d):(%c%d); (2+)",
+   sprintf(g_dasm_str, "cas2.l  D%d:D%d:D%d:D%d, (%c%d):(%c%d)",
       (extension>>16)&7, extension&7, (extension>>22)&7, (extension>>6)&7,
       BIT_1F(extension) ? 'A' : 'D', (extension>>28)&7,
       BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
@@ -1094,25 +1068,25 @@ void mc68000::d68000_chk_16(void)
 
 void mc68000::d68020_chk_32(void)
 {
-   sprintf(g_dasm_str, "chk.l   %s, D%d; (2+)", get_ea_mode_str_32(g_cpu_ir), (g_cpu_ir>>9)&7);
+   sprintf(g_dasm_str, "chk.l   %s, D%d", get_ea_mode_str_32(g_cpu_ir), (g_cpu_ir>>9)&7);
 }
 
 void mc68000::d68020_chk2_cmp2_8(void)
 {
    uint extension = read_imm_16();
-   sprintf(g_dasm_str, "%s.b  %s, %c%d; (2+)", BIT_B(extension) ? "chk2" : "cmp2", get_ea_mode_str_8(g_cpu_ir), BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
+   sprintf(g_dasm_str, "%s.b  %s, %c%d", BIT_B(extension) ? "chk2" : "cmp2", get_ea_mode_str_8(g_cpu_ir), BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
 }
 
 void mc68000::d68020_chk2_cmp2_16(void)
 {
    uint extension = read_imm_16();
-   sprintf(g_dasm_str, "%s.w  %s, %c%d; (2+)", BIT_B(extension) ? "chk2" : "cmp2", get_ea_mode_str_16(g_cpu_ir), BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
+   sprintf(g_dasm_str, "%s.w  %s, %c%d", BIT_B(extension) ? "chk2" : "cmp2", get_ea_mode_str_16(g_cpu_ir), BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
 }
 
 void mc68000::d68020_chk2_cmp2_32(void)
 {
    uint extension = read_imm_16();
-   sprintf(g_dasm_str, "%s.l  %s, %c%d; (2+)", BIT_B(extension) ? "chk2" : "cmp2", get_ea_mode_str_32(g_cpu_ir), BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
+   sprintf(g_dasm_str, "%s.l  %s, %c%d", BIT_B(extension) ? "chk2" : "cmp2", get_ea_mode_str_32(g_cpu_ir), BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
 }
 
 void mc68000::d68040_cinv(void)
@@ -1183,13 +1157,13 @@ void mc68000::d68000_cmpi_8(void)
 void mc68000::d68020_cmpi_pcdi_8(void)
 {
    char* str = get_imm_str_s8();
-   sprintf(g_dasm_str, "cmpi.b  %s, %s; (2+)", str, get_ea_mode_str_8(g_cpu_ir));
+   sprintf(g_dasm_str, "cmpi.b  %s, %s", str, get_ea_mode_str_8(g_cpu_ir));
 }
 
 void mc68000::d68020_cmpi_pcix_8(void)
 {
    char* str = get_imm_str_s8();
-   sprintf(g_dasm_str, "cmpi.b  %s, %s; (2+)", str, get_ea_mode_str_8(g_cpu_ir));
+   sprintf(g_dasm_str, "cmpi.b  %s, %s", str, get_ea_mode_str_8(g_cpu_ir));
 }
 
 void mc68000::d68000_cmpi_16(void)
@@ -1201,13 +1175,13 @@ void mc68000::d68000_cmpi_16(void)
 void mc68000::d68020_cmpi_pcdi_16(void)
 {
    char* str = get_imm_str_s16();
-   sprintf(g_dasm_str, "cmpi.w  %s, %s; (2+)", str, get_ea_mode_str_16(g_cpu_ir));
+   sprintf(g_dasm_str, "cmpi.w  %s, %s", str, get_ea_mode_str_16(g_cpu_ir));
 }
 
 void mc68000::d68020_cmpi_pcix_16(void)
 {
    char* str = get_imm_str_s16();
-   sprintf(g_dasm_str, "cmpi.w  %s, %s; (2+)", str, get_ea_mode_str_16(g_cpu_ir));
+   sprintf(g_dasm_str, "cmpi.w  %s, %s", str, get_ea_mode_str_16(g_cpu_ir));
 }
 
 void mc68000::d68000_cmpi_32(void)
@@ -1219,13 +1193,13 @@ void mc68000::d68000_cmpi_32(void)
 void mc68000::d68020_cmpi_pcdi_32(void)
 {
    char* str = get_imm_str_s32();
-   sprintf(g_dasm_str, "cmpi.l  %s, %s; (2+)", str, get_ea_mode_str_32(g_cpu_ir));
+   sprintf(g_dasm_str, "cmpi.l  %s, %s", str, get_ea_mode_str_32(g_cpu_ir));
 }
 
 void mc68000::d68020_cmpi_pcix_32(void)
 {
    char* str = get_imm_str_s32();
-   sprintf(g_dasm_str, "cmpi.l  %s, %s; (2+)", str, get_ea_mode_str_32(g_cpu_ir));
+   sprintf(g_dasm_str, "cmpi.l  %s, %s", str, get_ea_mode_str_32(g_cpu_ir));
 }
 
 void mc68000::d68000_cmpm_8(void)
@@ -1241,93 +1215,6 @@ void mc68000::d68000_cmpm_16(void)
 void mc68000::d68000_cmpm_32(void)
 {
    sprintf(g_dasm_str, "cmpm.l  (A%d)+, (A%d)+", g_cpu_ir&7, (g_cpu_ir>>9)&7);
-}
-
-void mc68000::d68020_cpbcc_16(void)
-{
-   uint extension = read_imm_16();
-   uint new_pc = g_cpu_pc;
-   new_pc += make_int_16(peek_imm_16());
-   sprintf(g_dasm_str, "%db%-4s  %s; %x (extension = %x) (2-3)", (g_cpu_ir>>9)&7, g_cpcc[g_cpu_ir&0x3f], get_imm_str_s16(), new_pc, extension);
-}
-
-void mc68000::d68020_cpbcc_32(void)
-{
-   uint extension = read_imm_16();
-   uint new_pc = g_cpu_pc;
-   new_pc += peek_imm_32();
-   sprintf(g_dasm_str, "%db%-4s  %s; %x (extension = %x) (2-3)", (g_cpu_ir>>9)&7, g_cpcc[g_cpu_ir&0x3f], get_imm_str_s16(), new_pc, extension);
-}
-
-void mc68000::d68020_cpdbcc(void)
-{
-   uint extension1 = read_imm_16();
-   uint extension2 = read_imm_16();
-   uint new_pc = g_cpu_pc;
-   new_pc += make_int_16(peek_imm_16());
-   sprintf(g_dasm_str, "%ddb%-4s D%d,%s; %x (extension = %x) (2-3)", (g_cpu_ir>>9)&7, g_cpcc[extension1&0x3f], g_cpu_ir&7, get_imm_str_s16(), new_pc, extension2);
-}
-
-void mc68000::d68020_cpgen(void)
-{
-   sprintf(g_dasm_str, "%dgen    %s; (2-3)", (g_cpu_ir>>9)&7, get_imm_str_u32());
-}
-
-void mc68000::d68020_cprestore(void)
-{
-   sprintf(g_dasm_str, "%drestore %s; (2-3)", (g_cpu_ir>>9)&7, get_ea_mode_str_8(g_cpu_ir));
-}
-
-void mc68000::d68020_cpsave(void)
-{
-   sprintf(g_dasm_str, "%dsave   %s; (2-3)", (g_cpu_ir>>9)&7, get_ea_mode_str_8(g_cpu_ir));
-}
-
-void mc68000::d68020_cpscc(void)
-{
-   uint extension1 = read_imm_16();
-   uint extension2 = read_imm_16();
-   sprintf(g_dasm_str, "%ds%-4s  %s; (extension = %x) (2-3)", (g_cpu_ir>>9)&7, g_cpcc[extension1&0x3f], get_ea_mode_str_8(g_cpu_ir), extension2);
-}
-
-void mc68000::d68020_cptrapcc_0(void)
-{
-   uint extension1 = read_imm_16();
-   uint extension2 = read_imm_16();
-   sprintf(g_dasm_str, "%dtrap%-4s; (extension = %x) (2-3)", (g_cpu_ir>>9)&7, g_cpcc[extension1&0x3f], extension2);
-}
-
-void mc68000::d68020_cptrapcc_16(void)
-{
-   uint extension1 = read_imm_16();
-   uint extension2 = read_imm_16();
-   sprintf(g_dasm_str, "%dtrap%-4s %s; (extension = %x) (2-3)", (g_cpu_ir>>9)&7, g_cpcc[extension1&0x3f], get_imm_str_u16(), extension2);
-}
-
-void mc68000::d68020_cptrapcc_32(void)
-{
-   uint extension1 = read_imm_16();
-   uint extension2 = read_imm_16();
-   sprintf(g_dasm_str, "%dtrap%-4s %s; (extension = %x) (2-3)", (g_cpu_ir>>9)&7, g_cpcc[extension1&0x3f], get_imm_str_u32(), extension2);
-}
-
-void mc68000::d68040_cpush(void)
-{
-   switch((g_cpu_ir>>3)&3)
-   {
-      case 0:
-         sprintf(g_dasm_str, "cpush (illegal scope); (4)");
-         break;
-      case 1:
-         sprintf(g_dasm_str, "cpushl  %d, (A%d); (4)", (g_cpu_ir>>6)&3, g_cpu_ir&7);
-         break;
-      case 2:
-         sprintf(g_dasm_str, "cpushp  %d, (A%d); (4)", (g_cpu_ir>>6)&3, g_cpu_ir&7);
-         break;
-      case 3:
-         sprintf(g_dasm_str, "cpusha  %d; (4)", (g_cpu_ir>>6)&3);
-         break;
-   }
 }
 
 void mc68000::d68000_dbra(void)
@@ -1357,11 +1244,11 @@ void mc68000::d68020_divl(void)
    uint extension = read_imm_16();
 
    if((extension&7) == ((extension>>12)&7))
-      sprintf(g_dasm_str, "div%c.l  %s, D%d; (2+)", BIT_B(extension) ? 's' : 'u', get_ea_mode_str_32(g_cpu_ir), (extension>>12)&7);
+      sprintf(g_dasm_str, "div%c.l  %s, D%d", BIT_B(extension) ? 's' : 'u', get_ea_mode_str_32(g_cpu_ir), (extension>>12)&7);
    else if(BIT_A(extension))
-      sprintf(g_dasm_str, "div%c.l  %s, D%d:D%d; (2+)", BIT_B(extension) ? 's' : 'u', get_ea_mode_str_32(g_cpu_ir), extension&7, (extension>>12)&7);
+      sprintf(g_dasm_str, "div%c.l  %s, D%d:D%d", BIT_B(extension) ? 's' : 'u', get_ea_mode_str_32(g_cpu_ir), extension&7, (extension>>12)&7);
    else
-      sprintf(g_dasm_str, "div%cl.l %s, D%d:D%d; (2+)", BIT_B(extension) ? 's' : 'u', get_ea_mode_str_32(g_cpu_ir), extension&7, (extension>>12)&7);
+      sprintf(g_dasm_str, "div%cl.l %s, D%d:D%d", BIT_B(extension) ? 's' : 'u', get_ea_mode_str_32(g_cpu_ir), extension&7, (extension>>12)&7);
 }
 
 void mc68000::d68000_eor_8(void)
@@ -1434,7 +1321,7 @@ void mc68000::d68000_ext_32(void)
 
 void mc68000::d68020_extb_32(void)
 {
-   sprintf(g_dasm_str, "extb.l  D%d; (2+)", g_cpu_ir&7);
+   sprintf(g_dasm_str, "extb.l  D%d", g_cpu_ir&7);
 }
 
 void mc68000::d68000_jmp(void)
@@ -1459,7 +1346,7 @@ void mc68000::d68000_link_16(void)
 
 void mc68000::d68020_link_32(void)
 {
-   sprintf(g_dasm_str, "link    A%d, %s; (2+)", g_cpu_ir&7, get_imm_str_s32());
+   sprintf(g_dasm_str, "link    A%d, %s", g_cpu_ir&7, get_imm_str_s32());
 }
 
 void mc68000::d68000_lsr_s_8(void)
@@ -1567,7 +1454,7 @@ void mc68000::d68000_move_to_ccr(void)
 
 void mc68000::d68010_move_fr_ccr(void)
 {
-   sprintf(g_dasm_str, "move    CCR, %s; (1+)", get_ea_mode_str_8(g_cpu_ir));
+   sprintf(g_dasm_str, "move    CCR, %s", get_ea_mode_str_8(g_cpu_ir));
 }
 
 void mc68000::d68000_move_fr_sr(void)
@@ -1662,17 +1549,23 @@ void mc68000::d68010_movec(void)
          reg_name = "SRP";
          processor = "4+";
          break;
+      case 0xc05:
+         reg_name = "RAMBAR";
+         processor = "4+";
+         break;
       default:
          reg_name = make_signed_hex_str_16(extension & 0xfff);
          processor = "?";
    }
 
    if(BIT_1(g_cpu_ir))
-      sprintf(g_dasm_str, "movec %c%d, %s; (%s)", BIT_F(extension) ? 'A' : 'D', (extension>>12)&7, reg_name, processor);
+      sprintf(g_dasm_str, "movec   %c%d, %s; (%s)", BIT_F(extension) ? 'A' : 'D', (extension>>12)&7, reg_name, processor);
    else
-      sprintf(g_dasm_str, "movec %s, %c%d; (%s)", reg_name, BIT_F(extension) ? 'A' : 'D', (extension>>12)&7, processor);
+      sprintf(g_dasm_str, "movec   %s, %c%d; (%s)", reg_name, BIT_F(extension) ? 'A' : 'D', (extension>>12)&7, processor);
 }
 
+/* A register run ends at the first gap. v20.1 only does this in movem_re_32,
+   the other five count registers past the gap and list the wrong ones. */
 void mc68000::d68000_movem_pd_16(void)
 {
    uint data = read_imm_16();
@@ -1691,6 +1584,8 @@ void mc68000::d68000_movem_pd_16(void)
          for(i++;i<8;i++)
             if(data&(1<<(15-i)))
                run_length++;
+            else
+               break;
          if(buffer[0] != 0)
             strcat(buffer, "/");
          sprintf(buffer+strlen(buffer), "D%d", first);
@@ -1707,6 +1602,8 @@ void mc68000::d68000_movem_pd_16(void)
          for(i++;i<8;i++)
             if(data&(1<<(7-i)))
                run_length++;
+            else
+               break;
          if(buffer[0] != 0)
             strcat(buffer, "/");
          sprintf(buffer+strlen(buffer), "A%d", first);
@@ -1735,6 +1632,8 @@ void mc68000::d68000_movem_pd_32(void)
          for(i++;i<8;i++)
             if(data&(1<<(15-i)))
                run_length++;
+            else
+               break;
          if(buffer[0] != 0)
             strcat(buffer, "/");
          sprintf(buffer+strlen(buffer), "D%d", first);
@@ -1751,6 +1650,8 @@ void mc68000::d68000_movem_pd_32(void)
          for(i++;i<8;i++)
             if(data&(1<<(7-i)))
                run_length++;
+            else
+               break;
          if(buffer[0] != 0)
             strcat(buffer, "/");
          sprintf(buffer+strlen(buffer), "A%d", first);
@@ -1779,6 +1680,8 @@ void mc68000::d68000_movem_er_16(void)
          for(i++;i<8;i++)
             if(data&(1<<i))
                run_length++;
+            else
+               break;
          if(buffer[0] != 0)
             strcat(buffer, "/");
          sprintf(buffer+strlen(buffer), "D%d", first);
@@ -1795,6 +1698,8 @@ void mc68000::d68000_movem_er_16(void)
          for(i++;i<8;i++)
             if(data&(1<<(i+8)))
                run_length++;
+            else
+               break;
          if(buffer[0] != 0)
             strcat(buffer, "/");
          sprintf(buffer+strlen(buffer), "A%d", first);
@@ -1823,6 +1728,8 @@ void mc68000::d68000_movem_er_32(void)
          for(i++;i<8;i++)
             if(data&(1<<i))
                run_length++;
+            else
+               break;
          if(buffer[0] != 0)
             strcat(buffer, "/");
          sprintf(buffer+strlen(buffer), "D%d", first);
@@ -1839,6 +1746,8 @@ void mc68000::d68000_movem_er_32(void)
          for(i++;i<8;i++)
             if(data&(1<<(i+8)))
                run_length++;
+            else
+               break;
          if(buffer[0] != 0)
             strcat(buffer, "/");
          sprintf(buffer+strlen(buffer), "A%d", first);
@@ -1867,6 +1776,8 @@ void mc68000::d68000_movem_re_16(void)
          for(i++;i<8;i++)
             if(data&(1<<i))
                run_length++;
+            else
+               break;
          if(buffer[0] != 0)
             strcat(buffer, "/");
          sprintf(buffer+strlen(buffer), "D%d", first);
@@ -1883,6 +1794,8 @@ void mc68000::d68000_movem_re_16(void)
          for(i++;i<8;i++)
             if(data&(1<<(i+8)))
                run_length++;
+            else
+               break;
          if(buffer[0] != 0)
             strcat(buffer, "/");
          sprintf(buffer+strlen(buffer), "A%d", first);
@@ -1911,6 +1824,8 @@ void mc68000::d68000_movem_re_32(void)
          for(i++;i<8;i++)
             if(data&(1<<i))
                run_length++;
+            else
+               break;
          if(buffer[0] != 0)
             strcat(buffer, "/");
          sprintf(buffer+strlen(buffer), "D%d", first);
@@ -1927,6 +1842,8 @@ void mc68000::d68000_movem_re_32(void)
          for(i++;i<8;i++)
             if(data&(1<<(i+8)))
                run_length++;
+            else
+               break;
          if(buffer[0] != 0)
             strcat(buffer, "/");
          sprintf(buffer+strlen(buffer), "A%d", first);
@@ -1961,27 +1878,27 @@ void mc68000::d68010_moves_8(void)
 {
    uint extension = read_imm_16();
    if(BIT_B(extension))
-      sprintf(g_dasm_str, "moves.b %c%d, %s; (1+)", BIT_F(extension) ? 'A' : 'D', (extension>>12)&7, get_ea_mode_str_8(g_cpu_ir));
+      sprintf(g_dasm_str, "moves.b %c%d, %s", BIT_F(extension) ? 'A' : 'D', (extension>>12)&7, get_ea_mode_str_8(g_cpu_ir));
    else
-      sprintf(g_dasm_str, "moves.b %s, %c%d; (1+)", get_ea_mode_str_8(g_cpu_ir), BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
+      sprintf(g_dasm_str, "moves.b %s, %c%d", get_ea_mode_str_8(g_cpu_ir), BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
 }
 
 void mc68000::d68010_moves_16(void)
 {
    uint extension = read_imm_16();
    if(BIT_B(extension))
-      sprintf(g_dasm_str, "moves.b %c%d, %s; (1+)", BIT_F(extension) ? 'A' : 'D', (extension>>12)&7, get_ea_mode_str_16(g_cpu_ir));
+      sprintf(g_dasm_str, "moves.w %c%d, %s", BIT_F(extension) ? 'A' : 'D', (extension>>12)&7, get_ea_mode_str_16(g_cpu_ir));
    else
-      sprintf(g_dasm_str, "moves.b %s, %c%d; (1+)", get_ea_mode_str_16(g_cpu_ir), BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
+      sprintf(g_dasm_str, "moves.w %s, %c%d", get_ea_mode_str_16(g_cpu_ir), BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
 }
 
 void mc68000::d68010_moves_32(void)
 {
    uint extension = read_imm_16();
    if(BIT_B(extension))
-      sprintf(g_dasm_str, "moves.b %c%d, %s; (1+)", BIT_F(extension) ? 'A' : 'D', (extension>>12)&7, get_ea_mode_str_32(g_cpu_ir));
+      sprintf(g_dasm_str, "moves.l %c%d, %s", BIT_F(extension) ? 'A' : 'D', (extension>>12)&7, get_ea_mode_str_32(g_cpu_ir));
    else
-      sprintf(g_dasm_str, "moves.b %s, %c%d; (1+)", get_ea_mode_str_32(g_cpu_ir), BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
+      sprintf(g_dasm_str, "moves.l %s, %c%d", get_ea_mode_str_32(g_cpu_ir), BIT_F(extension) ? 'A' : 'D', (extension>>12)&7);
 }
 
 void mc68000::d68000_moveq(void)
@@ -2029,9 +1946,9 @@ void mc68000::d68020_mull(void)
    uint extension = read_imm_16();
 
    if(BIT_A(extension))
-      sprintf(g_dasm_str, "mul%c.l  %s, D%d; (2+)", BIT_B(extension) ? 's' : 'u', get_ea_mode_str_32(g_cpu_ir), (extension>>12)&7);
+      sprintf(g_dasm_str, "mul%c.l  %s, D%d", BIT_B(extension) ? 's' : 'u', get_ea_mode_str_32(g_cpu_ir), (extension>>12)&7);
    else
-      sprintf(g_dasm_str, "mul%c.l %s, D%d-D%d; (2+)", BIT_B(extension) ? 's' : 'u', get_ea_mode_str_32(g_cpu_ir), extension&7, (extension>>12)&7);
+      sprintf(g_dasm_str, "mul%c.l %s, D%d-D%d", BIT_B(extension) ? 's' : 'u', get_ea_mode_str_32(g_cpu_ir), extension&7, (extension>>12)&7);
 }
 
 void mc68000::d68000_nbcd(void)
@@ -2149,12 +2066,12 @@ void mc68000::d68000_ori_to_sr(void)
 
 void mc68000::d68020_pack_rr(void)
 {
-   sprintf(g_dasm_str, "pack    D%d, D%d, %s; (2+)", g_cpu_ir&7, (g_cpu_ir>>9)&7, get_imm_str_u16());
+   sprintf(g_dasm_str, "pack    D%d, D%d, %s", g_cpu_ir&7, (g_cpu_ir>>9)&7, get_imm_str_u16());
 }
 
 void mc68000::d68020_pack_mm(void)
 {
-   sprintf(g_dasm_str, "pack    -(A%d), -(A%d), %s; (2+)", g_cpu_ir&7, (g_cpu_ir>>9)&7, get_imm_str_u16());
+   sprintf(g_dasm_str, "pack    -(A%d), -(A%d), %s", g_cpu_ir&7, (g_cpu_ir>>9)&7, get_imm_str_u16());
 }
 
 void mc68000::d68000_pea(void)
@@ -2310,7 +2227,7 @@ void mc68000::d68000_roxl_ea(void)
 
 void mc68000::d68010_rtd(void)
 {
-   sprintf(g_dasm_str, "rtd     %s; (1+)", get_imm_str_s16());
+   sprintf(g_dasm_str, "rtd     %s", get_imm_str_s16());
 }
 
 void mc68000::d68000_rte(void)
@@ -2320,7 +2237,7 @@ void mc68000::d68000_rte(void)
 
 void mc68000::d68020_rtm(void)
 {
-   sprintf(g_dasm_str, "rtm     %c%d; (2+)", BIT_3(g_cpu_ir) ? 'A' : 'D', g_cpu_ir&7);
+   sprintf(g_dasm_str, "rtm     %c%d", BIT_3(g_cpu_ir) ? 'A' : 'D', g_cpu_ir&7);
 }
 
 void mc68000::d68000_rtr(void)
@@ -2473,17 +2390,17 @@ void mc68000::d68000_trap(void)
 
 void mc68000::d68020_trapcc_0(void)
 {
-   sprintf(g_dasm_str, "trap%-2s; (2+)", g_cc[(g_cpu_ir>>8)&0xf]);
+   sprintf(g_dasm_str, "trap%-2s", g_cc[(g_cpu_ir>>8)&0xf]);
 }
 
 void mc68000::d68020_trapcc_16(void)
 {
-   sprintf(g_dasm_str, "trap%-2s  %s; (2+)", g_cc[(g_cpu_ir>>8)&0xf], get_imm_str_u16());
+   sprintf(g_dasm_str, "trap%-2s  %s", g_cc[(g_cpu_ir>>8)&0xf], get_imm_str_u16());
 }
 
 void mc68000::d68020_trapcc_32(void)
 {
-   sprintf(g_dasm_str, "trap%-2s  %s; (2+)", g_cc[(g_cpu_ir>>8)&0xf], get_imm_str_u32());
+   sprintf(g_dasm_str, "trap%-2s  %s", g_cc[(g_cpu_ir>>8)&0xf], get_imm_str_u32());
 }
 
 void mc68000::d68000_trapv(void)
@@ -2498,17 +2415,17 @@ void mc68000::d68000_tst_8(void)
 
 void mc68000::d68020_tst_pcdi_8(void)
 {
-   sprintf(g_dasm_str, "tst.b   %s; (2+)", get_ea_mode_str_8(g_cpu_ir));
+   sprintf(g_dasm_str, "tst.b   %s", get_ea_mode_str_8(g_cpu_ir));
 }
 
 void mc68000::d68020_tst_pcix_8(void)
 {
-   sprintf(g_dasm_str, "tst.b   %s; (2+)", get_ea_mode_str_8(g_cpu_ir));
+   sprintf(g_dasm_str, "tst.b   %s", get_ea_mode_str_8(g_cpu_ir));
 }
 
 void mc68000::d68020_tst_i_8(void)
 {
-   sprintf(g_dasm_str, "tst.b   %s; (2+)", get_ea_mode_str_8(g_cpu_ir));
+   sprintf(g_dasm_str, "tst.b   %s", get_ea_mode_str_8(g_cpu_ir));
 }
 
 void mc68000::d68000_tst_16(void)
@@ -2518,22 +2435,22 @@ void mc68000::d68000_tst_16(void)
 
 void mc68000::d68020_tst_a_16(void)
 {
-   sprintf(g_dasm_str, "tst.w   %s; (2+)", get_ea_mode_str_16(g_cpu_ir));
+   sprintf(g_dasm_str, "tst.w   %s", get_ea_mode_str_16(g_cpu_ir));
 }
 
 void mc68000::d68020_tst_pcdi_16(void)
 {
-   sprintf(g_dasm_str, "tst.w   %s; (2+)", get_ea_mode_str_16(g_cpu_ir));
+   sprintf(g_dasm_str, "tst.w   %s", get_ea_mode_str_16(g_cpu_ir));
 }
 
 void mc68000::d68020_tst_pcix_16(void)
 {
-   sprintf(g_dasm_str, "tst.w   %s; (2+)", get_ea_mode_str_16(g_cpu_ir));
+   sprintf(g_dasm_str, "tst.w   %s", get_ea_mode_str_16(g_cpu_ir));
 }
 
 void mc68000::d68020_tst_i_16(void)
 {
-   sprintf(g_dasm_str, "tst.w   %s; (2+)", get_ea_mode_str_16(g_cpu_ir));
+   sprintf(g_dasm_str, "tst.w   %s", get_ea_mode_str_16(g_cpu_ir));
 }
 
 void mc68000::d68000_tst_32(void)
@@ -2543,22 +2460,22 @@ void mc68000::d68000_tst_32(void)
 
 void mc68000::d68020_tst_a_32(void)
 {
-   sprintf(g_dasm_str, "tst.l   %s; (2+)", get_ea_mode_str_32(g_cpu_ir));
+   sprintf(g_dasm_str, "tst.l   %s", get_ea_mode_str_32(g_cpu_ir));
 }
 
 void mc68000::d68020_tst_pcdi_32(void)
 {
-   sprintf(g_dasm_str, "tst.l   %s; (2+)", get_ea_mode_str_32(g_cpu_ir));
+   sprintf(g_dasm_str, "tst.l   %s", get_ea_mode_str_32(g_cpu_ir));
 }
 
 void mc68000::d68020_tst_pcix_32(void)
 {
-   sprintf(g_dasm_str, "tst.l   %s; (2+)", get_ea_mode_str_32(g_cpu_ir));
+   sprintf(g_dasm_str, "tst.l   %s", get_ea_mode_str_32(g_cpu_ir));
 }
 
 void mc68000::d68020_tst_i_32(void)
 {
-   sprintf(g_dasm_str, "tst.l   %s; (2+)", get_ea_mode_str_32(g_cpu_ir));
+   sprintf(g_dasm_str, "tst.l   %s", get_ea_mode_str_32(g_cpu_ir));
 }
 
 void mc68000::d68000_unlk(void)
@@ -2568,12 +2485,12 @@ void mc68000::d68000_unlk(void)
 
 void mc68000::d68020_unpk_rr(void)
 {
-   sprintf(g_dasm_str, "unpk    D%d, D%d, %s; (2+)", g_cpu_ir&7, (g_cpu_ir>>9)&7, get_imm_str_u16());
+   sprintf(g_dasm_str, "unpk    D%d, D%d, %s", g_cpu_ir&7, (g_cpu_ir>>9)&7, get_imm_str_u16());
 }
 
 void mc68000::d68020_unpk_mm(void)
 {
-   sprintf(g_dasm_str, "unpk    -(A%d), -(A%d), %s; (2+)", g_cpu_ir&7, (g_cpu_ir>>9)&7, get_imm_str_u16());
+   sprintf(g_dasm_str, "unpk    -(A%d), -(A%d), %s", g_cpu_ir&7, (g_cpu_ir>>9)&7, get_imm_str_u16());
 }
 
 
@@ -2582,6 +2499,58 @@ void mc68000::d68000_illegal(void)
    sprintf(g_dasm_str, "dc.w $%04x; ILLEGAL", g_cpu_ir);
 }
 
+
+
+/* CPU32 LPSTOP and TBL */
+void mc68000::d68340_tbl_lpstop(void)
+{
+   uint extension = read_imm_16();
+   uint is_signed;
+   uint no_round;
+   uint size;
+
+   if(extension == 0x01c0)
+   {
+      sprintf(g_dasm_str, "lpstop  %s", get_imm_str_u16()); /* v20.1 prints the pointer */
+   }
+   else if((extension & 0x8300) == 0x0100)
+   {
+      is_signed = (extension >> 11) & 1;
+      no_round = (extension >> 10) & 1;
+      size = (extension >> 6) & 3;
+      if((g_cpu_ir & 0x38) == 0)
+      {
+         if(no_round)
+            sprintf(g_dasm_str, "tbl%sn%s D%d:D%d, D%d", is_signed ? "s" : "u", g_size[size], g_cpu_ir & 3, extension & 3, (extension >> 12) & 7);
+         else
+            sprintf(g_dasm_str, "tbl%s%s  D%d:D%d, D%d", is_signed ? "s" : "u", g_size[size], g_cpu_ir & 3, extension & 3, (extension >> 12) & 7);
+      }
+      else
+      {
+         if(no_round)
+            sprintf(g_dasm_str, "tbl%sn%s %s, D%d", is_signed ? "s" : "u", g_size[size], get_ea_mode_str(g_cpu_ir, size), (extension >> 12) & 7);
+         else
+            sprintf(g_dasm_str, "tbl%s%s  %s, D%d", is_signed ? "s" : "u", g_size[size], get_ea_mode_str(g_cpu_ir, size), (extension >> 12) & 7);
+      }
+   }
+}
+// 568eb4
+
+
+/* ColdFire */
+void mc68000::d5206_wddata(void)
+{
+   sprintf(g_dasm_str, "wddata  %s", get_ea_mode_str_32(g_cpu_ir));
+}
+// 569488
+
+
+void mc68000::d5206_wdebug(void)
+{
+   get_imm_str_u16();
+   sprintf(g_dasm_str, "wdebug  %s", get_ea_mode_str_32(g_cpu_ir));
+}
+// 5694b8
 
 
 /* ======================================================================== */
@@ -2713,17 +2682,6 @@ mc68000::opcode_struct mc68000::g_opcode_info[] =
    {mc68000::d68000_cmpm_8       , 0xf1f8, 0xb108, 0x000},
    {mc68000::d68000_cmpm_16      , 0xf1f8, 0xb148, 0x000},
    {mc68000::d68000_cmpm_32      , 0xf1f8, 0xb188, 0x000},
-   {mc68000::d68020_cpbcc_16     , 0xf1c0, 0xf080, 0x000},
-   {mc68000::d68020_cpbcc_32     , 0xf1c0, 0xf0c0, 0x000},
-   {mc68000::d68020_cpdbcc       , 0xf1f8, 0xf048, 0x000},
-   {mc68000::d68020_cpgen        , 0xf1c0, 0xf000, 0x000},
-   {mc68000::d68020_cprestore    , 0xf1c0, 0xf140, 0x37f},
-   {mc68000::d68020_cpsave       , 0xf1c0, 0xf100, 0x2f8},
-   {mc68000::d68020_cpscc        , 0xf1c0, 0xf040, 0xbf8},
-   {mc68000::d68020_cptrapcc_0   , 0xf1ff, 0xf07c, 0x000},
-   {mc68000::d68020_cptrapcc_16  , 0xf1ff, 0xf07a, 0x000},
-   {mc68000::d68020_cptrapcc_32  , 0xf1ff, 0xf07b, 0x000},
-   {mc68000::d68040_cpush        , 0xff20, 0xf420, 0x000},
    {mc68000::d68000_dbcc         , 0xf0f8, 0x50c8, 0x000},
    {mc68000::d68000_dbra         , 0xfff8, 0x51c8, 0x000},
    {mc68000::d68000_divs         , 0xf1c0, 0x81c0, 0xbff},
@@ -2882,6 +2840,7 @@ mc68000::opcode_struct mc68000::g_opcode_info[] =
    {mc68000::d68000_subx_mm_32   , 0xf1f8, 0x9188, 0x000},
    {mc68000::d68000_swap         , 0xfff8, 0x4840, 0x000},
    {mc68000::d68000_tas          , 0xffc0, 0x4ac0, 0xbf8},
+   {mc68000::d68340_tbl_lpstop   , 0xf800, 0xf800, 0xbfb},
    {mc68000::d68000_trap         , 0xfff0, 0x4e40, 0x000},
    {mc68000::d68020_trapcc_0     , 0xf0ff, 0x50fc, 0x000},
    {mc68000::d68020_trapcc_16    , 0xf0ff, 0x50fa, 0x000},
@@ -2904,6 +2863,8 @@ mc68000::opcode_struct mc68000::g_opcode_info[] =
    {mc68000::d68000_unlk         , 0xfff8, 0x4e58, 0x000},
    {mc68000::d68020_unpk_rr      , 0xf1f8, 0x8180, 0x000},
    {mc68000::d68020_unpk_mm      , 0xf1f8, 0x8188, 0x000},
+   {mc68000::d5206_wddata        , 0xffc0, 0xfb00, 0x000},
+   {mc68000::d5206_wdebug        , 0xffc0, 0xfbc0, 0x000},
    {0, 0, 0, 0}
 };
 
@@ -2952,7 +2913,7 @@ int valid_ea(uint opcode, uint mask)
 }
 
 /* Used by qsort */
-int CLIB_DECL compare_nof_true_bits(const void *aptr, const void *bptr)
+int __cdecl compare_nof_true_bits(const void *aptr, const void *bptr)
 {
    uint a = ((mc68000::opcode_struct*)aptr)->mask;
    uint b = ((mc68000::opcode_struct*)bptr)->mask;

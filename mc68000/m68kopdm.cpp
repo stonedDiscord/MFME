@@ -421,8 +421,8 @@ void mc68000::m68000_divs_d_16(void)
 
 	if (src != 0)
 	{
-		int quotient = MAKE_INT_32(*d_dst) / src;
-		int remainder = MAKE_INT_32(*d_dst) % src;
+		int quotient = SIGNED_DIV(MAKE_INT_32(*d_dst), src);
+		int remainder = SIGNED_REM(MAKE_INT_32(*d_dst), src);
 
 		if (quotient == MAKE_INT_16(quotient))
 		{
@@ -450,8 +450,8 @@ void mc68000::m68000_divs_ai_16(void)
 
 	if (src != 0)
 	{
-		int quotient = MAKE_INT_32(*d_dst) / src;
-		int remainder = MAKE_INT_32(*d_dst) % src;
+		int quotient = SIGNED_DIV(MAKE_INT_32(*d_dst), src);
+		int remainder = SIGNED_REM(MAKE_INT_32(*d_dst), src);
 
 		if (quotient == MAKE_INT_16(quotient))
 		{
@@ -479,8 +479,8 @@ void mc68000::m68000_divs_pi_16(void)
 
 	if (src != 0)
 	{
-		int quotient = MAKE_INT_32(*d_dst) / src;
-		int remainder = MAKE_INT_32(*d_dst) % src;
+		int quotient = SIGNED_DIV(MAKE_INT_32(*d_dst), src);
+		int remainder = SIGNED_REM(MAKE_INT_32(*d_dst), src);
 
 		if (quotient == MAKE_INT_16(quotient))
 		{
@@ -508,8 +508,8 @@ void mc68000::m68000_divs_pd_16(void)
 
 	if (src != 0)
 	{
-		int quotient = MAKE_INT_32(*d_dst) / src;
-		int remainder = MAKE_INT_32(*d_dst) % src;
+		int quotient = SIGNED_DIV(MAKE_INT_32(*d_dst), src);
+		int remainder = SIGNED_REM(MAKE_INT_32(*d_dst), src);
 
 		if (quotient == MAKE_INT_16(quotient))
 		{
@@ -537,8 +537,8 @@ void mc68000::m68000_divs_di_16(void)
 
 	if (src != 0)
 	{
-		int quotient = MAKE_INT_32(*d_dst) / src;
-		int remainder = MAKE_INT_32(*d_dst) % src;
+		int quotient = SIGNED_DIV(MAKE_INT_32(*d_dst), src);
+		int remainder = SIGNED_REM(MAKE_INT_32(*d_dst), src);
 
 		if (quotient == MAKE_INT_16(quotient))
 		{
@@ -566,8 +566,8 @@ void mc68000::m68000_divs_ix_16(void)
 
 	if (src != 0)
 	{
-		int quotient = MAKE_INT_32(*d_dst) / src;
-		int remainder = MAKE_INT_32(*d_dst) % src;
+		int quotient = SIGNED_DIV(MAKE_INT_32(*d_dst), src);
+		int remainder = SIGNED_REM(MAKE_INT_32(*d_dst), src);
 
 		if (quotient == MAKE_INT_16(quotient))
 		{
@@ -595,8 +595,8 @@ void mc68000::m68000_divs_aw_16(void)
 
 	if (src != 0)
 	{
-		int quotient = MAKE_INT_32(*d_dst) / src;
-		int remainder = MAKE_INT_32(*d_dst) % src;
+		int quotient = SIGNED_DIV(MAKE_INT_32(*d_dst), src);
+		int remainder = SIGNED_REM(MAKE_INT_32(*d_dst), src);
 
 		if (quotient == MAKE_INT_16(quotient))
 		{
@@ -624,8 +624,8 @@ void mc68000::m68000_divs_al_16(void)
 
 	if (src != 0)
 	{
-		int quotient = MAKE_INT_32(*d_dst) / src;
-		int remainder = MAKE_INT_32(*d_dst) % src;
+		int quotient = SIGNED_DIV(MAKE_INT_32(*d_dst), src);
+		int remainder = SIGNED_REM(MAKE_INT_32(*d_dst), src);
 
 		if (quotient == MAKE_INT_16(quotient))
 		{
@@ -655,8 +655,8 @@ void mc68000::m68000_divs_pcdi_16(void)
 
 	if (src != 0)
 	{
-		int quotient = MAKE_INT_32(*d_dst) / src;
-		int remainder = MAKE_INT_32(*d_dst) % src;
+		int quotient = SIGNED_DIV(MAKE_INT_32(*d_dst), src);
+		int remainder = SIGNED_REM(MAKE_INT_32(*d_dst), src);
 
 		if (quotient == MAKE_INT_16(quotient))
 		{
@@ -684,8 +684,8 @@ void mc68000::m68000_divs_pcix_16(void)
 
 	if (src != 0)
 	{
-		int quotient = MAKE_INT_32(*d_dst) / src;
-		int remainder = MAKE_INT_32(*d_dst) % src;
+		int quotient = SIGNED_DIV(MAKE_INT_32(*d_dst), src);
+		int remainder = SIGNED_REM(MAKE_INT_32(*d_dst), src);
 
 		if (quotient == MAKE_INT_16(quotient))
 		{
@@ -713,8 +713,8 @@ void mc68000::m68000_divs_i_16(void)
 
 	if (src != 0)
 	{
-		int quotient = MAKE_INT_32(*d_dst) / src;
-		int remainder = MAKE_INT_32(*d_dst) % src;
+		int quotient = SIGNED_DIV(MAKE_INT_32(*d_dst), src);
+		int remainder = SIGNED_REM(MAKE_INT_32(*d_dst), src);
 
 		if (quotient == MAKE_INT_16(quotient))
 		{
@@ -1133,26 +1133,28 @@ void mc68000::m68020_divl_d_32(void)
 				CPU_N = GET_MSB_32(quotient);
 				CPU_NOT_Z = quotient;
 				CPU_V = 0;
-				USE_CLKS(78);
+				USE_CLKS(140);
 				return;
 			}
 
 			/* long / long: long quotient, maybe long remainder */
 			if (BIT_B(word2))	   /* signed */
 			{
-				CPU_D[word2 & 7] = MAKE_INT_32(dividend_lo) % MAKE_INT_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MAKE_INT_32(dividend_lo) / MAKE_INT_32(divisor);
+				CPU_D[word2 & 7] = SIGNED_REM(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				quotient = SIGNED_DIV(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 			else
 			{
 				CPU_D[word2 & 7] = MASK_OUT_ABOVE_32(dividend_lo) % MASK_OUT_ABOVE_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				quotient = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 
 			CPU_N = GET_MSB_32(quotient);
 			CPU_NOT_Z = quotient;
 			CPU_V = 0;
-			USE_CLKS(78);
+			USE_CLKS(140);
 			return;
 		}
 		m68ki_interrupt(EXCEPTION_ZERO_DIVIDE);
@@ -1185,7 +1187,7 @@ void mc68000::m68020_divl_ai_32(void)
 				if (dividend_hi / divisor)
 				{
 					CPU_V = 1;
-					USE_CLKS(78+8);
+					USE_CLKS(140+8);
 					return;
 				}
 
@@ -1240,26 +1242,28 @@ void mc68000::m68020_divl_ai_32(void)
 				CPU_N = GET_MSB_32(quotient);
 				CPU_NOT_Z = quotient;
 				CPU_V = 0;
-				USE_CLKS(78+8);
+				USE_CLKS(140+8);
 				return;
 			}
 
 			/* long / long: long quotient, maybe long remainder */
 			if (BIT_B(word2))	   /* signed */
 			{
-				CPU_D[word2 & 7] = MAKE_INT_32(dividend_lo) % MAKE_INT_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MAKE_INT_32(dividend_lo) / MAKE_INT_32(divisor);
+				CPU_D[word2 & 7] = SIGNED_REM(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				quotient = SIGNED_DIV(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 			else
 			{
 				CPU_D[word2 & 7] = MASK_OUT_ABOVE_32(dividend_lo) % MASK_OUT_ABOVE_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				quotient = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 
 			CPU_N = GET_MSB_32(quotient);
 			CPU_NOT_Z = quotient;
 			CPU_V = 0;
-			USE_CLKS(78+8);
+			USE_CLKS(140+8);
 			return;
 		}
 		m68ki_interrupt(EXCEPTION_ZERO_DIVIDE);
@@ -1292,7 +1296,7 @@ void mc68000::m68020_divl_pi_32(void)
 				if (dividend_hi / divisor)
 				{
 					CPU_V = 1;
-					USE_CLKS(78+8);
+					USE_CLKS(140+8);
 					return;
 				}
 
@@ -1347,26 +1351,28 @@ void mc68000::m68020_divl_pi_32(void)
 				CPU_N = GET_MSB_32(quotient);
 				CPU_NOT_Z = quotient;
 				CPU_V = 0;
-				USE_CLKS(78+8);
+				USE_CLKS(140+8);
 				return;
 			}
 
 			/* long / long: long quotient, maybe long remainder */
 			if (BIT_B(word2))	   /* signed */
 			{
-				CPU_D[word2 & 7] = MAKE_INT_32(dividend_lo) % MAKE_INT_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MAKE_INT_32(dividend_lo) / MAKE_INT_32(divisor);
+				CPU_D[word2 & 7] = SIGNED_REM(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				quotient = SIGNED_DIV(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 			else
 			{
 				CPU_D[word2 & 7] = MASK_OUT_ABOVE_32(dividend_lo) % MASK_OUT_ABOVE_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				quotient = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 
 			CPU_N = GET_MSB_32(quotient);
 			CPU_NOT_Z = quotient;
 			CPU_V = 0;
-			USE_CLKS(78+8);
+			USE_CLKS(140+8);
 			return;
 		}
 		m68ki_interrupt(EXCEPTION_ZERO_DIVIDE);
@@ -1399,7 +1405,7 @@ void mc68000::m68020_divl_pd_32(void)
 				if (dividend_hi / divisor)
 				{
 					CPU_V = 1;
-					USE_CLKS(78+10);
+					USE_CLKS(140+10);
 					return;
 				}
 
@@ -1454,26 +1460,28 @@ void mc68000::m68020_divl_pd_32(void)
 				CPU_N = GET_MSB_32(quotient);
 				CPU_NOT_Z = quotient;
 				CPU_V = 0;
-				USE_CLKS(78+10);
+				USE_CLKS(140+10);
 				return;
 			}
 
 			/* long / long: long quotient, maybe long remainder */
 			if (BIT_B(word2))	   /* signed */
 			{
-				CPU_D[word2 & 7] = MAKE_INT_32(dividend_lo) % MAKE_INT_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MAKE_INT_32(dividend_lo) / MAKE_INT_32(divisor);
+				CPU_D[word2 & 7] = SIGNED_REM(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				quotient = SIGNED_DIV(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 			else
 			{
 				CPU_D[word2 & 7] = MASK_OUT_ABOVE_32(dividend_lo) % MASK_OUT_ABOVE_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				quotient = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 
 			CPU_N = GET_MSB_32(quotient);
 			CPU_NOT_Z = quotient;
 			CPU_V = 0;
-			USE_CLKS(78+10);
+			USE_CLKS(140+10);
 			return;
 		}
 		m68ki_interrupt(EXCEPTION_ZERO_DIVIDE);
@@ -1506,7 +1514,7 @@ void mc68000::m68020_divl_di_32(void)
 				if (dividend_hi / divisor)
 				{
 					CPU_V = 1;
-					USE_CLKS(78+12);
+					USE_CLKS(140+12);
 					return;
 				}
 
@@ -1561,26 +1569,28 @@ void mc68000::m68020_divl_di_32(void)
 				CPU_N = GET_MSB_32(quotient);
 				CPU_NOT_Z = quotient;
 				CPU_V = 0;
-				USE_CLKS(78+12);
+				USE_CLKS(140+12);
 				return;
 			}
 
 			/* long / long: long quotient, maybe long remainder */
 			if (BIT_B(word2))	   /* signed */
 			{
-				CPU_D[word2 & 7] = MAKE_INT_32(dividend_lo) % MAKE_INT_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MAKE_INT_32(dividend_lo) / MAKE_INT_32(divisor);
+				CPU_D[word2 & 7] = SIGNED_REM(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				quotient = SIGNED_DIV(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 			else
 			{
 				CPU_D[word2 & 7] = MASK_OUT_ABOVE_32(dividend_lo) % MASK_OUT_ABOVE_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				quotient = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 
 			CPU_N = GET_MSB_32(quotient);
 			CPU_NOT_Z = quotient;
 			CPU_V = 0;
-			USE_CLKS(78+12);
+			USE_CLKS(140+12);
 			return;
 		}
 		m68ki_interrupt(EXCEPTION_ZERO_DIVIDE);
@@ -1613,7 +1623,7 @@ void mc68000::m68020_divl_ix_32(void)
 				if (dividend_hi / divisor)
 				{
 					CPU_V = 1;
-					USE_CLKS(78+14);
+					USE_CLKS(140+14);
 					return;
 				}
 
@@ -1668,26 +1678,28 @@ void mc68000::m68020_divl_ix_32(void)
 				CPU_N = GET_MSB_32(quotient);
 				CPU_NOT_Z = quotient;
 				CPU_V = 0;
-				USE_CLKS(78+14);
+				USE_CLKS(140+14);
 				return;
 			}
 
 			/* long / long: long quotient, maybe long remainder */
 			if (BIT_B(word2))	   /* signed */
 			{
-				CPU_D[word2 & 7] = MAKE_INT_32(dividend_lo) % MAKE_INT_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MAKE_INT_32(dividend_lo) / MAKE_INT_32(divisor);
+				CPU_D[word2 & 7] = SIGNED_REM(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				quotient = SIGNED_DIV(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 			else
 			{
 				CPU_D[word2 & 7] = MASK_OUT_ABOVE_32(dividend_lo) % MASK_OUT_ABOVE_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				quotient = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 
 			CPU_N = GET_MSB_32(quotient);
 			CPU_NOT_Z = quotient;
 			CPU_V = 0;
-			USE_CLKS(78+14);
+			USE_CLKS(140+14);
 			return;
 		}
 		m68ki_interrupt(EXCEPTION_ZERO_DIVIDE);
@@ -1720,7 +1732,7 @@ void mc68000::m68020_divl_aw_32(void)
 				if (dividend_hi / divisor)
 				{
 					CPU_V = 1;
-					USE_CLKS(78+12);
+					USE_CLKS(140+12);
 					return;
 				}
 
@@ -1775,26 +1787,28 @@ void mc68000::m68020_divl_aw_32(void)
 				CPU_N = GET_MSB_32(quotient);
 				CPU_NOT_Z = quotient;
 				CPU_V = 0;
-				USE_CLKS(78+12);
+				USE_CLKS(140+12);
 				return;
 			}
 
 			/* long / long: long quotient, maybe long remainder */
 			if (BIT_B(word2))	   /* signed */
 			{
-				CPU_D[word2 & 7] = MAKE_INT_32(dividend_lo) % MAKE_INT_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MAKE_INT_32(dividend_lo) / MAKE_INT_32(divisor);
+				CPU_D[word2 & 7] = SIGNED_REM(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				quotient = SIGNED_DIV(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 			else
 			{
 				CPU_D[word2 & 7] = MASK_OUT_ABOVE_32(dividend_lo) % MASK_OUT_ABOVE_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				quotient = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 
 			CPU_N = GET_MSB_32(quotient);
 			CPU_NOT_Z = quotient;
 			CPU_V = 0;
-			USE_CLKS(78+12);
+			USE_CLKS(140+12);
 			return;
 		}
 		m68ki_interrupt(EXCEPTION_ZERO_DIVIDE);
@@ -1827,7 +1841,7 @@ void mc68000::m68020_divl_al_32(void)
 				if (dividend_hi / divisor)
 				{
 					CPU_V = 1;
-					USE_CLKS(78+16);
+					USE_CLKS(140+16);
 					return;
 				}
 
@@ -1882,26 +1896,28 @@ void mc68000::m68020_divl_al_32(void)
 				CPU_N = GET_MSB_32(quotient);
 				CPU_NOT_Z = quotient;
 				CPU_V = 0;
-				USE_CLKS(78+16);
+				USE_CLKS(140+16);
 				return;
 			}
 
 			/* long / long: long quotient, maybe long remainder */
 			if (BIT_B(word2))	   /* signed */
 			{
-				CPU_D[word2 & 7] = MAKE_INT_32(dividend_lo) % MAKE_INT_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MAKE_INT_32(dividend_lo) / MAKE_INT_32(divisor);
+				CPU_D[word2 & 7] = SIGNED_REM(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				quotient = SIGNED_DIV(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 			else
 			{
 				CPU_D[word2 & 7] = MASK_OUT_ABOVE_32(dividend_lo) % MASK_OUT_ABOVE_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				quotient = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 
 			CPU_N = GET_MSB_32(quotient);
 			CPU_NOT_Z = quotient;
 			CPU_V = 0;
-			USE_CLKS(78+16);
+			USE_CLKS(140+16);
 			return;
 		}
 		m68ki_interrupt(EXCEPTION_ZERO_DIVIDE);
@@ -1936,7 +1952,7 @@ void mc68000::m68020_divl_pcdi_32(void)
 				if (dividend_hi / divisor)
 				{
 					CPU_V = 1;
-					USE_CLKS(78+12);
+					USE_CLKS(140+12);
 					return;
 				}
 
@@ -1991,26 +2007,28 @@ void mc68000::m68020_divl_pcdi_32(void)
 				CPU_N = GET_MSB_32(quotient);
 				CPU_NOT_Z = quotient;
 				CPU_V = 0;
-				USE_CLKS(78+12);
+				USE_CLKS(140+12);
 				return;
 			}
 
 			/* long / long: long quotient, maybe long remainder */
 			if (BIT_B(word2))	   /* signed */
 			{
-				CPU_D[word2 & 7] = MAKE_INT_32(dividend_lo) % MAKE_INT_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MAKE_INT_32(dividend_lo) / MAKE_INT_32(divisor);
+				CPU_D[word2 & 7] = SIGNED_REM(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				quotient = SIGNED_DIV(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 			else
 			{
 				CPU_D[word2 & 7] = MASK_OUT_ABOVE_32(dividend_lo) % MASK_OUT_ABOVE_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				quotient = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 
 			CPU_N = GET_MSB_32(quotient);
 			CPU_NOT_Z = quotient;
 			CPU_V = 0;
-			USE_CLKS(78+12);
+			USE_CLKS(140+12);
 			return;
 		}
 		m68ki_interrupt(EXCEPTION_ZERO_DIVIDE);
@@ -2043,7 +2061,7 @@ void mc68000::m68020_divl_pcix_32(void)
 				if (dividend_hi / divisor)
 				{
 					CPU_V = 1;
-					USE_CLKS(78+14);
+					USE_CLKS(140+14);
 					return;
 				}
 
@@ -2098,26 +2116,28 @@ void mc68000::m68020_divl_pcix_32(void)
 				CPU_N = GET_MSB_32(quotient);
 				CPU_NOT_Z = quotient;
 				CPU_V = 0;
-				USE_CLKS(78+14);
+				USE_CLKS(140+14);
 				return;
 			}
 
 			/* long / long: long quotient, maybe long remainder */
 			if (BIT_B(word2))	   /* signed */
 			{
-				CPU_D[word2 & 7] = MAKE_INT_32(dividend_lo) % MAKE_INT_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MAKE_INT_32(dividend_lo) / MAKE_INT_32(divisor);
+				CPU_D[word2 & 7] = SIGNED_REM(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				quotient = SIGNED_DIV(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 			else
 			{
 				CPU_D[word2 & 7] = MASK_OUT_ABOVE_32(dividend_lo) % MASK_OUT_ABOVE_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				quotient = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 
 			CPU_N = GET_MSB_32(quotient);
 			CPU_NOT_Z = quotient;
 			CPU_V = 0;
-			USE_CLKS(78+14);
+			USE_CLKS(140+14);
 			return;
 		}
 		m68ki_interrupt(EXCEPTION_ZERO_DIVIDE);
@@ -2150,7 +2170,7 @@ void mc68000::m68020_divl_i_32(void)
 				if (dividend_hi / divisor)
 				{
 					CPU_V = 1;
-					USE_CLKS(78+8);
+					USE_CLKS(140+8);
 					return;
 				}
 
@@ -2205,26 +2225,28 @@ void mc68000::m68020_divl_i_32(void)
 				CPU_N = GET_MSB_32(quotient);
 				CPU_NOT_Z = quotient;
 				CPU_V = 0;
-				USE_CLKS(78+8);
+				USE_CLKS(140+8);
 				return;
 			}
 
 			/* long / long: long quotient, maybe long remainder */
 			if (BIT_B(word2))	   /* signed */
 			{
-				CPU_D[word2 & 7] = MAKE_INT_32(dividend_lo) % MAKE_INT_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MAKE_INT_32(dividend_lo) / MAKE_INT_32(divisor);
+				CPU_D[word2 & 7] = SIGNED_REM(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				quotient = SIGNED_DIV(MAKE_INT_32(dividend_lo), MAKE_INT_32(divisor));
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 			else
 			{
 				CPU_D[word2 & 7] = MASK_OUT_ABOVE_32(dividend_lo) % MASK_OUT_ABOVE_32(divisor);
-				CPU_D[(word2 >> 12) & 7] = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				quotient = MASK_OUT_ABOVE_32(dividend_lo) / MASK_OUT_ABOVE_32(divisor);
+				CPU_D[(word2 >> 12) & 7] = quotient;
 			}
 
 			CPU_N = GET_MSB_32(quotient);
 			CPU_NOT_Z = quotient;
 			CPU_V = 0;
-			USE_CLKS(78+8);
+			USE_CLKS(140+8);
 			return;
 		}
 		m68ki_interrupt(EXCEPTION_ZERO_DIVIDE);
@@ -10343,7 +10365,7 @@ void mc68000::m68000_muls_d_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70));
 }
 
 
@@ -10357,7 +10379,7 @@ void mc68000::m68000_muls_ai_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+4);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+4);
 }
 
 
@@ -10371,7 +10393,7 @@ void mc68000::m68000_muls_pi_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+4);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+4);
 }
 
 
@@ -10385,7 +10407,7 @@ void mc68000::m68000_muls_pd_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+6);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+6);
 }
 
 
@@ -10399,7 +10421,7 @@ void mc68000::m68000_muls_di_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+8);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+8);
 }
 
 
@@ -10413,7 +10435,7 @@ void mc68000::m68000_muls_ix_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+10);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+10);
 }
 
 
@@ -10427,7 +10449,7 @@ void mc68000::m68000_muls_aw_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+8);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+8);
 }
 
 
@@ -10441,7 +10463,7 @@ void mc68000::m68000_muls_al_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+12);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+12);
 }
 
 
@@ -10457,7 +10479,7 @@ void mc68000::m68000_muls_pcdi_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+8);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+8);
 }
 
 
@@ -10471,7 +10493,7 @@ void mc68000::m68000_muls_pcix_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+10);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+10);
 }
 
 
@@ -10485,7 +10507,7 @@ void mc68000::m68000_muls_i_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+4);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+4);
 }
 
 
@@ -10499,7 +10521,7 @@ void mc68000::m68000_mulu_d_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70));
 }
 
 
@@ -10513,7 +10535,7 @@ void mc68000::m68000_mulu_ai_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+4);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+4);
 }
 
 
@@ -10527,7 +10549,7 @@ void mc68000::m68000_mulu_pi_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+4);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+4);
 }
 
 
@@ -10541,7 +10563,7 @@ void mc68000::m68000_mulu_pd_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+6);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+6);
 }
 
 
@@ -10555,7 +10577,7 @@ void mc68000::m68000_mulu_di_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+8);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+8);
 }
 
 
@@ -10569,7 +10591,7 @@ void mc68000::m68000_mulu_ix_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+10);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+10);
 }
 
 
@@ -10583,7 +10605,7 @@ void mc68000::m68000_mulu_aw_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+8);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+8);
 }
 
 
@@ -10597,7 +10619,7 @@ void mc68000::m68000_mulu_al_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+12);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+12);
 }
 
 
@@ -10613,7 +10635,7 @@ void mc68000::m68000_mulu_pcdi_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+8);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+8);
 }
 
 
@@ -10627,7 +10649,7 @@ void mc68000::m68000_mulu_pcix_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+10);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+10);
 }
 
 
@@ -10641,7 +10663,7 @@ void mc68000::m68000_mulu_i_16(void)
 	CPU_NOT_Z = res;
 	CPU_N = GET_MSB_32(res);
 	CPU_V = CPU_C = 0;
-	USE_CLKS(54+4);
+	USE_CLKS((CPU_MODE & CPU_MODE_010_PLUS ? 54 : 70)+4);
 }
 
 

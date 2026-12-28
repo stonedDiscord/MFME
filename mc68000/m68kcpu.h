@@ -2,16 +2,13 @@
 #define M68KCPU__HEADER
 
 
+#include "typedefs.h"
 #include "m68k.h"
 #include <limits.h>
 
-class sim40_module;
-class timer_module;
-class serial_module;
 class timer307;
 class serial307;
 class mbus_module;
-class dma_module;
 
 class sim_module;
 /* ======================================================================== */
@@ -146,13 +143,17 @@ int MAKE_INT_32(int value)
 #define CPU_MODE_EC020 M68K_CPU_MODE_68EC020
 #define CPU_MODE_020   M68K_CPU_MODE_68020
 
-#define CPU_MODE_ALL       (CPU_MODE_000 | CPU_MODE_010 | CPU_MODE_EC020 | CPU_MODE_020)
-#define CPU_MODE_010_PLUS  (CPU_MODE_010 | CPU_MODE_EC020 | CPU_MODE_020)
-#define CPU_MODE_010_LESS  (CPU_MODE_000 | CPU_MODE_010)
-#define CPU_MODE_EC020_PLUS  (CPU_MODE_EC020 | CPU_MODE_020)
+#define CPU_MODE_5206  M68K_CPU_MODE_5206
+#define CPU_MODE_5372  M68K_CPU_MODE_5372
+
+/* 0x40 is not used by any CPU yet, but v20.1 has it in all of its masks */
+#define CPU_MODE_ALL         0x7f
+#define CPU_MODE_010_PLUS    0x7e
+#define CPU_MODE_010_LESS    (CPU_MODE_000 | CPU_MODE_010)
+#define CPU_MODE_EC020_PLUS  0x7c
 #define CPU_MODE_EC020_LESS  (CPU_MODE_000 | CPU_MODE_010 | CPU_MODE_EC020)
-#define CPU_MODE_020_PLUS  CPU_MODE_020
-#define CPU_MODE_020_LESS  (CPU_MODE_000 | CPU_MODE_010 | CPU_MODE_EC020 | CPU_MODE_020)
+#define CPU_MODE_020_PLUS    0x78
+#define CPU_MODE_020_LESS    (CPU_MODE_000 | CPU_MODE_010 | CPU_MODE_EC020 | CPU_MODE_020)
 
 
 /* ======================================================================== */
@@ -311,12 +312,6 @@ int MAKE_INT_32(int value)
 #define CPU_PREF_ADDR    m68k_cpu.pref_addr
 #define CPU_PREF_DATA    m68k_cpu.pref_data
 
-#define CPU_INT_ACK_CALLBACK     m68k_cpu.int_ack_callback
-#define CPU_BKPT_ACK_CALLBACK    m68k_cpu.bkpt_ack_callback
-#define CPU_RESET_INSTR_CALLBACK m68k_cpu.reset_instr_callback
-#define CPU_PC_CHANGED_CALLBACK  m68k_cpu.pc_changed_callback
-#define CPU_SET_FC_CALLBACK      m68k_cpu.set_fc_callback
-#define CPU_INSTR_HOOK_CALLBACK  m68k_cpu.instr_hook_callback
 
 
 /*
@@ -399,6 +394,10 @@ int MAKE_INT_32(int value)
 #define CONDITION_NOT_LE (CPU_NOT_Z != 0 && (CPU_N == 0) == (CPU_V == 0))
 
 
+/* 0x80000000 / -1 is an exception on the x86, v20.1 stops there */
+#define SIGNED_DIV(A, B) ((B) == -1 ? (int)(0 - (uint)(A)) : (A) / (B))
+#define SIGNED_REM(A, B) ((B) == -1 ? 0 : (A) % (B))
+
 /* Use up clock cycles.
  * NOTE: clock cycles used in here are 99.9% correct for a 68000, not for the
  * higher processors.
@@ -447,80 +446,13 @@ int MAKE_INT_32(int value)
 /* ========================= CONFIGURATION DEFINES ======================== */
 /* ======================================================================== */
 
-/* Act on values in m68kconf.h */
-#if M68K_INT_ACK
-#define m68ki_int_ack(A) CPU_INT_ACK_CALLBACK(A)
-#else
-/* Default action is to used autovector mode, which is most common */
-#define m68ki_int_ack(A) M68K_INT_ACK_AUTOVECTOR
-#endif /* M68K_INT_ACK */
-
-#if M68K_BKPT_ACK
-#define m68ki_bkpt_ack(A) CPU_BKPT_ACK_CALLBACK(A)
-#else
-#define m68ki_bkpt_ack(A)
-#endif /* M68K_BKPT_ACK */
-
-#if M68K_OUTPUT_RESET
-#define m68ki_output_reset() CPU_RESET_INSTR_CALLBACK()
-#else
-#define m68ki_output_reset()
-#endif /* M68K_OUTPUT_RESET */
-
-#if M68K_PC_CHANGED
-#define m68ki_pc_changed(A) CPU_PC_CHANGED_CALLBACK(A)
-#else
-#define m68ki_pc_changed(A)
-#endif /* M68K_PC_CHANGED */
-
-//#if M68K_SET_FC
-//#define m68ki_set_fc(A) CPU_SET_FC_CALLBACK(A)
-//#else
-//#define m68ki_set_fc(A)
-//#endif /* M68K_SET_FC */
 #define m68ki_set_fc(A) m68k_cpu.fc = A
 
-#if M68K_INSTR_HOOK
-#define m68ki_instr_hook() CPU_INSTR_HOOK_CALLBACK()
-#else
-#define m68ki_instr_hook()
-#endif /* M68K_INSTR_HOOK */
-
-#if M68K_TRACE
-/* Initiates trace checking before each instruction (t1) */
-#define m68ki_set_trace() m68k_tracing = CPU_T1
-/* adds t0 to trace checking if we encounter change of flow */
-#define m68ki_add_trace() m68k_tracing |= CPU_T0
-/* Clear all tracing */
-#define m68ki_clear_trace() m68k_tracing = 0
-/* Cause a trace exception if we are tracing */
-#define m68ki_exception_if_trace() if(m68k_tracing) m68ki_exception(EXCEPTION_TRACE)
-#else
-#define m68ki_set_trace()
+/* Hooks of the original Musashi core that are switched off here */
+#define m68ki_bkpt_ack(A)
 #define m68ki_add_trace()
-#define m68ki_clear_trace()
-#define m68ki_exception_if_trace()
-#endif /* M68K_TRACE */
-
-
-#ifdef M68K_LOG
-
-extern char* m68k_disassemble_quick(uint pc);
-extern uint  m68k_pc_offset;
-extern char* m68k_cpu_names[];
-
-#define M68K_DO_LOG(A) if(M68K_LOG) fprintf A
-#if M68K_LOG_EMULATED_INSTRUCTIONS
-#define M68K_DO_LOG_EMU(A) if(M68K_LOG) fprintf A
-#else
-#define M68K_DO_LOG_EMU(A)
-#endif
-
-#else
 #define M68K_DO_LOG(A)
 #define M68K_DO_LOG_EMU(A)
-
-#endif
 
 /* ======================================================================== */
 /* =============================== PROTOTYPES ============================= */
@@ -532,9 +464,10 @@ protected:
 
 // Processor registers
 public:
-void (mc68000::*m68k_instruction_jump_table[0x10000])(void); /* opcode handler jump table */
-void (mc68000::*g_instruction_table[0x10000])(void);
-int g_initialized;
+void (mc68000::*m68k_instruction_jump_table[0x10000])(void); /* 4: opcode handler jump table */
+void (mc68000::*g_instruction_table[0x10000])(void);         /* c0004: disassembler jump table */
+int g_initialized;                                           /* 180004: disassembler table built */
+int m68k_emulation_initialized;                              /* 180008: opcode table built */
 typedef struct
 {
 	void (mc68000::*opcode_handler)(void); /* handler function */
@@ -552,9 +485,10 @@ typedef struct
 
 static opcode_handler_struct m68k_opcode_handler_table[];
 static opcode_struct g_opcode_info[];
-uint *m68k_cpu_dar[2];
-uint* m68k_movem_pi_table[16];
-uint* m68k_movem_pd_table[16];
+uint* m68k_cpu_dar[2];                                       /* 18000c */
+uint* m68k_movem_pi_table[16];                               /* 180014 */
+uint* m68k_movem_pd_table[16];                               /* 180054 */
+void (mc68000::*unused_handler)(void);                       /* 180094: set to NULL and never used */
 
 
   typedef struct
@@ -587,69 +521,49 @@ uint* m68k_movem_pd_table[16];
    uint int_cycles;  /* ASG: extra cycles from generated interrupts */
    uint pref_addr;   /* Last prefetch address */
    uint pref_data;   /* Data in the prefetch queue */
-   uint fc;
-   
-   /* Callbacks to host */
-   int  (*int_ack_callback)(int int_line);  /* Interrupt Acknowledge */
-   void (*bkpt_ack_callback)(int data);     /* Breakpoint Acknowledge */
-   void (*reset_instr_callback)(void);      /* Called when a RESET instruction is encountered */
-   void (*pc_changed_callback)(int new_pc); /* Called when the PC changes by a large amount */
-   void (*set_fc_callback)(int new_fc);     /* Called when the CPU function code changes */
-   void (*instr_hook_callback)(void);       /* Called every instruction cycle prior to execution */
-
+   uint fc;          /* Function code */
 } m68k_cpu_core;
 
-m68k_cpu_core m68k_cpu;
-//sim40_module *sim40;
-//timer_module *timer;
-//serial_module *serial;
-//dma_module *dma;
-uint num_clks;
+m68k_cpu_core m68k_cpu;   /* 1800a0 */
+uint reset_pending;       /* 180158: set by the RESET instruction */
+uint num_clks;            /* 18015c */
+bool nmi_active;          /* 180160: 68307, level 7 interrupt is being serviced */
 
-private:
+/* The order of the virtual functions is the v20.1 vtable at aa7cc0 */
+virtual int execute(void);
 
-
-protected:
-	virtual int		execute(void);
-
-public:
-    mc68000();
-    ~mc68000();
-    int     dasm(int pc,char* str_buff);
-    uint    getccr(void);
-
-virtual int  m68k_read_immediate_8(int address, int cs) = 0;
-virtual int  m68k_read_immediate_16(int address, int cs) =0;
-virtual int  m68k_read_immediate_32(int address, int cs) =0;
+virtual uint8  m68k_read_immediate_8(uint address) = 0;
+virtual uint16 m68k_read_immediate_16(uint address) = 0;
+virtual uint   m68k_read_immediate_32(uint address) = 0;
 
 /* Read an instruction (16-bit word immeditately after PC) */
-virtual int  m68k_read_instruction(int address, int cs) =0;
+virtual uint16 m68k_read_instruction(uint address) = 0;
 
 /* Write to anywhere */
-virtual void m68k_write_memory_8(int address, int value, int cs)=0;
-virtual void m68k_write_memory_16(int address, int value, int cs)=0;
-virtual void m68k_write_memory_32(int address, int value, int cs)=0;
+virtual void m68k_write_memory_8(uint address, uint8 value) = 0;
+virtual void m68k_write_memory_16(uint address, uint16 value) = 0;
+virtual void m68k_write_memory_32(uint address, uint value) = 0;
 
-virtual int m68k_read_memory_8(int address, int cs)=0;
-virtual int m68k_read_memory_16(int address, int cs)=0;
-virtual int m68k_read_memory_32(int address, int cs)=0;
+virtual uint8  m68k_read_memory_8(uint address) = 0;
+virtual uint16 m68k_read_memory_16(uint address) = 0;
+virtual uint   m68k_read_memory_32(uint address) = 0;
 
-virtual uint m68ki_read_8  (uint address);
-virtual uint m68ki_read_16 (uint address);
-virtual uint m68ki_read_32 (uint address);
+virtual uint8  m68ki_read_8  (uint address);
+virtual uint16 m68ki_read_16 (uint address);
+virtual uint   m68ki_read_32 (uint address);
 
 /* Write to memory */
-virtual void m68ki_write_8 (uint address, uint value);
-virtual void m68ki_write_16(uint address, uint value);
+virtual void m68ki_write_8 (uint address, uint8 value);
+virtual void m68ki_write_16(uint address, uint16 value);
 virtual void m68ki_write_32(uint address, uint value);
 
 /* Read data immediately after the program counter */
-virtual uint m68ki_read_imm_8(void);
-virtual uint m68ki_read_imm_16(void);
-virtual uint m68ki_read_imm_32(void);
+virtual uint8  m68ki_read_imm_8(void);
+virtual uint16 m68ki_read_imm_16(void);
+virtual uint   m68ki_read_imm_32(void);
 
 /* Reads the next word after the program counter */
-virtual uint m68ki_read_instruction(void);
+virtual uint16 m68ki_read_instruction(void);
 
 /* Read data with specific function code */
 virtual uint m68ki_read_8_fc  (uint address, uint fc);
@@ -662,48 +576,46 @@ virtual void m68ki_write_16_fc(uint address, uint fc, uint value);
 virtual void m68ki_write_32_fc(uint address, uint fc, uint value);
 
 /* Report port changes */
-virtual void padat_updated(uint changed, uint value);
-virtual void pbdat_updated(uint changed, uint value);
+virtual void padat_updated(uint16 changed, uint16 value);
+virtual void pbdat_updated(uint16 changed, uint16 value);
+
+/* 5206 parallel port */
+virtual void ppdat_updated(uint8 changed, uint8 value);
+virtual uint8 ppdat_read(uint8 ddr);
 
 /* MBUS changes */
-virtual void mbus_write(int device, int address, uint8 data);
-virtual uint8 mbus_read(int device, int address);
+virtual void mbus_start(uint8 device, uint8 rw, bool *ack);
+virtual void mbus_restart(void);
+virtual void mbus_stop(void);
+virtual void mbus_write(uint8 device, int address, uint8 data);
+virtual void mbus_read(uint8 device, int address, uint8 *data);
 
-void m68k_set_int_ack_callback(int  (*callback)(int int_level));
-void m68k_set_bkpt_ack_callback(void  (*callback)(int data));
-void m68k_set_reset_instr_callback(void  (*callback)(void));
-void m68k_set_pc_changed_callback(void  (*callback)(int new_pc));
-void m68k_set_fc_callback(void  (*callback)(int new_fc));
-void m68k_set_instr_hook_callback(void  (*callback)(void));
+virtual void m68ki_set_sm_flag(int s_value, int m_value); /* Set the S and M flags */
+virtual void m68ki_set_pc(uint address);                  /* set the program counter */
+virtual void m68ki_exception(uint vector);                /* process an exception */
+virtual void m68ki_interrupt(uint vector);                /* process an interrupt */
+virtual bool signal_interrupt(uint mask, uint vector);    /* false when it was taken */
+virtual bool signal_interrupt(uint16 ilr);                /* level in bits 8-10, vector in 0-7 */
+virtual void reset_peripherals(void);                     /* RESET instruction */
+virtual void d68010_movec(void);
+virtual void m68010_movec_rc(void);
+
+    mc68000();
+    int     dasm(int pc,char* str_buff);
+    uint    getccr(void);
+
 void m68k_set_cpu_mode(int cpu_mode);
-void m68k_assert_irq(int int_line);
-void m68k_clear_irq(int int_line);
-void reset(void);
-void m68k_pulse_halt(void);
-unsigned m68k_get_context(void* dst);
-void m68k_set_context(void* src);
-int m68k_is_valid_instruction(int instruction, int cpu_mode);
+void reset(int cpu_mode);
 
-void m68ki_build_opcode_table(void);
 uint m68ki_get_ea_ix(void);     /* Get ea for address register indirect + index */
 uint m68ki_get_ea_pcix(void);   /* Get ea for program counter indirect + index */
 uint m68ki_get_ea_ix_dst(void); /* Get ea ix for destination of move instruction */
 
 void m68ki_set_s_flag(int value);                 /* Set the S flag */
-void m68ki_set_m_flag(int value);                 /* Set the M flag */
-void m68ki_set_sm_flag(int s_value, int m_value); /* Set the S and M flags */
 void m68ki_set_ccr(uint value);                   /* set the condition code register */
 void m68ki_set_sr(uint value);                    /* set the status register */
-void m68ki_set_sr_no_int(uint value);             /* ASG: set the status register, but don't check interrupts */
-void m68ki_set_pc(uint address);                  /* set the program counter */
-void m68ki_service_interrupt(uint pending_mask);  /* service a pending interrupt -- ASG: added parameter */
-void m68ki_exception(uint vector);                /* process an exception */
-void m68ki_interrupt(uint vector);				 /* process an interrupt */
-void m68ki_check_interrupts(void);
-bool signal_interrupt(uint mask, uint vector);
+void m68ki_build_opcode_table(opcode_handler_struct *table);
 
-
-char *m68k_disassemble_quick(int pc);
 char* make_signed_hex_str_8(uint val);
 char* make_signed_hex_str_16(uint val);
 char* make_signed_hex_str_32(uint val);
@@ -834,17 +746,6 @@ void d68020_cmpi_pcix_32(void);
 void d68000_cmpm_8(void);
 void d68000_cmpm_16(void);
 void d68000_cmpm_32(void);
-void d68020_cpbcc_16(void);
-void d68020_cpbcc_32(void);
-void d68020_cpdbcc(void);
-void d68020_cpgen(void);
-void d68020_cprestore(void);
-void d68020_cpsave(void);
-void d68020_cpscc(void);
-void d68020_cptrapcc_0(void);
-void d68020_cptrapcc_16(void);
-void d68020_cptrapcc_32(void);
-void d68040_cpush(void);
 void d68000_dbra(void);
 void d68000_dbcc(void);
 void d68000_divs(void);
@@ -894,7 +795,6 @@ void d68000_move_fr_sr(void);
 void d68000_move_to_sr(void);
 void d68000_move_fr_usp(void);
 void d68000_move_to_usp(void);
-void d68010_movec(void);
 void d68000_movem_pd_16(void);
 void d68000_movem_pd_32(void);
 void d68000_movem_er_16(void);
@@ -1024,6 +924,9 @@ void d68020_tst_i_32(void);
 void d68000_unlk(void);
 void d68020_unpk_rr(void);
 void d68020_unpk_mm(void);
+void d68340_tbl_lpstop(void);
+void d5206_wddata(void);
+void d5206_wdebug(void);
 void d68000_illegal(void);
 
 
@@ -2237,7 +2140,6 @@ void m68000_move_to_sr_i(void);
 void m68000_move_fr_usp(void);
 void m68000_move_to_usp(void);
 void m68010_movec_cr(void);
-void m68010_movec_rc(void);
 void m68000_movem_pd_16(void);
 void m68000_movem_pd_32(void);
 void m68000_movem_pi_16(void);
@@ -2896,6 +2798,14 @@ void m68000_tas_di(void);
 void m68000_tas_ix(void);
 void m68000_tas_aw(void);
 void m68000_tas_al(void);
+void m68340_tbl_d(void);
+void m68340_tbl_ai(void);
+void m68340_tbl_di(void);
+void m68340_tbl_ix(void);
+void m68340_tbl_aw(void);
+void m68340_tbl_al(void);
+void m68340_tbl_pcdi(void);
+void m68340_tbl_pcix(void);
 void m68000_trap(void);
 void m68020_trapt_0(void);
 void m68020_trapt_16(void);
@@ -2992,64 +2902,6 @@ void m68020_unpk_mm_axy7(void);
 void m68020_unpk_mm(void);
 };
 
-class mc68340 : public mc68000 {
-public:
-  sim40_module *sim40;
-  timer_module *timer;
-  serial_module *serial;
-  dma_module *dma;
-  uint mbar;        /* Module Base Address Register*/
-  bool mbar_valid;
-  uint amask;
-  uint getcs(uint address, uint fc);
-  virtual int execute(void);
-  void reset(void);
-  virtual int  m68k_read_immediate_8(int address, int cs) =0;
-  virtual int  m68k_read_immediate_16(int address, int cs) =0;
-  virtual int  m68k_read_immediate_32(int address, int cs) =0;
-
-/* Read an instruction (16-bit word immeditately after PC) */
-  virtual int  m68k_read_instruction(int address, int cs) =0;
-
-/* Write to anywhere */
-  virtual void m68k_write_memory_8(int address, int value, int cs)=0;
-  virtual void m68k_write_memory_16(int address, int value, int cs)=0;
-  virtual void m68k_write_memory_32(int address, int value, int cs)=0;
-
-  virtual int m68k_read_memory_8(int address, int cs)=0;
-  virtual int m68k_read_memory_16(int address, int cs)=0;
-  virtual int m68k_read_memory_32(int address, int cs)=0;
-
-  virtual uint m68ki_read_8  (uint address);
-  virtual uint m68ki_read_16 (uint address);
-  virtual uint m68ki_read_32 (uint address);
-
-/* Write to memory */
-  virtual void m68ki_write_8 (uint address, uint value);
-  virtual void m68ki_write_16(uint address, uint value);
-  virtual void m68ki_write_32(uint address, uint value);
-
-/* Read data immediately after the program counter */
-  virtual uint m68ki_read_imm_8(void);
-  virtual uint m68ki_read_imm_16(void);
-  virtual uint m68ki_read_imm_32(void);
-
-/* Reads the next word after the program counter */
-  virtual uint m68ki_read_instruction(void);
-
-/* Read data with specific function code */
-  virtual uint m68ki_read_8_fc  (uint address, uint fc);
-  virtual uint m68ki_read_16_fc (uint address, uint fc);
-  virtual uint m68ki_read_32_fc (uint address, uint fc);
-
-/* Write data with specific function code */
-  virtual void m68ki_write_8_fc (uint address, uint fc, uint value);
-  virtual void m68ki_write_16_fc(uint address, uint fc, uint value);
-  virtual void m68ki_write_32_fc(uint address, uint fc, uint value);
-
-  mc68340();
-};
-
 class mc68307 : public mc68000 {
 public:
   sim_module *sim;
@@ -3064,38 +2916,22 @@ public:
   uint getcs(uint address, uint fc);
   virtual int execute(void);
   void reset(void);
-  virtual int  m68k_read_immediate_8(int address, int cs) =0;
-  virtual int  m68k_read_immediate_16(int address, int cs) =0;
-  virtual int  m68k_read_immediate_32(int address, int cs) =0;
-
-/* Read an instruction (16-bit word immeditately after PC) */
-  virtual int  m68k_read_instruction(int address, int cs) =0;
-
-/* Write to anywhere */
-  virtual void m68k_write_memory_8(int address, int value, int cs)=0;
-  virtual void m68k_write_memory_16(int address, int value, int cs)=0;
-  virtual void m68k_write_memory_32(int address, int value, int cs)=0;
-
-  virtual int m68k_read_memory_8(int address, int cs)=0;
-  virtual int m68k_read_memory_16(int address, int cs)=0;
-  virtual int m68k_read_memory_32(int address, int cs)=0;
-
-  virtual uint m68ki_read_8  (uint address);
-  virtual uint m68ki_read_16 (uint address);
+  virtual uint8  m68ki_read_8  (uint address);
+  virtual uint16 m68ki_read_16 (uint address);
   virtual uint m68ki_read_32 (uint address);
 
 /* Write to memory */
-  virtual void m68ki_write_8 (uint address, uint value);
-  virtual void m68ki_write_16(uint address, uint value);
+  virtual void m68ki_write_8 (uint address, uint8 value);
+  virtual void m68ki_write_16(uint address, uint16 value);
   virtual void m68ki_write_32(uint address, uint value);
 
 /* Read data immediately after the program counter */
-  virtual uint m68ki_read_imm_8(void);
-  virtual uint m68ki_read_imm_16(void);
+  virtual uint8  m68ki_read_imm_8(void);
+  virtual uint16 m68ki_read_imm_16(void);
   virtual uint m68ki_read_imm_32(void);
 
 /* Reads the next word after the program counter */
-  virtual uint m68ki_read_instruction(void);
+  virtual uint16 m68ki_read_instruction(void);
 
 /* Read data with specific function code */
   virtual uint m68ki_read_8_fc  (uint address, uint fc);
@@ -3110,13 +2946,7 @@ public:
   mc68307();
 };
 
-extern int           m68k_clks_left;
-extern uint          m68k_tracing;
 extern uint          m68k_sr_implemented_bits[];
-extern mc68000::m68k_cpu_core m68k_cpu;
-extern uint*         m68k_cpu_dar[];
-extern uint*         m68k_movem_pi_table[];
-extern uint*         m68k_movem_pd_table[];
 extern uint8         m68k_int_masks[];
 extern uint8         m68k_shift_8_table[];
 extern uint16        m68k_shift_16_table[];

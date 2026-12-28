@@ -1,20 +1,104 @@
 //---------------------------------------------------------------------------
-
+//  68340 serial module
+//
+//  Addresses in comments refer to MFME v20.1
+//
 #include <stdio.h>
+#include "typedefs.h"
 #include "Diag.h"
-#include "serial.h"
 #include "shared.h"
+#include "mc68340.h"
+
+// Status Register
+
+#define RxRDY 0x1
+#define FFULL 0x2
+#define TxRDY 0x4
+#define TxEMP 0x8
+#define OE    0x10
+#define PE    0x20
+#define FE    0x40
+#define RB    0x80
+
+// IER Register
+
+#define TxRDYA 0x1
+#define RxRDYA 0x2
+#define DBA    0x4
+#define TxRDYB 0x10
+#define RxRDYB 0x20
+#define DBB    0x40
+#define COS    0x80
+
+// Baud rates for ACR bit 7 = 0 and 1
+static const int baud_rates[2][16] = {
+  { 50, 110, 134, 200, 300, 600, 1200, 1050, 2400, 4800, 7200, 9600, 38400, 76800, 62500, 1000000 },	// aa450c
+  { 75, 110, 134, 150, 300, 600, 1200, 2000, 2400, 4800, 1800, 9600, 19200, 38400, 62500, 1000000 }	// aa454c
+};
 
 //---------------------------------------------------------------------------
 
-void serial_module::write(uint offset, uint8 value)
+serial_module::serial_module(mc68340 *ptr)
+{
+  parent = ptr;
+  OnTransmitA = NULL;
+  OnTransmitB = NULL;
+  OnOutput = NULL;
+}
+// 54cd40
+//---------------------------------------------------------------------------
+
+void serial_module::clock_changed(void)
+{
+  set_baud(3);
+}
+// 54cda0
+//---------------------------------------------------------------------------
+
+void serial_module::reset(bool warm)
+{
+  mr1a = mr1b = 0;
+  csra = csrb = 0;
+  sra = srb = 0;
+  cra = crb = 0;
+  tx_shiftA = tx_shiftB = 0;
+  rba = rbb = 0;
+  if ( !warm )
+    mcr = 0;
+  ilr = 0;
+  ivr = 0;
+  acr = 0;
+  ipcr = 0;
+  ier = 0;
+  isr = 0;
+  opcr = 0;
+  op = 0;
+  ip = 0;
+  mr2a = mr2b = 0;
+  tx_timerA = tx_timerB = 0;
+  send_countA = send_countB = 0;
+  TxA = RxA = false;
+  TxB = RxB = false;
+  fifo_countA = fifo_countB = 0;
+  rtsa = rtsb = 0;
+  ctsa = ctsb = 1;
+  tba = tbb = -1;
+  escaped = false;
+  escape = false;
+  overrunA = overrunB = false;
+  active = 0;
+}
+// 54cdac
+//---------------------------------------------------------------------------
+
+void serial_module::write(uint32 offset, uint8 value)
 {
   switch ( offset ) {
     case 0x0:
       mcr = ( value << 8 ) | ( mcr & 0xff);
       break;
     case 0x1:
-      mcr = ( mcr & 0xff00 )  | ( value & 0xff);
+      mcr = ( mcr & 0xff00 )  | value;
       break;
     case 0x4:
       ilr = value;
@@ -23,49 +107,59 @@ void serial_module::write(uint offset, uint8 value)
       ivr = value;
       break;
     case 0x10:
-      mr1a = value;
+      if ( value != mr1a ) {
+        mr1a = value;
+        set_baud(1);
+      }
       break;
     case 0x11:
-      csra = value;
+      if ( value != csra ) {
+        csra = value;
+        set_baud(1);
+      }
       break;
     case 0x12:
       cra = value;
-      if ( value & 1 ) {
+      if ( value & 1 )
         RxA = true;
-      }
-      if ( value & 2 ) {
+      if ( value & 2 )
         RxA = false;
-      }
-      if ( (value & 4) && TxA == false ) {
+      if ( (value & 4) && !TxA ) {
         TxA = true;
         isr |= TxRDYA;
-        sra |= (TxRDY + TxEMP);
+        sra |= (TxRDY | TxEMP);
         if ( opcr & 0x40 )
-          op &= 0xbf;
+          set_op(op & ~0x40);
       }
-      if ( (value & 8) && TxA == true ) {
+      if ( (value & 8) && TxA ) {
         TxA = false;
         isr &= ~TxRDYA;
-        sra &= ~TxRDY;
-        if ( opcr & 0x40 )
-          op |= 0x40;
+        sra &= ~(TxRDY | TxEMP);
+        if ( opcr & 0xbf )	// v20.1 tests every bit but the right one
+          set_op(op | 0x40);
+        if ( tba == -1 )
+          rtsa = 0;
       }
       switch ( value >> 4 ) {
         case 2:
+          sra &= ~(RxRDY | FFULL);
+          fifo_countA = 0;
+          overrunA = false;
           RxA = false;
           break;
         case 3:
           TxA = false;
-          sra &= ~TxRDY;
+          active &= ~SER_TXA_LOADED;
+          sra &= ~(TxRDY | TxEMP);
           isr &= ~TxRDYA;
           if ( opcr & 0x40 )
-            op |= 0x40;
+            set_op(op | 0x40);
           break;
         case 4:
           sra &= 0x0f; // Reset Error Status
           break;
         case 5:
-          isr &= ~(DBA + DBB);
+          isr &= ~(DBA | DBB);
           break;
         case 6:
           // Start Break;
@@ -75,85 +169,94 @@ void serial_module::write(uint offset, uint8 value)
           break;
         case 8:
           rtsa = 1; // Assert RTS
+          active &= ~SER_RXA_MESSAGE;
           break;
         case 9:
           rtsa = 0;
+          if ( send_countA )
+            active |= SER_RXA_MESSAGE;
           break;
       }
       break;
     case 0x13:
-      tba = value;
-      if ( (mr2a & 0x80) == 0x80 ) { // Local Loopback
-        fifoA[fifo_countA++] = tba;
-        sra |= RxRDY;
-        isr |= RxRDYA;
-        if ( opcr & 0x40 )
-          op |= 0x40;  // T-RDYa
-        if ( opcr & 0x10 )
-          op &= 0xef;  // R-RDYa
-        if ( fifo_countA > 2 ) {
-          sra |= FFULL;
-          if ( fifo_countA > 3 )
-            fifo_countA = 3;
-        }
+      if ( TxA && (sra & TxRDY) ) {
+        tba = value;
+        active |= SER_TXA_LOADED;
+        sra &= ~(TxRDY | TxEMP);
+        set_op(op | 0x40);  // T-RDYa
+        isr &= ~TxRDYA;
       } else {
-        sra &= ~(TxRDY + TxEMP);
-        if ( opcr & 0x40 )
-          op |= 0x40;  // T-RDYa
-        isr &= ~TxRDYA; // T-RDYa
-        printf("Char transmitted %d\n", tba);
+        sprintf(buffer, "Txa %d sra %d op %02x", TxA, sra, op);
+        DataWindow->AddMessage(buffer, 0xb0);
       }
       break;
     case 0x14:
-      acr = value;
+      if ( (acr ^ value) & 0x80 ) {
+        acr = value;
+        set_baud(3);
+      } else
+        acr = value;
       break;
     case 0x15:
-      ier = value;
+      if ( (ier ^ value) & COS ) {
+        sprintf(buffer, "68340 IER COS %02x", value & COS);
+        DataWindow->AddMessage(buffer, 0xb0);
+      }
+      ier = value & 0xf7;
       break;
     case 0x18:
-      mr1b = value;
+      if ( value != mr1b ) {
+        mr1b = value;
+        set_baud(2);
+      }
       break;
     case 0x19:
-      csrb = value;
+      if ( value != csrb ) {
+        csrb = value;
+        set_baud(2);
+      }
       break;
     case 0x1a:
       crb = value;
-      if ( value & 1 ) {
+      if ( value & 1 )
         RxB = true;
-      }
-      if ( value & 2 ) {
+      if ( value & 2 )
         RxB = false;
-      }
-      if ( (value & 4) && TxB == false ) {
+      if ( (value & 4) && !TxB ) {
         TxB = true;
         isr |= TxRDYB;
-        srb |= (TxRDY + TxEMP);
+        srb |= (TxRDY | TxEMP);
         if ( opcr & 0x80 )
-          op &= 0x7f;
+          set_op(op & ~0x80);
       }
-      if ( (value & 8) && TxB == true ) {
+      if ( (value & 8) && TxB ) {
         TxB = false;
+        active &= ~SER_TXB_LOADED;
         isr &= ~TxRDYB;
-        srb &= ~TxRDY;
+        srb &= ~(TxRDY | TxEMP);
         if ( opcr & 0x80 )
-          op |= 0x80;
+          set_op(op | 0x80);
       }
       switch ( value >> 4 ) {
         case 2:
           RxB = false;
+          srb &= ~(RxRDY | FFULL);
+          fifo_countB = 0;
+          overrunB = false;
           break;
         case 3:
           TxB = false;
-          srb &= ~TxRDY;
+          active &= ~SER_TXB_LOADED;
+          srb &= ~(TxRDY | TxEMP);
           isr &= ~TxRDYB;
           if ( opcr & 0x80 )
-            op |= 0x80;
+            set_op(op | 0x80);
           break;
         case 4:
           srb &= 0x0f; // Reset Error Status
           break;
         case 5:
-          isr &= ~(DBA + DBB);
+          isr &= ~(DBA | DBB);
           break;
         case 6:
           // Start Break;
@@ -170,71 +273,69 @@ void serial_module::write(uint offset, uint8 value)
       }
       break;
     case 0x1b:
-      tbb = value;
-      if ( (mr2b & 0x80) == 0x80 ) { // Local Loopback
-        fifoB[fifo_countB++] = tbb;
-        srb |= RxRDY;
-        isr |= RxRDYB;
+      if ( TxB && (srb & TxRDY) ) {
+        tbb = value;
+        active |= SER_TXB_LOADED;
+        srb &= ~(TxRDY | TxEMP);
         if ( opcr & 0x80 )
-          op |= 0x80;  // T-RDYb
-        if ( opcr & 0x20 )
-          op &= 0xdf;  // R-RDYb
-        if ( fifo_countB > 2 ) {
-          srb |= FFULL;
-          if ( fifo_countB > 3 )
-            fifo_countB = 3;
-        }
+          set_op(op | 0x80);  // T-RDYb
+        isr &= ~TxRDYB;
       } else {
-        srb &= ~(TxRDY + TxEMP);
-        if ( opcr & 0x80 )
-          op |= 0x80;  // T-RDYa
-        isr &= ~TxRDYB; // T-RDYa
-        printf("Char transmitted %d\n", tbb);
+        sprintf(buffer, "sent char when not active");
+        DataWindow->AddMessage(buffer, 0xb0);
       }
       break;
     case 0x1d:
       opcr = value;
+      new_op = op;
       if ( opcr & 0x40 ) {
-        if ( sra & 4 )
-          op &= 0xbf;
+        if ( sra & TxRDY )
+          new_op &= ~0x40;
         else
-          op |= 0x40;
+          new_op |= 0x40;
       }
       if ( opcr & 0x10 ) {
-        if ( sra & 2 )
-          op &= 0xef;
+        if ( sra & FFULL )
+          new_op &= ~0x10;
         else
-          op |= 0x10;
+          new_op |= 0x10;
       }
-      if ( opcr & 0x80 ) {
-        if ( sra & 4 )
-          op &= 0x7f;
+      if ( opcr & 0x02 ) {
+        if ( rtsb )
+          new_op &= ~0x02;
         else
-          op |= 0x80;
+          new_op |= 0x02;
       }
-      if ( opcr & 0x20 ) {
-        if ( sra & 2 )
-          op &= 0xdf;
-        else
-          op |= 0x20;
-      }
+      set_op(new_op);
       break;
     case 0x1e:
-      op |= value;
+      set_op(op | value);
       break;
     case 0x1f:
-      op &= ~value;
+      set_op(op & ~value);
       break;
     case 0x20:
-      mr2a = value;
+      if ( value != mr2a ) {
+        mr2a = value;
+        set_baud(1);
+      }
       break;
     case 0x21:
-      mr2b = value;
+      if ( value != mr2b ) {
+        mr2b = value;
+        set_baud(2);
+      }
+      break;
+    default:
+      sprintf(buffer, "68340Ser Write to %02x\n", offset);
+      DataWindow->AddMessage(buffer, 0xb0);
       break;
   }
 }
+// 54ce80
+//---------------------------------------------------------------------------
 
-uint serial_module::read8(uint offset)
+uint8 serial_module::read8(uint32 offset)
 {
 uint8 value;
 
@@ -259,25 +360,25 @@ uint8 value;
       break;
     case 0x13:
       value = fifoA[0];
-      fifoA[0] = fifoA[1];
-      fifoA[1] = fifoA[2];
-      fifoA[2] = fifoA[3];
-      if ( fifo_countA )
+      if ( fifo_countA ) {
         fifo_countA--;
+        fifoA[0] = fifoA[1];
+        fifoA[1] = fifoA[2];
+        fifoA[2] = fifoA[3];
+        overrunA = false;
+      }
       if ( !fifo_countA ) {
-        sra &= ~RxRDY; // Clear RxRDY
+        sra &= ~RxRDY;
         isr &= ~RxRDYA;
         if ( opcr & 0x10 )
-          op |= 0x10;
-        if ( (mr2a & 0x80) == 0x80 ) {
-          if ( opcr & 0x40 )
-            op &= 0xbf;
-        }
-      }
+          set_op(op | 0x10);
+      } else if ( mr1a & 0x40 )
+        isr &= ~RxRDYA;		// Interrupt on FIFO full
       sra &= ~FFULL;
       break;
     case 0x14:
-      value = ipcr;
+      value = parent->ip_read();
+      ipcr = value & 3;
       break;
     case 0x15:
       value = isr;
@@ -290,25 +391,26 @@ uint8 value;
       break;
     case 0x1b:
       value = fifoB[0];
-      fifoB[0] = fifoB[1];
-      fifoB[1] = fifoB[2];
-      fifoB[2] = fifoB[3];
-      if ( fifo_countB )
+      if ( fifo_countB ) {
         fifo_countB--;
+        fifoB[0] = fifoB[1];
+        fifoB[1] = fifoB[2];
+        fifoB[2] = fifoB[3];
+        overrunB = false;
+      }
       if ( !fifo_countB ) {
-        srb &= ~RxRDY; // Clear RxRDY
+        srb &= ~RxRDY;
         isr &= ~RxRDYB;
         if ( opcr & 0x20 )
-          op |= 0x20;
-        if ( (mr2b & 0x80) == 0x80 ) {
-          if ( opcr & 0x80 )
-            op &= 0x7f;
-        }
-      }
+          set_op(op | 0x20);
+        if ( (mr2b & 0x80) == 0x80 && (opcr & 0x80) )
+          set_op(op & ~0x80);
+      } else if ( mr1b & 0x40 )
+        isr &= ~RxRDYB;
       srb &= ~FFULL;
       break;
     case 0x1d:
-      value = ip;
+      value = parent->ip_read();
       break;
     case 0x20:
       value = mr2a;
@@ -317,426 +419,292 @@ uint8 value;
       value = mr2b;
       break;
     default:
-      printf("Illegal access\n");
+      value = 0;
+      break;
   }
   return value;
 }
+// 54d488
+//---------------------------------------------------------------------------
 
-void serial_module::reset(void)
+void serial_module::tick(int num_clks)
 {
-  mr1a = mr1b = 0;
-  csra = csrb = 0;
-  sra = srb = 0;
-  cra = crb = 0;
-  tba = tbb = 0;
-  rba = rbb = 0;
-  mcr = 0;
-  ilr = 0;
-  ivr = 0;
-  acr = 0;
-  ipcr = 0;
-  ier = 0;
-  isr = 0;
-  opcr = 0;
-  op = 0;
-  ip = 0;
-  mr2a = 0;
-  mr2b = 0;
-  txa = 0;
-  TxA = RxA = false;
-  TxB = RxB = false;
-  buffposA = lenA = buffposB = lenB =0;
-  fifo_countA = fifo_countB =0;
-  opto = 0x1e;
-  roto = 0x1;
-  roto2 = 0x1e;
-  reelpos = 0x5e;
-}
+  // Transmitters
 
-void serial_module::tick(uint num_clks)
-{
-uint8 unit, flag;
-
-  if ( txa ) {
-    txa--;
-    if ( !txa && (sra & TxRDY) ) {
-      sra |= TxEMP; // TEmp
-      lenA = buffposA;
-      buffposA = 0;
-      if ( mr2a & 0x20 ) {
-        TxA = false;
+  if ( active & SER_TXA_SHIFT ) {
+    tx_timerA -= num_clks;
+    if ( tx_timerA < 0 )
+      tx_timerA = 0;
+    if ( !tx_timerA ) {
+      active &= ~SER_TXA_SHIFT;
+      if ( TxA && (sra & TxRDY) )
+        sra |= TxEMP;
+      if ( (mr2a & 0x80) == 0x80 ) { // Local Loopback
+        fifoA[fifo_countA++] = tx_shiftA;
+        sra |= RxRDY;
+        if ( !(mr1a & 0x40) )
+          isr |= RxRDYA;
+        if ( fifo_countA > 2 ) {
+          sra |= FFULL;
+          isr |= RxRDYA;
+          if ( fifo_countA > 3 )
+            fifo_countA = 3;
+        }
+      } else if ( OnTransmitA )
+        OnTransmitA(tx_shiftA);
+      if ( tba == -1 && !TxA && (mr2a & 0x20) )
         rtsa = 0;
-        isr &= ~TxRDYA;
-        sra &= ~TxRDY;
-        if ( opcr & 0x40 )
-          op |= 0x40;
-      }
-      printf("Timed out\n"); // Timed out
     }
-  } else {
-    if ( (sra & TxRDY) == 0 && TxA ) {
-      bufferA[buffposA++] = tba;
-      txa = 100;  //100
+  } else if ( active & SER_TXA_LOADED ) {
+    tx_shiftA = tba;
+    tba = -1;
+    active &= ~SER_TXA_LOADED;
+    tx_timerA = tx_timeA;
+    active |= SER_TXA_SHIFT;
+    if ( TxA ) {
       sra |= TxRDY;
-      op &= ~0x40;
+      set_op(op & ~0x40);
       isr |= TxRDYA;
     }
   }
-  if ( txb ) {
-    txb--;
-    if ( !txb && (srb & TxRDY) ) {
-      srb |= TxEMP; // TEmp
-      lenB = buffposB;
-      buffposB = 0;
-      if ( mr2b & 0x20 ) {
-        TxB = false;
-        rtsb = 0;
-        isr &= ~TxRDYB;
-        srb &= ~TxRDY;
+
+  if ( active & SER_TXB_SHIFT ) {
+    tx_timerB -= num_clks;
+    if ( tx_timerB <= 0 ) {
+      tx_timerB = 0;
+      active &= ~SER_TXB_SHIFT;
+      if ( TxB && (srb & TxRDY) )
+        srb |= TxEMP;
+      if ( (mr2b & 0x80) == 0x80 ) { // Local Loopback
+        fifoB[fifo_countB++] = tx_shiftB;
+        srb |= RxRDY;
+        if ( !(mr1b & 0x40) )
+          isr |= RxRDYB;
         if ( opcr & 0x80 )
-          op |= 0x80;
-      }
-      printf("Timed out\n"); // Timed out
-    }
-  } else {
-    if ( (srb & TxRDY) == 0 && TxB ) {
-      bufferB[buffposB++] = tbb;
-      txb = 100;
-      srb |= TxRDY;
-      op &= ~0x80;
-      isr |= TxRDYB;
-    }
-  }
-  messageA = false;
-  if ( !rtsa && lenA ) {
-    messageA = true;
-    if ( send_countA )
-      printf("Oops message is still being sent!\n");
-//    printf("Received Message\n");
-    if ( bufferA[0] == 0x7f ) {
-      char fred[50];
-      String line = "-> ";
-      for ( int f = 0; f < lenA; f++ ) {
-        sprintf(fred," %02X", bufferA[f]);
-        line += AnsiString(fred);
-      }
-      DataWindow->AddMessage(AnsiString(line), bufferA[1]);
-      for ( int i = 0; i < lenA - 1; i++ )
-        if ( bufferA[i] == 0x7f && bufferA[i+1] == 0x7f ) {
-          for ( int j = i; j < lenA - 1; j++ )
-            bufferA[j] = bufferA[j+1];
-          lenA--;
-        }
-      unit = (bufferA[1] & 0xf0) >> 4;
-      flag = bufferA[1] >> 1;
-      if ( unit == 1 /*|| flag > 0 */)
-        return;
-      if ( unit < 2 ) {
-        send_buffA[0] = 0x7f;
-        send_buffA[1] = bufferA[1];
-        switch ( bufferA[2] ) {
-          default:
-            send_buffA[2] = 0x00;
-            cksum(send_buffA, 2);
-            send_countA = 5;
-            send_posA = 0;
-            send_delayA = 0;
-            break;
-        case 0: // Reset ?
-//            send_buffA[2] = 0x00;
-//            cksum(send_buffA, 2);
-//            send_countA = 5;
-            send_buffA[2] = 0xf1;
-            send_buffA[3] = 0xf0;
-            cksum(send_buffA, 3);
-            send_countA = 6;
-            send_posA = 0;
-            send_delayA = 0;
-            break;
-          case 0x70:
-            switch ( bufferA[3] ) {
-              case 0x0c:  // Version Info
-                send_buffA[2] = 0x02;
-                send_buffA[3] = opto;//0x1e;
-                send_buffA[4] = roto;//0x1f;
-                cksum(send_buffA, 4);
-                send_countA = 7;
-                send_posA = 0;
-                send_delayA = 0;
-                break;
-              case 0x0d:
-                send_buffA[2] = 0x02;
-                send_buffA[3] = opto;
-                send_buffA[4] = roto2;
-                cksum(send_buffA, 4);
-                send_countA = 7;
-                send_posA = 0;
-                send_delayA = 0;
-                break;
-            }
-            break;
-          case 0xb0:
-          case 0xb1:
-          case 0xb2:
-          case 0xb3:
-          case 0xb4:
-          case 0xb5:
-          case 0xb6:
-          case 0xb7:
-          case 0xb8:
-          case 0xb9:
-          case 0xba:
-          case 0xbb:
-          case 0xbc:
-          case 0xbd:
-          case 0xbe:
-          case 0xbf:
-            if ( unit == 0 ) {
-              send_buffA[2] = 0x02;
-              send_buffA[3] = matrix[4 + 2 * flag];
-              send_buffA[4] = matrix[5 + 2 * flag];
-              cksum(send_buffA, 4);
-              send_countA = 7;
-              send_posA = 0;
-              send_delayA = 0;
-            } else {
-              send_buffA[2] = 0x00;
-              cksum(send_buffA, 2);
-              send_countA = 5;
-              send_posA = 0;
-              send_delayA = 0;
-            }
-            break;
-          case 0xd0:
-            send_buffA[2] = 0x01;
-            send_buffA[3] = 0x80;
-            cksum(send_buffA, 3);
-            send_countA = 6;
-            send_posA = 0;
-            send_delayA = 0;
-            break;
-          case 0xa0:
-          case 0xa1:
-          case 0xa2:
-          case 0xa3:
-          case 0xa4:
-          case 0xa5:
-          case 0xa6:
-          case 0xa7:
-          case 0xa8:
-          case 0xa9:
-          case 0xaa:
-          case 0xab:
-          case 0xac:
-          case 0xad:
-          case 0xae:
-          case 0xaf:
-            if ( unit == 1 ) {
-              if ( bufferA[2] == 0xa1 ) {
-                send_buffA[2] = 0x02;
-                send_buffA[3] = 0xff;
-                send_buffA[4] = reelpos;
-                cksum(send_buffA, 4);
-                send_countA = 7;
-                send_posA = 0;
-                send_delayA = 0;
-              } else {
-                send_buffA[2] = 0x00;
-                cksum(send_buffA, 2);
-                send_countA = 5;
-                send_posA = 0;
-                send_delayA = 0;
-              }
-            } else {
-              send_buffA[2] = 0x00;
-              cksum(send_buffA, 2);
-              send_countA = 5;
-              send_posA = 0;
-              send_delayA = 0;
-            }
-            break;
-          case 0x9e:
-            if ( unit == 1 ) {
-              if ( bufferA[3] == 4 ) {
-                roto = 0x1f;
-                roto2 = 0x1f;
-              }
-              roto2 &= ~(0x10 >> ( 4 - bufferA[3]));
-            }
-            send_buffA[2] = 0x00;
-            cksum(send_buffA, 2);
-            send_countA = 5;
-            send_posA = 0;
-            send_delayA = 0;
-            break;
-          case 0x98:
-            if ( unit == 1 ) {
-              if ( bufferA[3] == 4 ) {
-                opto = 0;
-                roto = 0x1f;
-                roto2 = 0x1f;
-                reelpos = 0;
-              }
-            }
-            send_buffA[2] = 0x00;
-            cksum(send_buffA, 2);
-            send_countA = 5;
-            send_posA = 0;
-            send_delayA = 0;
-            break;
-          case 0xf1:
-            switch ( bufferA[3] ) {
-              case 0x12:  // Version Info
-                send_buffA[2] = 0x03;
-                if ( unit == 0 ) {
-                  send_buffA[3] = 0x01;
-                  send_buffA[4] = 0x00;
-                  send_buffA[5] = 0x03;
-                } else {
-                  send_buffA[3] = 0x01;
-                  send_buffA[4] = 0x00;
-                  send_buffA[5] = 0x03;
-                }
-                cksum(send_buffA, 5);
-                send_countA = 8;
-                send_posA = 0;
-                send_delayA = 0;
-                break;
-              case 0xfa:
-                if ( unit == 1 ) {
-                  send_buffA[2] = 0x04;
-                  send_buffA[3] = 0x00;
-                  send_buffA[4] = 0xe0;
-                  send_buffA[5] = 0xd8;
-                  send_buffA[6] = 0xe0;
-                  cksum(send_buffA, 6);
-                  send_countA = 9;
-                  send_posA = 0;
-                  send_delayA = 0;
-                }
-                break;
-              case 0xfd:
-                if ( unit == 1 ) {
-                  send_buffA[2] = 0x02;
-                  send_buffA[3] = 0x00;
-                  send_buffA[4] = 0x12;
-                  cksum(send_buffA, 4);
-                  send_countA = 7;
-                  send_posA = 0;
-                  send_delayA = 0;
-                } else {
-                  send_buffA[2] = 0x00;
-                  cksum(send_buffA, 2);
-                  send_countA = 5;
-                  send_posA = 0;
-                  send_delayA = 0;
-                }
-                break;
-              default:
-                printf("Unrecognised\n");
-                send_buffA[2] = 0x00;
-                cksum(send_buffA, 2);
-                send_countA = 5;
-                send_posA = 0;
-                send_delayA = 0;
-                break;
-            }
-            break;
+          set_op(op | 0x80);
+        if ( opcr & 0x20 )
+          set_op(op & ~0x20);
+        if ( fifo_countB > 2 ) {
+          srb |= FFULL;
+          isr |= RxRDYB;
+          if ( fifo_countB > 3 ) {
+            fifo_countB = 3;
+            srb |= OE;
           }
+        }
+      } else if ( OnTransmitB )
+        OnTransmitB(tx_shiftB);
+      if ( tbb == -1 ) {
+        active &= ~SER_TXB_LOADED;
+        if ( !TxB && (mr2b & 0x20) ) {
+          rtsb = 0;
+          if ( opcr & 0x80 )
+            set_op(op | 0x80);
+        }
       }
     }
+  } else if ( (active & SER_TXB_LOADED) && (ctsb || !(mr2b & 0x10)) ) {
+    tx_shiftB = tbb;
+    tbb = -1;
+    active &= ~SER_TXB_LOADED;
+    tx_timerB = tx_timeB;
+    active |= SER_TXB_SHIFT;
+    srb |= TxRDY;
+    set_op(op & ~0x80);
+    isr |= TxRDYB;
+  }
 
-//    len = 0;
+  // Data on its way to the receivers
+
+  if ( active & SER_RXA_MESSAGE ) {
+    if ( send_delayA > 0 )
+      send_delayA -= num_clks;
+    else if ( !rtsa ) {
+      send_delayA += rx_timeA;
+      if ( send_buffA[send_posA] == 0x7f && escape && escaped ) {
+        receiveA(0x7f);
+        escaped = false;
+      } else {
+        receiveA(send_buffA[send_posA++]);
+        if ( !--send_countA )
+          active &= ~SER_RXA_MESSAGE;
+        escaped = true;
+      }
+    }
+  }
+
+  if ( active & SER_RXB_QUEUE ) {
+    if ( send_delayB > 0 )
+      send_delayB -= num_clks;
+    else {
+      send_delayB += rx_timeB;
+      receiveB(send_buffB[send_posB++]);
+      if ( send_posB >= SERIAL_QUEUE )
+        send_posB = 0;
+      if ( send_posB == send_countB )
+        active &= ~SER_RXB_QUEUE;
+    }
+  }
+
+  if ( active & SER_RXA_QUEUE ) {
+    if ( send_delayA > 0 )
+      send_delayA -= num_clks;
+    else {
+      send_delayA += rx_timeA;
+      receiveA(send_buffA[send_posA++]);
+      if ( send_posA >= SERIAL_QUEUE )
+        send_posA = 0;
+      if ( send_posA == send_countA )
+        active &= ~SER_RXA_QUEUE;
+    }
+  }
+}
+// 54d6ac
+//---------------------------------------------------------------------------
+
+void serial_module::SendMessageA(const uint8 *message, int length, bool aescape)
+{
+  if ( RxA && (mr2a & 0x80) != 0x80 ) {
     if ( send_countA ) {
-      char fred[50];
-      String line = "<- ";
-      for ( int f = 0; f < send_countA; f++ ) {
-        sprintf(fred," %02X", send_buffA[f]);
-        line += AnsiString(fred);
-      }
-      DataWindow->AddMessage(line, bufferA[1]);
+      sprintf(buffer, "ReceiveBufferA rtsa %d delay %d not empty! %d %d %02x active %d Send Delay %d",
+              rtsa, send_delayA, send_countA, send_posA, send_buffA[send_posA], active, send_delayA);
+      DataWindow->AddMessage(buffer, 0xb0);
     }
-  }
-  if ( !rtsa && send_countA ) {
-    if ( !send_delayA ) {
-      send_char(send_buffA[send_posA++]);
-      send_countA--;
-      send_delayA = 100;
-    } else
-      send_delayA--;
+    escaped = false;
+    escape = aescape;
+    send_countA = length;
+    memcpy(send_buffA, message, length);
+    send_posA = 0;
+    active |= SER_RXA_MESSAGE;
+    send_delayA = 0;
   }
 }
+// 54da78
+//---------------------------------------------------------------------------
 
-void serial_module::SendMessage(uint8 *message, int length)
+void serial_module::QueueB(const uint8 *message, int length)
 {
-char fred[50], *ch, *ch2;
-String line = "<- ";
-int newlength;
+int room;
 
-  for ( int f = 0; f < length; f++ ) {
-    sprintf(fred," %02X", message[f]);
-    line += AnsiString(fred);
-  }
-  DataWindow->AddMessage(line, message[1]);
-  newlength = length;
-  ch = fred;
-  ch2 = message;
-  *ch++ = *ch2++;
-  for ( int i = 1; i < length; i++ ) {
-    *ch++ = *ch2;
-    if ( *ch2 == 0x7F ) {
-      *ch++ = 0x7F;
-      newlength++;
+  if ( RxB && (mr2b & 0x80) != 0x80 ) {
+    room = SERIAL_QUEUE - send_countB;
+    if ( room < length ) {
+      memcpy(&send_buffB[send_countB], message, room);
+      send_countB = 0;
+      memcpy(send_buffB, message + room, length - room);
+      send_countB = length - room;
+    } else if ( length > 1 ) {
+      memcpy(&send_buffB[send_countB], message, length);
+      send_countB += length;
+    } else {
+      send_buffB[send_countB] = *message;
+      send_countB++;
     }
-    ch2++;
+    if ( send_countB >= SERIAL_QUEUE )
+      send_countB = 0;
+    active |= SER_RXB_QUEUE;
   }
-
-  send_countA = newlength;
-  memcpy( send_buffA, fred, newlength);
-  send_posA = 0;
-  send_char(send_buffA[send_posA++]);
-  send_countA--;
-  send_delayA = 100;
 }
+// 54db50
+//---------------------------------------------------------------------------
 
-void serial_module::send_char(uint8 ch)
+void serial_module::receiveA(uint8 ch)
 {
+  if ( overrunA ) {
+    sprintf(buffer, "RxA Fifo Full %02x Count %d", fifoA[3], fifo_countA);
+    DataWindow->AddMessage(buffer, 0xb0);
+  }
   fifoA[fifo_countA++] = ch;
   sra |= RxRDY;
-  isr |= RxRDYA;
+  if ( !(mr1a & 0x40) )
+    isr |= RxRDYA;
   if ( opcr & 0x10 )
-    op &= 0x10;  // rxRDY
-  if ( fifo_countA > 2 )
+    set_op(op & 0x10);	// as in v20.1, this clears the other pins
+  if ( fifo_countA > 2 ) {
     sra |= FFULL;
-  if ( fifo_countA > 3 )
-    fifo_countA = 3;
-}
-
-void serial_module::cksum(uint8 *buff, int length)
-{
-int loop;
-
-  total = 0;
-  buff++;
-  roll(0x9b);
-  roll(0xd9);
-  for ( loop = 0; loop < length; loop++ )
-    roll(*buff++);
-  *buff++ = total & 0xff;
-  roll(total & 0xff);
-  *buff = total & 0xff;
-}
-
-void serial_module::roll(uint8 value)
-{
-int count;
-
-    for ( count = 0; count < 8; count++ ) {
-      if ( ( total ^ value) & 0x1 )
-        total = (total >> 1) ^ 0xa001;
-      else
-        total = total >> 1;
-      value = value >> 1;
+    isr |= RxRDYA;
+    if ( fifo_countA > 3 ) {
+      sra |= OE;
+      fifo_countA = 3;
+      overrunA = true;
     }
+  }
 }
+// 54dc40
+//---------------------------------------------------------------------------
 
+void serial_module::receiveB(uint8 ch)
+{
+  if ( RxB && (mr2b & 0x80) != 0x80 ) {
+    fifoB[fifo_countB++] = ch;
+    srb |= RxRDY;
+    if ( !(mr1b & 0x40) )
+      isr |= RxRDYB;
+    if ( fifo_countB > 2 ) {
+      srb |= FFULL;
+      isr |= RxRDYB;
+      if ( fifo_countB > 3 ) {
+        srb |= OE;
+        fifo_countB = 3;
+        overrunB = true;
+      }
+    }
+  }
+}
+// 54dcf4
+//---------------------------------------------------------------------------
+
+// Both channels are set, whatever the parameter
+void serial_module::set_baud(int channels)
+{
+const int *rates = baud_rates[acr >> 7];
+int bits;
+
+  tx_baudB = rates[csrb & 0xf];
+  rx_baudB = rates[csrb >> 4];
+  tx_baudA = rates[csra & 0xf];
+  rx_baudA = rates[csra >> 4];
+
+  // start + data + parity + stop
+  bits = ((mr2a >> 3) & 1) + (mr1a & 3) + ((~mr1a >> 4) & 1) + 7;
+  tx_timeA = parent->clock * bits / tx_baudA;
+  rx_timeA = parent->clock * bits / rx_baudA;
+  bits = ((mr2b >> 3) & 1) + (mr1b & 3) + ((~mr1b >> 4) & 1) + 7;
+  tx_timeB = parent->clock * bits / tx_baudB;
+  rx_timeB = parent->clock * bits / rx_baudB;
+}
+// 54dd68
+//---------------------------------------------------------------------------
+
+void serial_module::set_op(uint8 value)
+{
+  if ( OnOutput && op != value )
+    OnOutput(~value, op ^ value);
+  op = value;
+}
+// 54dec8
+//---------------------------------------------------------------------------
+
+void serial_module::QueueA(const uint8 *message, int length)
+{
+int room;
+
+  if ( RxA && (mr2a & 0x80) != 0x80 ) {
+    room = SERIAL_QUEUE - send_countA;
+    if ( room < length ) {
+      memcpy(&send_buffA[send_countA], message, room);
+      send_countA = 0;
+      memcpy(send_buffA, message + room, length - room);
+      send_countA = length - room;
+    } else if ( length > 1 ) {
+      memcpy(&send_buffA[send_countA], message, length);
+      send_countA += length;
+    } else
+      send_buffA[send_countA++] = *message;
+    if ( send_countA >= SERIAL_QUEUE )
+      send_countA = 0;
+    active |= SER_RXA_QUEUE;
+  }
+}
+// 54df04
+//---------------------------------------------------------------------------

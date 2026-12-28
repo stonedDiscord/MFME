@@ -92,6 +92,8 @@
 #define M68K_CPU_MODE_68010 2
 #define M68K_CPU_MODE_68EC020 4
 #define M68K_CPU_MODE_68020 8
+#define M68K_CPU_MODE_5206 0x10     /* ColdFire */
+#define M68K_CPU_MODE_5372 0x20     /* ColdFire */
 
 
 /* ======================================================================== */

@@ -2760,7 +2760,8 @@ void mc68000::m68000_rst(void)
 {
 	if (CPU_S)
 	{
-		m68ki_output_reset();		   /* auto-disable (see m68kcpu.h) */
+		reset_pending = 1;
+		reset_peripherals();
 		USE_CLKS(132);
 		return;
 	}
@@ -3800,6 +3801,8 @@ void mc68000::m68000_rte(void)
 		m68ki_add_trace(); /* auto-disable (see m68kcpu.h) */
 		new_sr = m68ki_pull_16();
 		new_pc = m68ki_pull_32();
+		if (CPU_INT_MASK == 7)
+			nmi_active = false;
 		m68ki_branch_long(new_pc);
 		if (!(CPU_MODE & CPU_MODE_010_PLUS))
 		{
@@ -3813,7 +3816,7 @@ void mc68000::m68000_rte(void)
 		if (format_word != 0)
 		/* Generate a new program counter from the format error vector */
 			m68ki_set_pc(m68ki_read_32((EXCEPTION_FORMAT_ERROR<<2)+CPU_VBR));
-		USE_CLKS(20);
+		USE_CLKS(24);
 		return;
 	}
 	m68ki_exception(EXCEPTION_PRIVILEGE_VIOLATION);
@@ -5180,7 +5183,7 @@ void mc68000::m68000_stop(void)
 		m68ki_add_trace();			   /* auto-disable (see m68kcpu.h) */
 		CPU_STOPPED = 1;
 		m68ki_set_sr(new_sr);
-		m68k_clks_left = 0;
+		USE_CLKS(8);
 		return;
 	}
 	m68ki_exception(EXCEPTION_PRIVILEGE_VIOLATION);
@@ -6219,8 +6222,9 @@ void mc68000::m68000_suba_ai_16(void)
 void mc68000::m68000_suba_pi_16(void)
 {
 	uint *a_dst = &AX;
+	uint src = MAKE_INT_16(m68ki_read_16(EA_PI_16)); /* first, it can change *a_dst */
 
-	*a_dst = MASK_OUT_ABOVE_32(*a_dst - MAKE_INT_16(m68ki_read_16(EA_PI_16)));
+	*a_dst = MASK_OUT_ABOVE_32(*a_dst - src);
 	USE_CLKS(8+4);
 }
 
@@ -6228,8 +6232,9 @@ void mc68000::m68000_suba_pi_16(void)
 void mc68000::m68000_suba_pd_16(void)
 {
 	uint *a_dst = &AX;
+	uint src = MAKE_INT_16(m68ki_read_16(EA_PD_16)); /* first, it can change *a_dst */
 
-	*a_dst = MASK_OUT_ABOVE_32(*a_dst - MAKE_INT_16(m68ki_read_16(EA_PD_16)));
+	*a_dst = MASK_OUT_ABOVE_32(*a_dst - src);
 	USE_CLKS(8+6);
 }
 
@@ -6329,8 +6334,9 @@ void mc68000::m68000_suba_ai_32(void)
 void mc68000::m68000_suba_pi_32(void)
 {
 	uint *a_dst = &AX;
+	uint src = m68ki_read_32(EA_PI_32); /* first, it can change *a_dst */
 
-	*a_dst = MASK_OUT_ABOVE_32(*a_dst - m68ki_read_32(EA_PI_32));
+	*a_dst = MASK_OUT_ABOVE_32(*a_dst - src);
 	USE_CLKS(6+8);
 }
 
@@ -6338,8 +6344,9 @@ void mc68000::m68000_suba_pi_32(void)
 void mc68000::m68000_suba_pd_32(void)
 {
 	uint *a_dst = &AX;
+	uint src = m68ki_read_32(EA_PD_32); /* first, it can change *a_dst */
 
-	*a_dst = MASK_OUT_ABOVE_32(*a_dst - m68ki_read_32(EA_PD_32));
+	*a_dst = MASK_OUT_ABOVE_32(*a_dst - src);
 	USE_CLKS(6+10);
 }
 
@@ -7610,9 +7617,219 @@ void mc68000::m68000_tas_al(void)
 }
 
 
+/* TBL of the 68340. v20.1 only has a result for (An) and d16(An), the other
+ * modes just do the reads. The signed and unsigned forms are the same.
+ */
+void mc68000::m68340_tbl_d(void)
+{
+	m68ki_read_imm_16();
+}
+/* 5a99ec */
+
+void mc68000::m68340_tbl_ai(void)
+{
+	uint word2 = m68ki_read_imm_16();
+
+	if ((word2 & 0x8338) == 0x0100)
+	{
+		uint *r_dst = m68k_cpu.dr + ((word2 >> 12) & 7);
+		uint fraction = *r_dst & 0xff;
+		uint index = (*r_dst >> 8) & 0xff;
+		uint not_rounded = BIT_A(word2);
+		uint ea = EA_AI;
+		uint first, second;
+
+		switch ((word2 >> 6) & 3)
+		{
+		case 0:
+			first = m68ki_read_8(ea + index);
+			second = m68ki_read_8(ea + index + 1);
+			if (!not_rounded)
+				*r_dst = MASK_OUT_BELOW_8(*r_dst) | MASK_OUT_ABOVE_8(first + ((second - first) * fraction >> 8));
+			break;
+		case 1:
+			first = m68ki_read_16(ea + index * 2);
+			second = m68ki_read_16(ea + index * 2 + 2);
+			if (!not_rounded)
+				*r_dst = MASK_OUT_BELOW_16(*r_dst) | MASK_OUT_ABOVE_16(first + ((second - first) * fraction >> 8));
+			break;
+		case 2:
+			first = m68ki_read_32(ea + index * 4);
+			second = m68ki_read_32(ea + index * 4 + 4);
+			*r_dst = first + (second - first) * fraction;	/* not divided by 256 in v20.1 */
+			break;
+		}
+	}
+}
+/* 5a9a10 */
+
+void mc68000::m68340_tbl_di(void)
+{
+	uint word2 = m68ki_read_imm_16();
+
+	if ((word2 & 0x8338) == 0x0100)
+	{
+		uint *r_dst = m68k_cpu.dr + ((word2 >> 12) & 7);
+		uint fraction = *r_dst & 0xff;
+		uint index = (*r_dst >> 8) & 0xff;
+		uint not_rounded = BIT_A(word2);
+		uint ea = EA_DI;
+		uint first, second;
+
+		switch ((word2 >> 6) & 3)
+		{
+		case 0:
+			first = m68ki_read_8(ea + index);
+			second = m68ki_read_8(ea + index + 1);
+			if (!not_rounded)
+				*r_dst = MASK_OUT_BELOW_8(*r_dst) | MASK_OUT_ABOVE_8(first + ((second - first) * fraction >> 8));
+			break;
+		case 1:
+			first = m68ki_read_16(ea + index * 2);
+			second = m68ki_read_16(ea + index * 2 + 2);
+			if (!not_rounded)
+				*r_dst = MASK_OUT_BELOW_16(*r_dst) | MASK_OUT_ABOVE_16(first + ((second - first) * fraction >> 8));
+			break;
+		case 2:
+			first = m68ki_read_32(ea + index * 4);
+			second = m68ki_read_32(ea + index * 4 + 4);
+			*r_dst = first + (second - first) * fraction;	/* not divided by 256 in v20.1 */
+			break;
+		}
+	}
+}
+/* 5a9b84 */
+
+void mc68000::m68340_tbl_ix(void)
+{
+	uint word2 = m68ki_read_imm_16();
+
+	if ((word2 & 0x8338) == 0x0100)
+	{
+		uint index = (m68k_cpu.dr[(word2 >> 12) & 7] >> 8) & 0xff;
+		uint ea = EA_IX;
+
+		switch ((word2 >> 6) & 3)
+		{
+		case 0:
+			m68ki_read_8(ea + index);
+			break;
+		case 1:
+			m68ki_read_16(ea + index * 2);
+			break;
+		case 2:
+			m68ki_read_32(ea + index * 4);
+			break;
+		}
+	}
+}
+/* 5a9d08 */
+
+void mc68000::m68340_tbl_aw(void)
+{
+	uint word2 = m68ki_read_imm_16();
+
+	if ((word2 & 0x8338) == 0x0100)
+	{
+		uint ea = EA_AW;
+
+		switch ((word2 >> 6) & 3)
+		{
+		case 0:
+			m68ki_read_8(ea);
+			break;
+		case 1:
+			m68ki_read_16(ea);
+			break;
+		case 2:
+			m68ki_read_32(ea);
+			break;
+		}
+	}
+}
+/* 5a9da0 */
+
+void mc68000::m68340_tbl_al(void)
+{
+	uint word2 = m68ki_read_imm_16();
+
+	if ((word2 & 0x8338) == 0x0100)
+	{
+		uint ea = EA_AL;
+
+		switch ((word2 >> 6) & 3)
+		{
+		case 0:
+			m68ki_read_8(ea);
+			break;
+		case 1:
+			m68ki_read_16(ea);
+			break;
+		case 2:
+			m68ki_read_32(ea);
+			break;
+		}
+	}
+}
+/* 5a9e10 */
+
+void mc68000::m68340_tbl_pcdi(void)
+{
+	uint word2 = m68ki_read_imm_16();
+
+	if ((word2 & 0x8338) == 0x0100)
+	{
+		uint old_pc = (CPU_PC += 2) - 2;
+		uint ea = old_pc + MAKE_INT_16(m68ki_read_16(old_pc));
+
+		switch ((word2 >> 6) & 3)
+		{
+		case 0:
+			m68ki_read_8(ea);
+			break;
+		case 1:
+			m68ki_read_16(ea);
+			break;
+		case 2:
+			m68ki_read_32(ea);
+			break;
+		}
+	}
+}
+/* 5a9e78 */
+
+void mc68000::m68340_tbl_pcix(void)
+{
+	uint word2 = m68ki_read_imm_16();
+
+	if ((word2 & 0x8338) == 0x0100)
+	{
+		uint ea;
+
+		CPU_PC += 2;	/* one word too many, as in v20.1 */
+		ea = EA_PCIX;
+
+		switch ((word2 >> 6) & 3)
+		{
+		case 0:
+			m68ki_read_8(ea);
+			break;
+		case 1:
+			m68ki_read_16(ea);
+			break;
+		case 2:
+			m68ki_read_32(ea);
+			break;
+		}
+	}
+}
+/* 5a9f00 */
+
+
 void mc68000::m68000_trap(void)
 {
 	m68ki_interrupt(EXCEPTION_TRAP_BASE + (CPU_IR & 0xf));	/* HJB 990403 */
+	CPU_INT_CYCLES = 0;
 }
 
 

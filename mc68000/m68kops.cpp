@@ -1995,7 +1995,7 @@ mc68000::opcode_handler_struct mc68000::m68k_opcode_handler_table[] =
  * For entries with an equal number of set bits in
  * the mask compare the match values
  */
-static int /*DECL_SPEC*/ compare_nof_true_bits(const void* aptr, const void* bptr)
+static int __cdecl compare_nof_true_bits(const void* aptr, const void* bptr)
 {
 	const mc68000::opcode_handler_struct *a = (mc68000::opcode_handler_struct *)aptr, *b = (mc68000::opcode_handler_struct *)bptr;
 	if( a->bits != b->bits )
@@ -2006,16 +2006,16 @@ static int /*DECL_SPEC*/ compare_nof_true_bits(const void* aptr, const void* bpt
 }
 
 /* Build the opcode handler jump table */
-void mc68000::m68ki_build_opcode_table(void)
+void mc68000::m68ki_build_opcode_table(opcode_handler_struct *table)
 {
 	opcode_handler_struct *ostruct;
 	uint table_length = 0;
 	int i,j;
 
-	for(ostruct = m68k_opcode_handler_table;ostruct->opcode_handler != 0;ostruct++)
+	for(ostruct = table;ostruct->opcode_handler != 0;ostruct++)
 		table_length++;
 
-	qsort((void *)m68k_opcode_handler_table, table_length, sizeof(m68k_opcode_handler_table[0]), compare_nof_true_bits);
+	qsort((void *)table, table_length, sizeof(table[0]), compare_nof_true_bits);
 
 	for( i = 0; i < 0x10000; i++ )
 	{
@@ -2023,7 +2023,7 @@ void mc68000::m68ki_build_opcode_table(void)
 		m68k_instruction_jump_table[i] = &mc68000::m68000_illegal;
 	}
 
-	ostruct = m68k_opcode_handler_table;
+	ostruct = table;
 	while (ostruct->mask != 0xff00)
 	{
 		for (i = 0;i < 0x10000;i++)
@@ -2076,4 +2076,4 @@ void mc68000::m68ki_build_opcode_table(void)
 		ostruct++;
 	}
 }
-
+// 5abd48

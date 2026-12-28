@@ -1,23 +1,12 @@
 //---------------------------------------------------------------------------
+//  68340 DMA module
+//
+//  Addresses in comments refer to MFME v20.1
+//
 #ifndef dmaH
 #define dmaH
 //---------------------------------------------------------------------------
-#endif
-
-#undef int8
-#undef int16
-#undef int32
-#undef uint
-#undef uint8
-#undef uint16
-#undef uint
-
-#define int8   signed char			/* ASG: changed from char to signed char */
-#define uint8  unsigned char
-#define int16  short
-#define uint16 unsigned short
-#define int32  long
-#define uint   unsigned int
+#include "typedefs.h"
 
 #define DMA_MCR 0
 #define DMA_IR 4
@@ -30,37 +19,46 @@
 
 class mc68340;
 
+// The registers are kept in reverse order, so regs[0] is channel 1 here
+// and regs[1] channel 0. All arrays below use the same index.
+
 class dma_module {
 public:
 
   struct reg {
     uint16 dummy1[4];
-    uint btc;
-    uint dar;
-    uint sar;
-    uint8 fcr;
-    uint8 csr;
-    uint16 ccr;
+    uint32 btc;         // 08
+    uint32 dar;         // 0c
+    uint32 sar;         // 10
+    uint8 fcr;          // 14
+    uint8 csr;          // 15
+    uint16 ccr;         // 16
     uint16 dummy2;
-    uint16 intr;
+    uint16 intr;        // 1a
     uint16 dummy3;
-    uint16 mcr;
+    uint16 mcr;         // 1e
   };
   union {
     uint8 memory[0x40];
     struct reg regs[2];
   } dma;
-  mc68340 *parent;
-  void write(uint offset, uint8 value);
-  void write(uint offset, uint16 value);
-  void write(uint offset, uint value);
-  uint read8(uint offset);
-  uint read16(uint offset);
-  uint read32(uint offset);
-  void reset(void);
-  void tick(uint num_clks);
+  uint32 ssize[2];      // 40
+  uint32 dsize[2];      // 48
+  uint32 level[2];      // 50 interrupt mask the CPU has to be at or below
+  uint32 active;        // 58 a bit for each running channel
+  uint16 old_ccr[2];    // 5c
+  mc68340 *parent;      // 60
+  void write(uint32 offset, uint8 value);
+  void write(uint32 offset, uint16 value);
+  void write(uint32 offset, uint32 value);
+  uint8 read8(uint32 offset);
+  uint16 read16(uint32 offset);
+  uint32 read32(uint32 offset);
+  void reset(bool warm);
+  void tick(void);
   dma_module(mc68340 *ptr);
 private:
-  void update(uint base,uint value);
+  void update(uint32 base);
 };
 
+#endif
