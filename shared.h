@@ -182,6 +182,7 @@ extern int ECoinOpto2;		// b93c2c
 extern int MotorReel;		// b933ec	1 = the MPS2 has a reel 5 turned by a motor
 extern int S4LEDType;		// b933bc	1 = LED board, 2 = Reflex, 3 = upside down
 extern int S4SerialPort;		// b93d00	0 = datapak, 1 = LJpot
+extern int Sys85Irq;				// b93d08	1 = a protection device answers at 6000
 extern int RotaryCtl;		// b93090	the machine has a rotary switch
 extern Byte RotaryPos;		// b9308e
 extern int CabinetType;		// b93ccc	1 = Rio, 2 = Genesis

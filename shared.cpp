@@ -172,6 +172,7 @@ Byte DESDevices;
 int MotorReel;
 int S4LEDType;
 int S4SerialPort;
+int Sys85Irq;
 int RotaryCtl;
 Byte RotaryPos;
 int CabinetType;
