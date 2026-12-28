@@ -1,156 +1,141 @@
 //---------------------------------------------------------------------------
-
-#include <stdio.h>
-//#include "diag.h"
+//  68307 M-Bus (I2C) module, master only
+//
+//  Addresses in comments refer to MFME v20.1
+//
+#include "typedefs.h"
 #include "m68kcpu.h"
 #include "mbus.h"
 
 //---------------------------------------------------------------------------
 #pragma package(smart_init)
 
-extern char buffer[];
+enum {
+  MBUS_STOPPED = 0,
+  MBUS_DEVICE_ADDR = 2,
+  MBUS_WRITE_DATA = 3,
+  MBUS_READ_DATA = 4
+};
 
-void mbus_module::write(uint offset, uint8 value)
+#define MBUS_BYTE_TIME 5000
+
+void mbus_module::write(uint32 offset, uint8 value)
 {
   switch ( offset ) {
     case 1:
-//      sprintf(buffer, "MADR programmed with %02X @ %08x", value, parent->m68k_cpu.pc);
       madr = value;
       break;
     case 3:
-//      sprintf(buffer, "MFDR programmed with %02X @ %08x", value, parent->m68k_cpu.pc);
       mfdr = value;
       break;
     case 5:
-//      sprintf(buffer, "MBCR programmed with %02X @ %08x", value, parent->m68k_cpu.pc);
-      if ( (mbcr ^ value) & MSTA ) {
-        if ( value & MSTA )
+      if ( value & MBUS_MEN )
+        enabled = true;
+      else
+        enabled = false;
+      if ( (mbcr ^ value) & MBUS_MSTA ) {
+        if ( value & MBUS_MSTA )
           state = MBUS_DEVICE_ADDR;
         else {
           state = MBUS_STOPPED;
-          mbsr &= ~MBB;
+          mbsr &= ~MBUS_MBB;
+          timer = 0;
         }
-      } else if ( value & RSTA )
+      } else if ( value & MBUS_RSTA )
         state = MBUS_DEVICE_ADDR;
       mbcr = value;
-      if ( mbcr & MIEN ) {
-//        sprintf(buffer, "MBUS interrupt enabled");
-//        DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-      }
       break;
     case 7:
-//      sprintf(buffer, "MBSR programmed with %02X @ %08x", value, parent->m68k_cpu.pc);
-      if ( (value & MIF) == 0 )
-        mbsr &= ~MIF;
-      if ( (value & MAL) == 0 )
-        mbsr &= ~MAL;
+      if ( (value & MBUS_MIF) == 0 )
+        mbsr &= ~MBUS_MIF;
+      if ( (value & MBUS_MAL) == 0 )
+        mbsr &= ~MBUS_MAL;
       break;
     case 9:
-//      sprintf(buffer, "MBDR programmed with %02X @ %08x", value, parent->m68k_cpu.pc);
       mbdr = value;
-      if ( mbcr & (MSTA + MTX) ) {
-        mbsr &= ~MCF;// + RXAK);
-        mbsr |= MBB;
-        timer = 500;
+      if ( mbcr & (MBUS_MSTA + MBUS_MTX) ) {
+        mbsr &= ~MBUS_MCF;
+        mbsr |= MBUS_MBB + MBUS_RXAK;
+        timer = MBUS_BYTE_TIME;
         switch ( state ) {
           case MBUS_DEVICE_ADDR:
-            calling = value & 0xf8;
-            current_block = (value & 6) >> 1;
+            calling = value & 0xfe;
+            current_addr = calling;
             rw = value & 1;
-            if ( rw )
-              state = MBUS_READ_DATA;
-            else
-              state = MBUS_MEM_ADDR;
-            switch ( calling ) {
-              case 0xA8: // EERAM
-                rxack = true;
-                break;
-              case 0xA0: // RTC
-                rxack = true;
-                current_block = 0;
-                break;
-              default:
-                rxack = false;
-                break;
-            }
-            break;
-          case MBUS_MEM_ADDR:
-            current_addr = value;
-            state = MBUS_WRITE_DATA;
-            rxack = true;
             break;
           case MBUS_WRITE_DATA:
             data = value;
-            state = MBUS__DATA_WRITTEN;
             break;
         }
       }
-//      sprintf(buffer, "MBDR programmed with %02X @ %08x state %02x", value, parent->m68k_cpu.pc, state);
       break;
   }
-//  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
 }
-
+// 5abf50
 //---------------------------------------------------------------------------
 
-uint mbus_module::read8(uint offset)
+uint8 mbus_module::read8(uint32 offset)
 {
-uint value;
+uint8 value = 0;	// v20.1 has no defined result for the even addresses
 
   switch ( offset ) {
     case 1:
-//      sprintf(buffer, "read MADR @ %08x", parent->m68k_cpu.pc);
       value = madr;
       break;
     case 3:
-//      sprintf(buffer, "read MFDR @ %08x", parent->m68k_cpu.pc);
       value = mfdr;
       break;
     case 5:
-//      sprintf(buffer, "read MBCR @ %08x", parent->m68k_cpu.pc);
-      value = mbcr & ~RSTA;
+      value = mbcr & ~MBUS_RSTA;
       break;
     case 7:
-//      sprintf(buffer, "read MBSR @ %08x", parent->m68k_cpu.pc);
       value = mbsr;
       break;
     case 9:
-//      sprintf(buffer, "read MBDR @ %08x", parent->m68k_cpu.pc);
       value = data;
-      mbsr &= ~MCF;
-      timer = 500;
+      mbsr &= ~MBUS_MCF;
+      if ( state != MBUS_STOPPED )
+        timer = MBUS_BYTE_TIME;
       break;
   }
-//  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
   return value;
 }
-
+// 5ac044
 //---------------------------------------------------------------------------
 
-void mbus_module::tick(uint num_clks)
+void mbus_module::tick(int num_clks)
 {
-  if ( timer ) {
-    timer--;
-    if ( !timer ) {
-//      sprintf(buffer, "completed ack %d state %d", rxack, state);
-//      DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-      mbsr |= (MCF + MIF);
-      if ( state == MBUS_READ_DATA ) {
-        data = parent->mbus_read(calling,current_addr+current_block*256);
-        current_addr++;
-      } else if ( state == MBUS__DATA_WRITTEN ) {
-        parent->mbus_write(calling, current_addr+current_block*256, data);
-        current_addr++;
+bool ack = true;
+
+  if ( timer > 0 ) {
+    timer -= num_clks;
+    if ( timer <= 0 ) {
+      mbsr |= (MBUS_MCF + MBUS_MIF);
+      switch ( state ) {
+        case MBUS_DEVICE_ADDR:
+          mbsr &= ~MBUS_RXAK;
+          if ( rw )
+            state = MBUS_READ_DATA;
+          else
+            state = MBUS_WRITE_DATA;
+          // the answer is not used, unknown devices acknowledge as well
+          parent->mbus_start(calling, rw, &ack);
+          break;
+        case MBUS_READ_DATA:
+          parent->mbus_read(calling, current_addr, &data);
+          current_addr++;
+          mbsr &= ~MBUS_RXAK;
+          break;
+        case MBUS_WRITE_DATA:
+          parent->mbus_write(calling, current_addr, data);
+          current_addr++;
+          mbsr &= ~MBUS_RXAK;
+          break;
       }
-      if ( rxack ) {
-        rxack = false;
-        mbsr &= ~RXAK;
-      } else
-        mbsr |= RXAK;
     }
   }
 }
-
+// 5ac0bc
 //---------------------------------------------------------------------------
 
 void mbus_module::reset(void)
@@ -160,26 +145,18 @@ void mbus_module::reset(void)
   mbcr = 0;
   mbsr = 0;
   mbdr = 0;
-  current_block = 0;
   current_addr = 0;
   state = MBUS_STOPPED;
+  enabled = false;
+  timer = 0;
+  rw = 0;
 }
-
-//---------------------------------------------------------------------------
-
-void mbus_module::ext_signal_interrupt(uint mask, uint vector)
-{
-/*  if ( sim.reg.avr & (1 << mask) )
-    vector = 24 + mask;
-  parent->signal_interrupt( mask, vector); */
-}
-
+// 5ac16c
 //---------------------------------------------------------------------------
 
 mbus_module::mbus_module(mc68000 *ptr)
 {
   parent = ptr;
 }
-
+// 5ac1a0
 //---------------------------------------------------------------------------
-

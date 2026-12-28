@@ -270,8 +270,6 @@ def sync():
         if not os.path.exists(s):
             continue
         b = open(s, 'rb').read()
-        if f == 'mc68000/m68kcpu.cpp':      # still the v10 class, see mc68340.cpp
-            b = b[:b.index(b'mc68307::mc68307')]
         if not f.lower().endswith(('.dfm', '.res')):
             if f.lower().endswith('.h'):
                 b = re.sub(rb'(?<![:\w])TPoint\b', b'Windows::TPoint' if BCB5 else b'System::Types::TPoint', b)

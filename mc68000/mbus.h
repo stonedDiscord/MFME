@@ -1,81 +1,56 @@
 //---------------------------------------------------------------------------
+//  68307 M-Bus (I2C) module, master only
+//
+//  Addresses in comments refer to MFME v20.1
+//
 #ifndef mbusH
 #define mbusH
 //---------------------------------------------------------------------------
-#endif
-
-#undef int8
-#undef int16
-#undef int32
-#undef uint
-#undef uint8
-#undef uint16
-#undef uint
-
-#define int8   signed char			/* ASG: changed from char to signed char */
-#define uint8  unsigned char
-#define int16  short
-#define uint16 unsigned short
-#define int32  long
-#define uint   unsigned int
+#include "typedefs.h"
 
 // MBCR values
 
-#define MEN 0x80
-#define MIEN 0x40
-#define MSTA 0x20
-#define MTX 0x10
-#define TXAK 0x8
-#define RSTA 0x4
+#define MBUS_MEN 0x80
+#define MBUS_MIEN 0x40
+#define MBUS_MSTA 0x20
+#define MBUS_MTX 0x10
+#define MBUS_RSTA 0x4
 
-// MMSR values
+// MBSR values
 
-#define MCF 0x80
-#define MAAS 0x40
-#define MBB 0x20
-#define MAL 0x10
-#define SRW 0x4
-#define MIF 0x2
-#define RXAK 0x1
-
-enum State {
-  MBUS_STOPPED,
-  MBUS_DEVICE_ADDR,
-  MBUS_MEM_ADDR,
-  MBUS_WRITE_DATA,
-  MBUS__DATA_WRITTEN,
-  MBUS_READ_DATA
-};
+#define MBUS_MCF 0x80
+#define MBUS_MBB 0x20
+#define MBUS_MAL 0x10
+#define MBUS_MIF 0x2
+#define MBUS_RXAK 0x1
 
 class mc68000;
 
 class mbus_module {
 public:
 
-  uint8 madr;
-  uint8 mfdr;
-  uint8 mbcr;
-  uint8 mbsr;
-  uint8 mbdr;
-  uint ticks;
-  int timer;
-  mc68000 *parent;
-  bool interrupt;
-  bool start;
-  bool rxack;
-  uint8 calling;
-  uint8 rw;
-  uint8 data;
-  enum State state;
-  uint8 current_block;
-  uint8 current_addr;
-  void write(uint offset, uint8 value);
-  uint read8(uint offset);
-  void ext_signal_interrupt(uint mask, uint vector);
-  void tick(uint num_clks);
+  uint8 madr;           // 00
+  uint8 mfdr;           // 01
+  uint8 mbcr;           // 02
+  uint8 mbsr;           // 03
+  uint8 mbdr;           // 04
+  uint32 ticks;         // 08
+  int timer;            // 0c clocks until the current byte is finished
+  mc68000 *parent;      // 10
+  bool interrupt;       // 14
+  bool start;           // 15
+  bool rxack;           // 16
+  bool enabled;         // 17
+  uint8 calling;        // 18 device address
+  uint8 rw;             // 19
+  uint8 data;           // 1a
+  uint8 state;          // 1b MBUS_STOPPED...
+  int current_addr;     // 1c counts the bytes, starts at the device address
+  void write(uint32 offset, uint8 value);
+  uint8 read8(uint32 offset);
+  void tick(int num_clks);
   void reset(void);
   mbus_module(mc68000 *ptr);
-private:
-  void update(uint base);
 };
 
+#endif

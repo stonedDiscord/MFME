@@ -6,11 +6,6 @@
 #include "m68k.h"
 #include <limits.h>
 
-class timer307;
-class serial307;
-class mbus_module;
-
-class sim_module;
 /* ======================================================================== */
 /* ==================== ARCHITECTURE-DEPENDANT DEFINES ==================== */
 /* ======================================================================== */
@@ -2900,50 +2895,6 @@ void m68020_unpk_mm_ax7(void);
 void m68020_unpk_mm_ay7(void);
 void m68020_unpk_mm_axy7(void);
 void m68020_unpk_mm(void);
-};
-
-class mc68307 : public mc68000 {
-public:
-  sim_module *sim;
-  timer307 *timer;
-  serial307 *serial;
-  mbus_module *mbus;
-  uint16 mbar_real;
-  uint mbar;        /* Module Base Address Register*/
-  uint scr;         /* System Configuration Register */
-  bool mbar_valid;
-  uint amask;
-  uint getcs(uint address, uint fc);
-  virtual int execute(void);
-  void reset(void);
-  virtual uint8  m68ki_read_8  (uint address);
-  virtual uint16 m68ki_read_16 (uint address);
-  virtual uint m68ki_read_32 (uint address);
-
-/* Write to memory */
-  virtual void m68ki_write_8 (uint address, uint8 value);
-  virtual void m68ki_write_16(uint address, uint16 value);
-  virtual void m68ki_write_32(uint address, uint value);
-
-/* Read data immediately after the program counter */
-  virtual uint8  m68ki_read_imm_8(void);
-  virtual uint16 m68ki_read_imm_16(void);
-  virtual uint m68ki_read_imm_32(void);
-
-/* Reads the next word after the program counter */
-  virtual uint16 m68ki_read_instruction(void);
-
-/* Read data with specific function code */
-  virtual uint m68ki_read_8_fc  (uint address, uint fc);
-  virtual uint m68ki_read_16_fc (uint address, uint fc);
-  virtual uint m68ki_read_32_fc (uint address, uint fc);
-
-/* Write data with specific function code */
-  virtual void m68ki_write_8_fc (uint address, uint fc, uint value);
-  virtual void m68ki_write_16_fc(uint address, uint fc, uint value);
-  virtual void m68ki_write_32_fc(uint address, uint fc, uint value);
-
-  mc68307();
 };
 
 extern uint          m68k_sr_implemented_bits[];

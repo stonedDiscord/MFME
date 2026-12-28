@@ -1,94 +1,69 @@
 //---------------------------------------------------------------------------
+//  68307 system integration module: ports, interrupt levels, chip selects
+//
+//  Addresses in comments refer to MFME v20.1
+//
 #ifndef simH
 #define simH
 //---------------------------------------------------------------------------
-#endif
+#include "typedefs.h"
 
-#undef int8
-#undef int16
-#undef int32
-#undef uint
-#undef uint8
-#undef uint16
-#undef uint
-
-#define int8   signed char			/* ASG: changed from char to signed char */
-#define uint8  unsigned char
-#define int16  short
-#define uint16 unsigned short
-#define int32  long
-#define uint   unsigned int
-
-#define PACNT 0x11
-#define PADDR 0x13
-#define PADAT 0x15
-#define PBCNT 0x16
-#define PBDDR 0x18
-#define PBDAT 0x1a
-#define LICR1 0x20
-#define LICR2 0x22
-#define PICR 0x24
-#define PIVR 0x27
-#define BR0 0x40
-#define OR0 0x42
-#define BR1 0x44
-#define OR1 0x46
-#define BR2 0x48
-#define OR2 0x4a
-#define BR3 0x4c
-#define OR3 0x4e
-
-
-class mc68000;
+class mc68307;
 
 class sim_module {
 public:
 
 struct regs {
-  uint16 or3;
-  uint16 br3;
-  uint16 or2;
-  uint16 br2;
-  uint16 or1;
-  uint16 br1;
-  uint16 or0;
-  uint16 br0;
+  uint16 or3;           // 00
+  uint16 br3;           // 02
+  uint16 or2;           // 04
+  uint16 br2;           // 06
+  uint16 or1;           // 08
+  uint16 br1;           // 0a
+  uint16 or0;           // 0c
+  uint16 br0;           // 0e
   uint16 dummy3[12];
-  uint16 pivr;
-  uint16 picr;
-  uint16 licr2;
-  uint16 licr1;
+  uint16 pivr;          // 28
+  uint16 picr;          // 2a
+  uint16 licr2;         // 2c
+  uint16 licr1;         // 2e
   uint16 dummy2[2];
-  uint16 pbdat;
-  uint16 pbddr;
-  uint16 pbcnt;
-  uint16 padat;
-  uint16 paddr;
-  uint16 pacnt;
+  uint16 pbdat;         // 34
+  uint16 pbddr;         // 36
+  uint16 pbcnt;         // 38
+  uint16 padat;         // 3a
+  uint16 paddr;         // 3c
+  uint16 pacnt;         // 3e
   uint16 dummy[8];
   };
   union {
     uint8 memory[0x50];
     struct regs reg;
   } sim;
-  uint16 old_pa, old_pb;
-  uint16 pain, pbin;
-  uint ticks;
-  uint8 modulus;
-  mc68000 *parent;
-  bool interrupt;
-  void write(uint offset, uint8 value);
-  void write(uint offset, uint16 value);
-  void write(uint offset, uint value);
-  uint read8(uint offset);
-  uint read16(uint offset);
-  uint read32(uint offset);
-  void setporta(uint16 value);
+  uint16 old_pa, old_pb;    // 50, 52
+  uint16 pain, pbin;        // 54, 56 levels at the input pins
+  uint16 licr1;         // 58 copies made when the program writes them
+  uint16 licr2;         // 5a
+  uint16 vector;        // 5c upper half of the interrupt vectors
+  uint32 cs_base[4];    // 60 decoded chip selects
+  uint32 cs_mask[4];    // 70
+  uint8 int8_pending;   // 80 bit 7: INT8 pin
+  uint32 ticks;         // 84
+  uint8 modulus;        // 88
+  mc68307 *parent;      // 8c
+  bool interrupt;       // 90
+  bool vector_set;      // 91 no interrupts before the program has set PIVR
+  void write(uint32 offset, uint8 value);
+  void write(uint32 offset, uint16 value);
+  void write(uint32 offset, uint32 value);
+  uint8 read8(uint32 offset);
+  uint16 read16(uint32 offset);
+  uint32 read32(uint32 offset);
   void setportb(uint16 value);
-  void tick(uint num_clks);
   void reset(void);
   sim_module(mc68307 *ptr);
 private:
-  void update(uint base);
+  void update(uint32 base);
 };
 
+#endif

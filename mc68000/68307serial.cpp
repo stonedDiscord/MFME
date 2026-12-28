@@ -1,17 +1,34 @@
 //---------------------------------------------------------------------------
-
+//  68307 serial port
+//
+//  Addresses in comments refer to MFME v20.1
+//
 #include "typedefs.h"
 #include "68307serial.h"
 
 //---------------------------------------------------------------------------
 
-extern char buffer[];
+// Status Register
+
+#define RxRDY 0x1
+#define FFULL 0x2
+#define TxRDY 0x4
+#define TxEMP 0x8
+
+// UISR Register
+
+#define TxRDYA 0x1
+#define RxRDYA 0x2
+
+serial307::serial307()
+{
+  OnTransmit = 0;
+}
+// 54c190
+//---------------------------------------------------------------------------
 
 void serial307::write(uint32 offset, uint8 value)
 {
-//  sprintf(buffer, "Serial write %02x to %02x", value, offset);
-//  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
-
   switch ( offset ) {
     case 0x1:
       if ( !ptr )
@@ -38,11 +55,12 @@ void serial307::write(uint32 offset, uint8 value)
           if ( !TxA ) {
             usr |= (TxEMP + TxRDY);
             uisr |= TxRDYA;
+            TxA = true;
           }
-          TxA = true;
           break;
         case 0x8: // Disable Tx
           TxA = false;
+          active &= ~2;
           usr &= ~(TxEMP + TxRDY);
           uisr &= ~TxRDYA;
           break;
@@ -59,24 +77,22 @@ void serial307::write(uint32 offset, uint8 value)
           break;
         case 0x30: // Reset Transmitter
           TxA = false;
+          active &= ~2;
           usr &= ~(TxEMP + TxRDY);
           uisr &= ~TxRDYA;
           break;
         case 0x40: // Reset Error Status
-          usr &= ~(OE + PE + FE + RB);
-          break;
-        case 0x50: // Reset Break/Change Interrupt
-          break;
-        case 0x60: // Start Break
-          break;
-        case 0x70: // Stop Break
+          usr &= 0xf;
           break;
       }
       break;
     case 0x7:
-      utb = value;
-      usr &= ~(TxRDY + TxEMP);
-      uisr &= ~TxRDYA;
+      if ( TxA ) {
+        utb = value;
+        usr &= ~(TxRDY + TxEMP);
+        uisr &= ~TxRDYA;
+        active |= 2;
+      }
       break;
     case 0x9:
       uacr = value;
@@ -93,8 +109,6 @@ void serial307::write(uint32 offset, uint8 value)
     case 0x19:
       uivr = value;
       break;
-    case 0x1b:
-      break;
     case 0x1d:
       op |= value;
       break;
@@ -103,13 +117,12 @@ void serial307::write(uint32 offset, uint8 value)
       break;
   }
 }
+// 54c1c4
+//---------------------------------------------------------------------------
 
-uint32 serial307::read8(uint32 offset)
+uint8 serial307::read8(uint32 offset)
 {
 uint8 value = 0;
-
-//  sprintf(buffer, "Serial read from %02x", offset);
-//  DataWindow->AddMessage((AnsiString)buffer, 0xb0);
 
   switch ( offset ) {
     case 0x1:
@@ -122,10 +135,17 @@ uint8 value = 0;
     case 0x3:
       value = usr;
       break;
-    case 0x5:
-      break;
     case 0x7:
-      value = urb;
+      value = fifoA[0];
+      if ( fifo_countA ) {
+        fifoA[0] = fifoA[1];
+        fifoA[1] = fifoA[2];
+        fifo_countA--;
+      }
+      if ( !fifo_countA ) {
+        usr &= ~RxRDY;
+        uisr &= ~RxRDYA;
+      }
       break;
     case 0x9:
       value = uipcr;
@@ -145,39 +165,65 @@ uint8 value = 0;
     case 0x1b:
       value = uip;
       break;
-    case 0x1d:
-      break;
-    case 0x1f:
-      break;
-    default:
-//      printf("Illegal access\n");
-      break;
   }
   return value;
 }
+// 54c348
+//---------------------------------------------------------------------------
 
 void serial307::reset(void)
 {
+  umr1 = umr2 = 0;
+  usr = ucsr = 0;
+  ucr = 0;
+  urb = utb = 0;
+  uipcr = uacr = 0;
+  uisr = uimr = 0;
+  ubg1 = ubg2 = 0;
+  uivr = 0;
+  uip = 0;
+  op = 0;
+  txa = 0;
+  buffposA = 0;
+  active = 0;
 }
+// 54c430
+//---------------------------------------------------------------------------
 
-void serial307::tick(uint32 num_clks)
+void serial307::tick(int num_clks)
 {
-uint8 unit, flag;
-
   if ( txa ) {
     txa--;
-    if ( !txa && (usr & TxRDY) ) {
-      usr |= TxEMP; // TEmp
+    if ( !txa ) {
+      if ( usr & TxRDY )
+        usr |= TxEMP;
+      if ( OnTransmit )
+        OnTransmit(utb);
+      active &= ~1;
     }
-  } else {
-    if ( (usr & TxRDY) == 0 && TxA ) {
-      bufferA[buffposA++] = utb;
-      if ( buffposA >= 60 )
-        buffposA = 0;
-      txa = 100;  //100
-      usr |= TxRDY;
-      uisr |= TxRDYA;
-    }
+  } else if ( (usr & TxRDY) == 0 && TxA ) {
+    bufferA[buffposA++] = utb;
+    if ( buffposA >= sizeof(bufferA) )
+      buffposA = 0;
+    active &= ~2;
+    txa = 16;
+    active |= 1;
+    usr |= TxRDY;
+    uisr |= TxRDYA;
   }
 }
+// 54c484
+//---------------------------------------------------------------------------
 
+void serial307::ReceiveChar(uint8 chr)
+{
+  if ( fifo_countA < 3 ) {
+    fifoA[fifo_countA++] = chr;
+    usr |= RxRDY;
+    usr &= ~FFULL;
+  } else
+    usr |= FFULL;
+  uisr |= RxRDYA;
+}
+// 54c520
+//---------------------------------------------------------------------------
