@@ -252,7 +252,10 @@ int __fastcall mc6800::dasm(int pc, char *buf, int registers)
 
   switch ( args ) {
     case rel:  /* relative */
-      sprintf(buf2, "$%04X", pc + (signed char)read((Word)(pc + 1)) + 2);
+      /* v20.1 reads the offset twice, which a read breakpoint shows */
+      hi = read((Word)(pc + 1));
+      lo = read((Word)(pc + 1));
+      sprintf(buf2, "$%04X", pc + ( hi > 0x7f ? lo - 0x100 : lo ) + 2);
       nbr_bytes = 2;
       break;
     case imm:  /* immediate (byte or word) */
